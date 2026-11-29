@@ -34,6 +34,14 @@ const PAGINA=async function(D){const P=window.__P,LP=P.LP,$=id=>document.getElem
  // 4) ajuste manual: +50 ms tem que puxar as camadas 50 ms para trás
  const antes=LP.lat;$('lpLu').click();for(let k=0;k<9;k++)$('lpLu').click();out.ajuste=antes+'→'+LP.lat;
  out.camada2Com50ms=erros(LP.layers[1].buf,660,[0,1,2,3].map(i=>(i+.5)*bs));
+ // 4b) Exportar (29/11/2026): voltas inteiras, pelo menos 20 s, nota da camada 2 no mesmo lugar em toda volta;
+ // com a camada 1 silenciada, ela sai do arquivo
+ {const r=P.lpExporta(),n=LP.len,pk=a=>{let m=0;for(const v of a)m=Math.max(m,Math.abs(v));return m};
+  out.exporta=`${r.v} voltas, ${(r.y.length/r.sr).toFixed(1)} s, inteiro=${r.y.length==n*r.v}, pico=${pk(r.y).toFixed(2)}`;
+  const iguais=[1,r.v-2].every(k=>{let d=0;for(let i=0;i<n;i+=7)d=Math.max(d,Math.abs(r.y[k*n+i]-r.y[i]));return d<1e-6});out.exportaVoltasIguais=iguais;
+  $('lpL').querySelector('button').click();const r2=P.lpExporta();
+  const so2=LP.layers[1].buf.getChannelData(0);let d2=0;for(let i=0;i<n;i+=7)d2=Math.max(d2,Math.abs(r2.y[i]-so2[i]*.9));out.exportaSemCamada1=d2<1e-5;
+  $('lpL').querySelector('button').click()}
  // 5) mudo, desfazer, apagar, fechar
  $('lpL').querySelector('button').click();out.mudo=LP.layers[0].on===false;
  $('lpUndo').click();out.depoisDesfazer=LP.layers.length;window.confirm=()=>true;$('lpClr').click();out.depoisApagar=LP.layers.length+' tocando='+(LP.T0!=null);

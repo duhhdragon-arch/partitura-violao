@@ -260,7 +260,7 @@ button,input,.file{touch-action:manipulation}
  <div class="acts"><button type="button" class="pri" id="lpRec">● Gravar loop</button><button type="button" id="lpPlay" disabled>▶ Tocar</button><button type="button" id="lpUndo" disabled>↶ Desfazer</button></div>
  <span class="lbl">Camadas (toque para silenciar)</span>
  <div class="lpl" id="lpL"><small>nenhuma ainda</small></div>
- <div class="acts"><button type="button" id="lpClk" class="tog" aria-pressed="true">♩ Clique</button><button type="button" id="lpClr" disabled>Apagar tudo</button></div>
+ <div class="acts"><button type="button" id="lpClk" class="tog" aria-pressed="true">♩ Clique</button><button type="button" id="lpExp" disabled title="Junta as camadas ligadas num arquivo de áudio (sem o clique)">↗ Exportar</button><button type="button" id="lpClr" disabled>Apagar tudo</button></div>
  <p class="svI" id="lpM"></p>
  <div class="acts"><button value="x" class="pri push">Fechar</button></div>
 </form></dialog>
@@ -707,12 +707,14 @@ function wav(x,sr){const n=x.length,b=new DataView(new ArrayBuffer(44+2*n)),w=(o
 // Nome do arquivo só com letras sem acento, números, ponto, _ e - (alguns apps recusam nome com acento ou ":")
 const nomeArq=t=>(t.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w .-]+/g,'').trim().replace(/\s+/g,'-').slice(0,60)||'gravacao')+'.wav';
 // Feedback do tio (28/11/2026): "tentei compartilhar, não compartilhou". Se o compartilhar falhar, baixa o arquivo e diz o porquê.
-$('shr').addEventListener('click',async()=>{if(!st.buf||st.demo)return;
- const nome=nomeArq($('ttl').textContent),arq=new File([wav(st.buf,SR)],nome,{type:'audio/wav'});
- const baixar=m=>{const a=document.createElement('a'),u=URL.createObjectURL(arq);a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);$('msg').textContent=m};
- if(navigator.canShare&&navigator.canShare({files:[arq]})){try{await navigator.share({files:[arq]});$('msg').textContent='Áudio enviado para o app escolhido.'}
+// Manda um arquivo pelo compartilhar do celular; se não der, baixa. msg: onde escrever o resultado (página ou looper).
+async function enviaArq(arq,msg){const nome=arq.name;
+ const baixar=m=>{const a=document.createElement('a'),u=URL.createObjectURL(arq);a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);msg(m)};
+ if(navigator.canShare&&navigator.canShare({files:[arq]})){try{await navigator.share({files:[arq]});msg('Áudio enviado para o app escolhido.')}
   catch(e){if(e.name!='AbortError')baixar(`O celular não deixou compartilhar (${e.name}). Baixei o arquivo ${nome} (fica em Downloads): no WhatsApp, mande como Documento.`)}return}
- baixar(`Áudio baixado: ${nome} (fica em Downloads). No WhatsApp, mande como Documento.`)});
+ baixar(`Áudio baixado: ${nome} (fica em Downloads). No WhatsApp, mande como Documento.`)}
+$('shr').addEventListener('click',()=>{if(!st.buf||st.demo)return;
+ const nome=nomeArq($('ttl').textContent);enviaArq(new File([wav(st.buf,SR)],nome,{type:'audio/wav'}),m=>{$('msg').textContent=m})});
 
 // ---- Gravações guardadas no aparelho (IndexedDB). Feedback do tio (28/11/2026): voltando do WhatsApp, a página recarregou
 // e a gravação sumiu; e apertar Gravar → Parar sem querer trocava a anterior. Agora as últimas GV_MAX ficam guardadas aqui.
@@ -970,6 +972,19 @@ const lpPhase=t=>((((t-LP.T0)*LP.sr)%LP.len+LP.len)%LP.len)/LP.sr;
 function lpStart(ly,at){if(ly.src)try{ly.src.stop()}catch(e){}const s=LP.ctx.createBufferSource(),g=LP.ctx.createGain();s.buffer=ly.buf;s.loop=true;g.gain.value=ly.on?1:0;
  s.connect(g);g.connect(LP.mix);s.start(at,lpPhase(at));ly.src=s;ly.gn=g}
 function lpHalt(){LP.layers.forEach(l=>{if(l.src)try{l.src.stop()}catch(e){}l.src=null});LP.T0=null;LP.take=null}
+// Exportar (pedido do tio, 29/11/2026: "falta a opção de exportação das camadas"): mistura as camadas ligadas como se
+// ouve (mesmo ganho 0,9/√camadas, sem o clique), repete o loop até dar pelo menos LP_EXP_S segundos (2 a 8 voltas,
+// no máximo 4 min) e termina com fade de 0,3 s. Sai em WAV mono 16 bits na taxa do microfone, pelo compartilhar.
+const LP_EXP_S=20;
+function lpExporta(){const on=LP.layers.filter(l=>l.on&&l.buf);if(!on.length){lpMsg('Ligue pelo menos uma camada para exportar.');return null}
+ const n=LP.len,sr=LP.sr,v=Math.max(2,Math.min(8,Math.ceil(LP_EXP_S*sr/n),Math.floor(240*sr/n)||1)),g=.9/Math.sqrt(on.length),y=new Float32Array(n*v);
+ for(const l of on){const d=l.buf.getChannelData(0);for(let k=0;k<v;k++)for(let i=0;i<n;i++)y[k*n+i]+=d[i]*g}
+ let p=0;for(const s of y)p=Math.max(p,Math.abs(s));if(p>.98){const q=.98/p;for(let i=0;i<y.length;i++)y[i]*=q}
+ const fo=Math.min(y.length,Math.round(.3*sr));for(let i=0;i<fo;i++)y[y.length-1-i]*=i/fo;
+ return{y,sr,v}}
+$('lpExp').addEventListener('click',()=>{const r=lpExporta();if(!r)return;
+ const nome=`Loop-${LP.bpm}bpm-${LP.n}compassos-${LP.layers.filter(l=>l.on).length}camadas.wav`;
+ enviaArq(new File([wav(r.y,r.sr)],nome,{type:'audio/wav'}),m=>lpMsg(`${r.v} voltas (${Math.round(r.y.length/r.sr)} s). `+m))});
 function lpMix(){if(!LP.ctx)return;const a=LP.layers.filter(l=>l.on).length;LP.mix.gain.setTargetAtTime(.9/Math.sqrt(Math.max(1,a)),LP.ctx.currentTime,.02)}
 // Contagem de 1 compasso antes de começar parado; o loop (e o clique) partem de T0
 function lpCount(){const ctx=LP.ctx,bs=lpBeatS(),t1=ctx.currentTime+.3;for(let i=0;i<LP.bpb;i++)clickAt(ctx,t1+i*bs,i==0,.9,LP.out);LP.T0=t1+LP.bpb*bs;LP.k=0}
@@ -1019,7 +1034,7 @@ async function lpCalT(){if(LP.take||LP.cal)return;if(!await lpMic())return;if(LP
 function lpUI(){const has=LP.layers.length>0,busy=!!LP.take||LP.cal,lock=has||busy||LP.T0!=null;
  const r=$('lpRec');r.textContent=has?'● Gravar camada':'● Gravar loop';r.disabled=busy||!LP.ctx;r.classList.toggle('on',!!LP.take);
  $('lpPlay').textContent=LP.T0!=null?'■ Parar':'▶ Tocar';$('lpPlay').disabled=(!has&&LP.T0==null)||LP.cal;
- $('lpUndo').disabled=!has||busy;$('lpClr').disabled=!has||busy;$('lpCal').disabled=$('lpCalT').disabled=busy||!LP.ctx;
+ $('lpUndo').disabled=!has||busy;$('lpClr').disabled=$('lpExp').disabled=!has||busy;$('lpCal').disabled=$('lpCalT').disabled=busy||!LP.ctx;
  document.querySelectorAll('#lpN button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.n===LP.n);b.disabled=lock});$('lpDn').disabled=$('lpUp').disabled=lock;
  $('lpBpm').textContent=has?LP.bpm:st.cnt.bpm;$('lpClk').setAttribute('aria-pressed',LP.click);
  $('lpLat').textContent=LP.lat==null?'–':`${LP.lat} ms (${LP.src})`;
@@ -1053,7 +1068,7 @@ $('lpL').addEventListener('click',e=>{const b=e.target.closest('button[data-i]')
 // ---- Modo offline: o service worker guarda o app no aparelho (só funciona em HTTPS ou localhost)
 if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
-if(location.hostname=='127.0.0.1')window.__P={st,run,analyse,setMode,setIns,kb,pluck,forma,BPS,setSeed:v=>{seed=v},LP,lpOnset,notch,lpCalT,CT,gvNovo,gvList};
+if(location.hostname=='127.0.0.1')window.__P={st,run,analyse,setMode,setIns,kb,pluck,forma,BPS,setSeed:v=>{seed=v},LP,lpOnset,notch,lpCalT,CT,gvNovo,gvList,lpExporta};
 setIns(st.ins);
 // Ao abrir: volta a última gravação guardada (o Android costuma recarregar a aba quando se vai a outro app). Sem nenhuma, a demo.
 if(window.indexedDB)gvList().then(L=>L.length?gvAbrir(L[0].id,true):false).catch(()=>false).then(ok=>{if(!ok&&!st.buf)showDemo()});else showDemo();
