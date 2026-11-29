@@ -1,5 +1,5 @@
 const fs=require('fs');let js=fs.readFileSync(process.argv[2],'utf8').match(/<script>([\s\S]*)<\/script>/)[1];
-js=js.replace(/setIns\(st\.ins\);showDemo\(\);\s*\}\s*$/,'globalThis.T={st,demo,frames,analyse,showDemo,flatKey,chName,cifraTxt,render,openPick,applyPick,PK,TPL,cifraRep,pacote,REP,b64u};}');
+js=js.replace(/setIns\(st\.ins\);\s*(\/\/[^\n]*\n)?(if\(window\.indexedDB\)[^\n]*|showDemo\(\);)\s*\}\s*$/,'globalThis.T={st,demo,frames,analyse,showDemo,flatKey,chName,cifraTxt,render,openPick,applyPick,PK,TPL,cifraRep,pacote,REP,b64u};}');
 const el=()=>({textContent:'',innerHTML:'',value:'',hidden:false,clientWidth:900,dataset:{},style:{},classList:{add(){},remove(){},toggle(){}},setAttribute(){},addEventListener(){},showModal(){}});const els={};
 globalThis.document={getElementById:id=>els[id]||(els[id]=el()),querySelectorAll:()=>[]};globalThis.ResizeObserver=class{observe(){}};
 globalThis.addEventListener=()=>{};globalThis.location={pathname:'/partitura-violao/',href:'https://duhhdragon-arch.github.io/partitura-violao/'};globalThis.localStorage={getItem:()=>null,setItem(){}};globalThis.cancelAnimationFrame=()=>{};globalThis.setTimeout=f=>f();

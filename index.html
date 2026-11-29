@@ -114,6 +114,12 @@ dialog form{display:grid;gap:8px}
 .fld input{font:600 17px Inter,sans-serif;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .fld input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 .svI{color:var(--mute);font-size:14px;margin:4px 0 0}
+.gvL{display:grid;gap:6px;max-height:55vh;overflow:auto;margin-top:6px}
+.gvI{display:flex;gap:6px}
+.gvO{flex:1;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 14px;text-align:left}
+.gvO small{color:var(--mute);font-weight:500}
+.gvO[aria-current=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.gvE{color:var(--mute);font-size:14px;margin:6px 0}
 .pinfo,.pfoot{display:none}
 /* impressão / PDF: só a folha, em papel branco, um sistema nunca é cortado no meio */
 @media print{
@@ -184,8 +190,10 @@ button,input,.file{touch-action:manipulation}
  </div>
  <div class="row cap">
   <button class="pri big" id="rec"><span class="rd"></span><span id="recL">Gravar</span></button>
+  <button class="big" id="recX" hidden title="Para sem guardar nada: a folha continua como estava">✕ Cancelar</button>
   <label class="file big" id="upl">↑ Abrir<span class="lg">arquivo</span><input type="file" id="f" accept=".mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.amr,.3gp,.mp4,.mov,.webm,.mkv"></label>
   <button class="big" id="play" disabled>▶ Ouvir</button>
+  <button class="big" id="gvBtn" title="As últimas gravações ficam guardadas neste aparelho">🗂 Gravações</button>
   <div class="g cntg"><span class="lbl">Contagem e metrônomo</span><div class="cnt">
    <button id="cOn" class="tog" aria-pressed="true" title="Contar 1-2-3-4 antes de gravar">1·2·3·4</button>
    <button id="cMet" class="tog" aria-pressed="false" title="Continua marcando o tempo durante a gravação">♩ Metrônomo</button>
@@ -248,6 +256,12 @@ button,input,.file{touch-action:manipulation}
  </details>
  <p class="svI" id="lpM"></p>
  <div class="acts"><button value="x" class="pri push">Fechar</button></div>
+</form></dialog>
+<dialog id="gv" aria-labelledby="gvT"><form method="dialog">
+ <h3 id="gvT">Gravações</h3>
+ <p class="svI">As últimas 8 gravações e arquivos abertos ficam guardados só neste aparelho, com as correções de acorde. Toque numa para abrir.</p>
+ <div id="gvL" class="gvL"></div>
+ <div class="acts"><button type="button" id="gvDemo">Ver o exemplo</button><button value="x" class="pri push">Fechar</button></div>
 </form></dialog>
 <dialog id="sv" aria-labelledby="svT"><form method="dialog">
  <h3 id="svT">Salvar no Repertório</h3>
@@ -551,7 +565,7 @@ async function recStart(){
   if(R.cut){const tE=ctx.currentTime,tS=tE-d.length/R.rate;if(tE<=R.cut)return;if(tS<R.cut)d=d.slice(Math.floor((R.cut-tS)*R.rate));R.cut=0;$('lvH').textContent='';$('lvC').textContent='…'}
   R.chunks.push(d);R.len+=d.length;if(R.len>R.rate*240)recStop()};
  src.connect(sp);sp.connect(mute);mute.connect(ctx.destination);
- $('recL').textContent='Parar';$('rec').classList.add('on');$('live').hidden=false;$('lvC').textContent=bpm?'':'…';$('lvH').textContent=bpm?'contagem: comece a tocar no próximo 1':'';
+ $('recL').textContent='Parar';$('rec').classList.add('on');$('recX').hidden=false;$('live').hidden=false;$('lvC').textContent=bpm?'':'…';$('lvH').textContent=bpm?'contagem: comece a tocar no próximo 1':'';
  $('msg').textContent=bpm?`Contando ${st.bpb} tempos a ${bpm} bpm. Comece a tocar logo depois.${met?' O metrônomo continua até você parar.':''}`:'Ouvindo. Toque a música e aperte Parar no fim.';
  R.iv=setInterval(liveTick,350)}
 // O clique é agudo (2–2,6 kHz), acima da faixa que a análise escuta (55–1760 Hz): se vazar no microfone, não vira acorde
@@ -565,23 +579,31 @@ function liveTick(){if(R.cut)return;const s=Math.max(0,Math.floor((performance.n
  let bi=0,bv=-9;TPL.forEach((t,i)=>{let s2=0;for(let k=0;k<12;k++)s2+=t.v[k]*cn[k];s2=s2/nn+t.b;if(s2>bv){bv=s2;bi=i}});
  const t=TPL[bi],name=SH[t.r]+Q[t.qi].s;if(name===R.cand)R.cnt++;else{R.cand=name;R.cnt=1}
  if(R.cnt>=2&&name!==R.last){R.last=name;R.hist.push(name);$('lvC').textContent=name;$('lvH').textContent=R.hist.slice(-12).join('  ')}}
-async function recStop(){if(!R.on)return;R.on=false;clearInterval(R.iv);clearInterval(R.mt);cancelAnimationFrame(R.raf);$('lvB').hidden=true;R.ms.getTracks().forEach(t=>t.stop());try{R.sp.disconnect();R.src.disconnect()}catch(e){}
- $('recL').textContent='Gravar';$('rec').classList.remove('on');$('live').hidden=true;
- if(R.len<R.rate*2){$('msg').textContent='Gravação curta demais. Toque pelo menos alguns compassos.';return}
+// Desliga microfone, metrônomo e painel ao vivo (vale para Parar e para Cancelar)
+function recEnd(){R.on=false;clearInterval(R.iv);clearInterval(R.mt);cancelAnimationFrame(R.raf);$('lvB').hidden=true;R.ms.getTracks().forEach(t=>t.stop());try{R.sp.disconnect();R.src.disconnect()}catch(e){}
+ $('recL').textContent='Gravar';$('rec').classList.remove('on');$('recX').hidden=true;$('live').hidden=true}
+// Cancelar (pedido do tio, 28/11/2026): começou a gravar e se arrependeu. Nada é guardado e a folha da tela fica como estava.
+function recCancel(){if(!R.on)return;recEnd();R.ctx.close();$('msg').textContent='Gravação cancelada. A folha continua como estava.'}
+async function recStop(){if(!R.on)return;recEnd();
+ if(R.len<R.rate*2){R.ctx.close();$('msg').textContent='Gravação curta demais. Toque pelo menos alguns compassos.';return}
  const all=new Float32Array(R.len);let o=0;for(const c of R.chunks){all.set(c,o);o+=c.length}
  $('ttl').textContent='Gravação de '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});st.demo=false;st.gravado=true;st.grid=R.grid?{bpm:R.grid,met:R.met,lat:R.lat}:null;setSub(R.grid?`gravado com ${R.met?'metrônomo':'contagem'} a ${R.grid} bpm · `:'gravado pelo microfone · ');
- try{const b=new AudioBuffer({length:all.length,sampleRate:R.rate,numberOfChannels:1});b.copyToChannel(all,0);const oc=new OfflineAudioContext(1,Math.ceil(b.duration*SR),SR),s=oc.createBufferSource();s.buffer=b;s.connect(oc.destination);s.start();run((await oc.startRendering()).getChannelData(0))}catch(e){run(rs(all,R.rate))}
- R.ctx.close()}
+ let x;try{const b=new AudioBuffer({length:all.length,sampleRate:R.rate,numberOfChannels:1});b.copyToChannel(all,0);const oc=new OfflineAudioContext(1,Math.ceil(b.duration*SR),SR),s=oc.createBufferSource();s.buffer=b;s.connect(oc.destination);s.start();x=(await oc.startRendering()).getChannelData(0)}catch(e){x=rs(all,R.rate)}
+ gvNovo(x,true);run(x);R.ctx.close()}
 async function load(file){
  stop();$('msg').textContent='Lendo o áudio…';
  try{const ab=await file.arrayBuffer();const dec=await new OfflineAudioContext(1,1,SR).decodeAudioData(ab);
   const dur=Math.min(dec.duration,240);const oc=new OfflineAudioContext(1,Math.ceil(dur*SR),SR);const s=oc.createBufferSource();s.buffer=dec;s.connect(oc.destination);s.start();const r=await oc.startRendering();
   $('ttl').textContent=file.name.replace(/\.[^.]+$/,'');st.demo=false;st.gravado=false;st.grid=null;setSub(dec.duration>240?'primeiros 4 minutos · ':'');
-  run(r.getChannelData(0))}catch(e){$('msg').textContent='Não consegui ler esse arquivo. Tente MP3, M4A, WAV ou um vídeo MP4.'}}
+  const x=r.getChannelData(0);gvNovo(x,false);run(x)}catch(e){$('msg').textContent='Não consegui ler esse arquivo. Tente MP3, M4A, WAV ou um vídeo MP4.'}}
 
-function run(x){st.buf=x;$("shr").disabled=!!st.demo;st.BP=null;st.tr=0;st.lagMul=1;$('msg').textContent='Analisando…';$('play').disabled=false;
+// o (opcional, ao reabrir uma gravação guardada): {lagMul, ch (acordes por compasso, com as correções), ed, msg}
+function run(x,o){st.buf=x;$("shr").disabled=!!st.demo;st.BP=null;st.tr=0;st.lagMul=1;$('msg').textContent='Analisando…';$('play').disabled=false;
  setTimeout(()=>{let m=0;for(const v of x)m=Math.max(m,Math.abs(v));if(m>0&&m<.5){const g=.5/m;for(let i=0;i<x.length;i++)x[i]*=g}
-  st.F=frames(x);analyse();$('msg').textContent='Pronto. Confira ouvindo: o compasso que está tocando fica destacado.';melodiaIA()},30)}
+  if(o&&o.lagMul>=.1&&o.lagMul<=10)st.lagMul=o.lagMul;
+  st.F=frames(x);analyse();
+  if(o&&Array.isArray(o.ch)&&o.ch.length==st.A.bars.length&&o.ch.every(Array.isArray)){st.A.bars.forEach((b,i)=>{b.ch=o.ch[i]});st.edits=Math.max(1,o.ed|0);render()}
+  $('msg').textContent=o&&o.msg||'Pronto. Confira ouvindo: o compasso que está tocando fica destacado.';melodiaIA()},30)}
 
 const subNote=()=>prof().clef=='g8'?'violão soa uma oitava abaixo do escrito':prof().n.toLowerCase()+' · teclado soa como está escrito';
 function setSub(pre){st.pre=pre;$('sub').textContent=pre+subNote()}
@@ -615,14 +637,14 @@ function kb(x,t0,m,dur,amp,tim){const T=TB[tim],f=440*2**((m-69)/12),Z=2048,A=T.
   const vb=T.vib?1+T.vib*Math.sin(2*Math.PI*5.5*i/SR)*Math.min(1,i/(.4*SR)):1;let s=0;
   for(let vi=0;vi<nv;vi++){let p=ph[vi]+inc[vi]*vb;p-=Math.floor(p);ph[vi]=p;const k=(p*Z)|0;s+=wa[k]*ga+(wb?wb[k]*gb:0)}
   ga*=da;gb*=db;x[t0+i]+=amp*env*s/nv}}
-function showDemo(){$('ttl').textContent='Exemplo: C – Am – F – G'+(st.ins=='violao'?'':' · '+prof().n);st.demo=true;st.gravado=false;st.grid=null;setSub('gravação de demonstração gerada aqui mesmo · ');run(demo())}
+function showDemo(){$('ttl').textContent='Exemplo: C – Am – F – G'+(st.ins=='violao'?'':' · '+prof().n);st.demo=true;st.gravado=false;st.grid=null;st.gidP=null;setSub('gravação de demonstração gerada aqui mesmo · ');run(demo())}
 function pluck(x,t0,m,dur,amp){const L=Math.round(SR/(440*2**((m-69)/12))),d=new Float32Array(L);for(let i=0;i<L;i++)d[i]=rnd()*2-1;let p=0;for(let i=0;i<dur&&t0+i<x.length;i++){const q=(p+1)%L,v=d[p];d[p]=.4985*(d[p]+d[q]);x[t0+i]+=v*amp*(i>dur-220?(dur-i)/220:1);p=q}}
 
 function stop(){if(st.src){try{st.src.stop()}catch(e){}st.src=null}cancelAnimationFrame(st.raf);$('play').textContent='▶ Ouvir';document.querySelectorAll('.hl.on').forEach(r=>r.classList.remove('on'))}
 function play(){if(st.src){stop();return}try{st.ctx=st.ctx||new AudioContext();st.ctx.resume();const b=st.ctx.createBuffer(1,st.buf.length,SR);b.copyToChannel(st.buf,0);const s=st.ctx.createBufferSource();s.buffer=b;s.connect(st.ctx.destination);s.start();st.src=s;st.t0=st.ctx.currentTime;s.onended=()=>{if(st.src===s)stop()};$('play').textContent='❚❚ Parar';tick()}catch(e){$('msg').textContent='O navegador não deixou tocar o áudio aqui.'}}
 function tick(){const t=st.ctx.currentTime-st.t0,bi=st.A?st.A.bars.findIndex(b=>t>=b.t0&&t<b.t1):-1;document.querySelectorAll('.hl').forEach(r=>r.classList.toggle('on',+r.dataset.b===bi));st.raf=requestAnimationFrame(tick)}
 
-$('rec').addEventListener('click',()=>R.on?recStop():recStart());
+$('rec').addEventListener('click',()=>R.on?recStop():recStart());$('recX').addEventListener('click',recCancel);
 $('f').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)load(f)});
 // Abrir um arquivo troca a gravação atual. Feedback do tio (27/11/2026): ele tocou em "Enviar" achando que mandava a gravação,
 // o Android abriu o gravador do celular e o arquivo novo apagou o que ele tinha gravado. Agora pergunta antes.
@@ -632,17 +654,59 @@ $('f').addEventListener('click',e=>{if(st.gravado&&!confirm('Abrir um arquivo tr
 function wav(x,sr){const n=x.length,b=new DataView(new ArrayBuffer(44+2*n)),w=(o,t)=>{for(let i=0;i<t.length;i++)b.setUint8(o+i,t.charCodeAt(i))};
  w(0,'RIFF');b.setUint32(4,36+2*n,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,sr,true);b.setUint32(28,2*sr,true);b.setUint16(32,2,true);b.setUint16(34,16,true);
  w(36,'data');b.setUint32(40,2*n,true);for(let i=0;i<n;i++)b.setInt16(44+2*i,Math.max(-1,Math.min(1,x[i]))*32767,true);return new Blob([b],{type:'audio/wav'})}
+// Nome do arquivo só com letras sem acento, números, ponto, _ e - (alguns apps recusam nome com acento ou ":")
+const nomeArq=t=>(t.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w .-]+/g,'').trim().replace(/\s+/g,'-').slice(0,60)||'gravacao')+'.wav';
+// Feedback do tio (28/11/2026): "tentei compartilhar, não compartilhou". Se o compartilhar falhar, baixa o arquivo e diz o porquê.
 $('shr').addEventListener('click',async()=>{if(!st.buf||st.demo)return;
- const nome=($('ttl').textContent.replace(/[^p{L}p{N} ._-]+/gu,'').trim().replace(/s+/g,'-')||'gravacao')+'.wav',arq=new File([wav(st.buf,SR)],nome,{type:'audio/wav'});
- if(navigator.canShare&&navigator.canShare({files:[arq]})){try{await navigator.share({files:[arq],title:nome});$('msg').textContent='Áudio compartilhado.'}catch(e){if(e.name!='AbortError')$('msg').textContent='Não consegui compartilhar. Tente de novo.'}return}
- const a=document.createElement('a'),u=URL.createObjectURL(arq);a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);$('msg').textContent='Áudio baixado: '+nome});
+ const nome=nomeArq($('ttl').textContent),arq=new File([wav(st.buf,SR)],nome,{type:'audio/wav'});
+ const baixar=m=>{const a=document.createElement('a'),u=URL.createObjectURL(arq);a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);$('msg').textContent=m};
+ if(navigator.canShare&&navigator.canShare({files:[arq]})){try{await navigator.share({files:[arq]});$('msg').textContent='Áudio enviado para o app escolhido.'}
+  catch(e){if(e.name!='AbortError')baixar(`O celular não deixou compartilhar (${e.name}). Baixei o arquivo ${nome} (fica em Downloads): no WhatsApp, mande como Documento.`)}return}
+ baixar(`Áudio baixado: ${nome} (fica em Downloads). No WhatsApp, mande como Documento.`)});
+
+// ---- Gravações guardadas no aparelho (IndexedDB). Feedback do tio (28/11/2026): voltando do WhatsApp, a página recarregou
+// e a gravação sumiu; e apertar Gravar → Parar sem querer trocava a anterior. Agora as últimas GV_MAX ficam guardadas aqui.
+// Nada sai do aparelho. Duas "tabelas": meta (lista leve) e som (Int16 escalado pelo pico, para voltar igual e a análise sair igual).
+const GV_MAX=8;let gvDB=null;
+function gvOpen(){if(!gvDB){gvDB=new Promise((ok,no)=>{if(!window.indexedDB)return no(new Error('sem IndexedDB'));const q=indexedDB.open('partitura',1);
+ q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore('meta',{keyPath:'id',autoIncrement:true});d.createObjectStore('som')};
+ q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});gvDB.catch(()=>{gvDB=null})}return gvDB}
+const gvReq=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const gvFim=t=>new Promise((ok,no)=>{t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)});
+async function gvList(){const d=await gvOpen();return(await gvReq(d.transaction('meta').objectStore('meta').getAll())).sort((a,b)=>b.quando-a.quando)}
+async function gvDel(id){const d=await gvOpen(),t=d.transaction(['meta','som'],'readwrite');t.objectStore('meta').delete(id);t.objectStore('som').delete(id);await gvFim(t)}
+// Guarda o áudio novo (a conversão para Int16 é feita já, antes de run() normalizar o x) e apaga os mais antigos
+function gvNovo(x,mic){let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));pk=pk||1;const a=new Int16Array(x.length);for(let i=0;i<x.length;i++)a[i]=Math.round(x[i]/pk*32767);
+ const m={ttl:$('ttl').textContent,pre:st.pre,grid:st.grid,ins:st.ins,bpb:st.bpb,lagMul:1,ch:null,ed:0,mic,pk,n:x.length,quando:Date.now()};
+ st.gidP=(async()=>{try{const d=await gvOpen(),t=d.transaction(['meta','som'],'readwrite'),q=t.objectStore('meta').add(m);q.onsuccess=()=>t.objectStore('som').put(a.buffer,q.result);
+  await gvFim(t);const L=await gvList();for(const o of L.slice(GV_MAX))await gvDel(o.id);return q.result}catch(e){console.warn('Gravações:',e);return 0}})();return st.gidP}
+// Atualiza instrumento, compasso, ½×/2× e correções da gravação que está na tela
+async function gvMeta(){const id=await st.gidP;if(!id||!st.A)return;try{const d=await gvOpen(),t=d.transaction('meta','readwrite'),s=t.objectStore('meta'),g=s.get(id);
+ g.onsuccess=()=>{const m=g.result;if(!m)return;Object.assign(m,{ins:st.ins,bpb:st.bpb,lagMul:st.lagMul,ch:st.edits?st.A.bars.map(b=>b.ch):null,ed:st.edits||0});s.put(m)};await gvFim(t)}catch(e){}}
+async function gvAbrir(id,auto){try{const d=await gvOpen(),t=d.transaction(['meta','som']),qm=t.objectStore('meta').get(id),qs=t.objectStore('som').get(id),m=await gvReq(qm),ab=await gvReq(qs);
+ if(!m||!(ab instanceof ArrayBuffer))throw new Error('não achei');const a=new Int16Array(ab),k=(+m.pk||1)/32767,x=new Float32Array(a.length);for(let i=0;i<a.length;i++)x[i]=a[i]*k;
+ stop();st.buf=null;if(okIns(m.ins))setIns(m.ins);st.bpb=m.bpb==3?3:4;$('m4').setAttribute('aria-pressed',st.bpb==4);$('m3').setAttribute('aria-pressed',st.bpb==3);
+ $('ttl').textContent=String(m.ttl||'Gravação');st.demo=false;st.gravado=!!m.mic;st.grid=m.grid&&+m.grid.bpm?{bpm:clampB(m.grid.bpm),met:!!m.grid.met,lat:+m.grid.lat||0}:null;setSub(String(m.pre||''));st.gidP=Promise.resolve(id);
+ run(x,{lagMul:+m.lagMul,ch:m.ch,ed:m.ed,msg:auto?`Abri a sua última gravação (${gvData(m.quando)}). As anteriores e o exemplo ficam em "🗂 Gravações".`:'Gravação aberta.'});return true}
+ catch(e){if(!auto)$('msg').textContent='Não consegui abrir essa gravação.';return false}}
+const gvData=q=>new Date(q).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',',' às');
+async function gvMostra(){const el=$('gvL');let L=[];try{L=await gvList()}catch(e){el.innerHTML='<p class="gvE">Este navegador não deixou guardar gravações (modo anônimo?).</p>';return}
+ const cur=await st.gidP;el.textContent='';if(!L.length){el.innerHTML='<p class="gvE">Nenhuma gravação guardada ainda. Grave ou abra um arquivo: ele aparece aqui.</p>';return}
+ for(const m of L){const s=Math.round(m.n/SR),row=document.createElement('div'),o=document.createElement('button'),x=document.createElement('button'),b=document.createElement('b'),sm=document.createElement('small');
+  row.className='gvI';o.type='button';o.className='gvO';o.setAttribute('aria-current',m.id===cur);b.textContent=m.ttl;sm.textContent=`${gvData(m.quando)} · ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}${m.mic?'':' · arquivo'}${m.ed?' · corrigida':''}`;o.append(b,sm);
+  o.addEventListener('click',()=>{$('gv').close();gvAbrir(m.id)});
+  x.type='button';x.textContent='✕';x.title='Apagar esta gravação';x.setAttribute('aria-label','Apagar '+m.ttl);
+  x.addEventListener('click',async()=>{if(!confirm(`Apagar "${m.ttl}" (${gvData(m.quando)}) deste aparelho?`))return;await gvDel(m.id).catch(()=>{});if(m.id===cur)st.gidP=null;gvMostra()});
+  row.append(o,x);el.append(row)}}
+$('gvBtn').addEventListener('click',()=>{if(R.on)return;gvMostra();$('gv').showModal()});
+$('gvDemo').addEventListener('click',()=>{$('gv').close();stop();showDemo()});
 $('play').addEventListener('click',play);
 const setMode=m=>{st.mode=m;if(m=='melodia'&&BPS.fail=='rede')BPS.fail=false;$('mC').setAttribute('aria-pressed',m=='cifra');$('mM').setAttribute('aria-pressed',m=='melodia');$('msg').textContent='';render();melodiaIA()};
 $('mC').addEventListener('click',()=>setMode('cifra'));$('mM').addEventListener('click',()=>setMode('melodia'));
 $('tD').addEventListener('click',()=>{st.tr--;render()});$('tU').addEventListener('click',()=>{st.tr++;render()});
 // Refazer a análise apaga as correções manuais: pergunta antes
 const keepEdits=()=>!st.edits||confirm('Refazer a análise apaga os acordes que você corrigiu. Continuar?');
-const re=f=>{if(!st.F||!keepEdits())return;f();stop();analyse()};
+const re=f=>{if(!st.F||!keepEdits())return;f();stop();analyse();gvMeta()};
 $('bH').addEventListener('click',()=>re(()=>{st.lagMul*=2}));$('bD').addEventListener('click',()=>re(()=>{st.lagMul/=2}));
 const setM=n=>{if(st.bpb==n)return;const ap=()=>{st.bpb=n;$('m4').setAttribute('aria-pressed',n==4);$('m3').setAttribute('aria-pressed',n==3)};if(!st.F)ap();else re(ap)};
 $('m4').addEventListener('click',()=>setM(4));$('m3').addEventListener('click',()=>setM(3));
@@ -654,7 +718,7 @@ function setIns(k){if(!okIns(k)||(st.buf&&!st.demo&&k!=st.ins&&!keepEdits()))ret
  const kbd=k!='violao';document.documentElement.dataset.ins=kbd?'kbd':'vio';$('iV').setAttribute('aria-pressed',!kbd);$('iT').setAttribute('aria-pressed',kbd);$('tim').hidden=!kbd;
  document.querySelectorAll('#tim button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==k));
  if(!st.buf)return;if(st.demo){showDemo();return}
- stop();setSub(st.pre);$('msg').textContent='Analisando…';setTimeout(()=>{st.F=frames(st.buf);analyse();$('msg').textContent='Pronto. Reanalisado como '+prof().n+'.'},30)}
+ stop();setSub(st.pre);$('msg').textContent='Analisando…';setTimeout(()=>{st.F=frames(st.buf);analyse();gvMeta();$('msg').textContent='Pronto. Reanalisado como '+prof().n+'.'},30)}
 $('iV').addEventListener('click',()=>setIns('violao'));$('iT').addEventListener('click',()=>setIns(st.lastKb));
 document.querySelectorAll('#tim button').forEach(b=>b.addEventListener('click',()=>setIns(b.dataset.t)));
 if(st.ins!='violao')st.lastKb=st.ins;
@@ -769,7 +833,7 @@ $('tunBtn').addEventListener('click',tunOpen);$('tun').addEventListener('close',
 function applyPick(v){const bar=st.A.bars[PK.b];if(!bar)return;const i=bar.ch.findIndex(c=>c.pos==PK.p);
  if(v=='ok'){const c={pos:PK.p,t:{r:((PK.r-st.tr)%12+12)%12,qi:PK.q},ed:true};if(i>=0)bar.ch[i]=c;else{bar.ch.push(c);bar.ch.sort((a,b)=>a.pos-b.pos)}}
  else{if(i>=0)bar.ch.splice(i,1);if(PK.p==0)bar.ch.unshift({pos:0,t:null,ed:true})}
- st.edits++;render();$('msg').textContent='Acorde corrigido. Os corrigidos ficam coloridos; "Copiar cifra" já leva a correção.'}
+ st.edits++;render();gvMeta();$('msg').textContent='Acorde corrigido. Os corrigidos ficam coloridos; "Copiar cifra" já leva a correção.'}
 $('pkR').addEventListener('click',e=>{const x=e.target.closest('button[data-r]');if(x){PK.r=+x.dataset.r;pkSync();hearChord()}});
 $('pkQ').addEventListener('click',e=>{const x=e.target.closest('button[data-q]');if(x){PK.q=+x.dataset.q;pkSync();hearChord()}});
 $('pkHear').addEventListener('click',hearChord);
@@ -939,7 +1003,9 @@ $('lpL').addEventListener('click',e=>{const b=e.target.closest('button[data-i]')
 // ---- Modo offline: o service worker guarda o app no aparelho (só funciona em HTTPS ou localhost)
 if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
-if(location.hostname=='127.0.0.1')window.__P={st,run,analyse,setMode,setIns,kb,pluck,forma,BPS,setSeed:v=>{seed=v},LP,lpOnset,notch,lpCalT,CT};
-setIns(st.ins);showDemo();
+if(location.hostname=='127.0.0.1')window.__P={st,run,analyse,setMode,setIns,kb,pluck,forma,BPS,setSeed:v=>{seed=v},LP,lpOnset,notch,lpCalT,CT,gvNovo,gvList};
+setIns(st.ins);
+// Ao abrir: volta a última gravação guardada (o Android costuma recarregar a aba quando se vai a outro app). Sem nenhuma, a demo.
+if(window.indexedDB)gvList().then(L=>L.length?gvAbrir(L[0].id,true):false).catch(()=>false).then(ok=>{if(!ok&&!st.buf)showDemo()});else showDemo();
 }
 </script></body></html>

@@ -1,6 +1,6 @@
 // Andamento variável: gera violão/teclado com batidas em tempos irregulares e confere os compassos
 const fs=require('fs');let js=fs.readFileSync(process.argv[2],'utf8').match(/<script>([\s\S]*)<\/script>/)[1];
-js=js.replace(/setIns\(st\.ins\);showDemo\(\);\s*\}\s*$/,'globalThis.T={st,demo,frames,analyse,showDemo,flatKey,chName,pluck,kb,setSeed:v=>{seed=v}};}');
+js=js.replace(/setIns\(st\.ins\);\s*(\/\/[^\n]*\n)?(if\(window\.indexedDB\)[^\n]*|showDemo\(\);)\s*\}\s*$/,'globalThis.T={st,demo,frames,analyse,showDemo,flatKey,chName,pluck,kb,setSeed:v=>{seed=v}};}');
 const el=()=>({textContent:'',innerHTML:'',value:'',hidden:false,clientWidth:900,dataset:{},style:{},classList:{add(){},remove(){},toggle(){}},setAttribute(){},addEventListener(){},showModal(){}});const els={};
 globalThis.document={getElementById:id=>els[id]||(els[id]=el()),querySelectorAll:()=>[],documentElement:{dataset:{}}};globalThis.ResizeObserver=class{observe(){}};
 globalThis.addEventListener=()=>{};globalThis.location={pathname:'/p/',href:'https://x/p/'};globalThis.localStorage={getItem:()=>null,setItem(){}};globalThis.cancelAnimationFrame=()=>{};globalThis.setTimeout=f=>f();
