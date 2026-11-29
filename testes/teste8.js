@@ -87,6 +87,23 @@ let falhas = 0; const ok = (c, txt) => { console.log((c ? 'ok   ' : 'FALHA') + '
   await ev(`document.querySelector('#gvL .gvI button:last-child').click()`); await sleep(500);
   ok(await ev(`document.querySelectorAll('#gvL .gvI').length`) === 7, 'apagar pela lista tira 1');
 
+  // 8) Entrada de som: depois de liberar o microfone a lista mostra os nomes; a gravação diz por onde o som entra;
+  // entrada que sumiu (cabo desligado) volta para a padrão com aviso
+  await ev(`document.getElementById('gv').close()`);
+  const ops = await ev(`[...document.getElementById('inSel').options].map(o=>o.value?o.textContent:'(padrão)')`);
+  ok(ops.length >= 2 && ops.slice(1).every((t) => !/libere/.test(t)), 'lista de entradas com nomes: ' + ops.join(' / '));
+  await ev(`(()=>{const s=document.getElementById('inSel');s.value=s.options[1].value;s.dispatchEvent(new Event('change'))})()`);
+  ok(await ev(`localStorage.getItem('partitura.in')===document.getElementById('inSel').options[1].value`), 'escolha guardada no aparelho');
+  await ev(`document.getElementById('rec').click()`); await sleep(1500);
+  ok(/Som entrando por: /.test(await ev(`document.getElementById('msg').textContent`)), 'gravação diz por onde o som entra: ' + (await ev(`document.getElementById('msg').textContent`)).split('Som entrando por: ')[1]);
+  await ev(`document.getElementById('recX').click()`); await sleep(300);
+  await ev(`localStorage.setItem('partitura.in','id-que-nao-existe')`); await cmd('Page.reload'); await sleep(2500); await esperaAnalise();
+  ok(await ev(`document.getElementById('inSel').value`) === 'id-que-nao-existe', 'entrada guardada aparece mesmo desligada');
+  await ev(`document.getElementById('rec').click()`); await sleep(1500);
+  ok(await ev(`!document.getElementById('recX').hidden`) && /não está ligada agora|Som entrando/.test(await ev(`document.getElementById('msg').textContent`)), 'entrada sumida: grava pela padrão');
+  ok(await ev(`localStorage.getItem('partitura.in')`) === '', 'e volta a escolha para a padrão');
+  await ev(`document.getElementById('recX').click()`); await sleep(300);
+
   ok(erros.length == 0, 'sem erros de JS na página' + (erros.length ? ': ' + erros.join(' | ') : ''));
   console.log(falhas ? `${falhas} FALHA(S)` : 'TUDO OK');
   ws.close(); srv.close(); process.exit(falhas ? 1 : 0);
