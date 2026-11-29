@@ -477,7 +477,12 @@ function notasIA(bars,beatPos,b0){
  // Fantasma abaixo (gravação real do tio, 27/11/2026): a IA às vezes "ouve" uma nota uma ou duas oitavas abaixo da que
  // foi tocada, começando junto e bem mais fraca (D5 0,74 → D4 0,40; A4 → A3 0,25–0,44). No teclado ela caía na clave de fá.
  const sub=q=>ns.some(h=>h!==q&&[12,24].includes(h.m-q.m)&&Math.abs(h.t-q.t)<.08&&h.a>=q.a+.15);
- const ok=ns.filter(q=>q.a>=.55||!harm(q)&&!sub(q)&&(q.a>=.5||ns.some(g=>g!==q&&g.a>=.6&&Math.abs(g.t-q.t)<.08&&q.d>=.5*g.d)));
+ // Fantasma acima (gravação real do tio, 28/11/2026, piano pela caixa de som no microfone do celular): o 2º/3º harmônico
+ // do baixo da mão esquerda vira nota na clave de sol, DURANDO O MESMO TANTO que o baixo (C3 0,64–0,74 → C4 0,37–0,48 em
+ // quase todo compasso). Fraca (< 0,5), 0,12 abaixo de uma nota que já soa uma oitava abaixo. Só a oitava: com 12ª e
+ // duas oitavas, no mesmo áudio, saía o C5 da melodia (0,44), que entrou junto com C3 (0,59) e F3 (0,69).
+ const sup=q=>q.a<.5&&ns.some(h=>h!==q&&q.m-h.m==12&&h.t<=q.t+.08&&h.t+h.d>=q.t+.05&&h.a>=q.a+.12);
+ const ok=ns.filter(q=>q.a>=.55||!harm(q)&&!sub(q)&&!sup(q)&&(q.a>=.5||ns.some(g=>g!==q&&g.a>=.6&&Math.abs(g.t-q.t)<.08&&q.d>=.5*g.d)));
  // Cada pauta (mão direita/esquerda no teclado) tem o próprio ritmo; notas que começam juntas viram acorde.
  const P=[[],[]];ok.forEach(q=>{const s=Math.round(beatPos(fq(q.t))*2)/2-b0;if(s<0)return;P[grand&&q.m+I.tr<60?1:0].push({s,e:beatPos(fq(q.t+q.d))-b0,m:q.m})});
  P.forEach((arr,sf)=>{const G=new Map();arr.forEach(q=>{if(!G.has(q.s))G.set(q.s,[]);G.get(q.s).push(q)});
