@@ -176,7 +176,9 @@ button,input,.file{touch-action:manipulation}
 #lpRec.on{background:#d92b1e;border-color:#d92b1e;color:#fff}#lp .acts button{white-space:nowrap;flex:1 1 0}#lp .acts #lpRec{flex:1 1 100%;min-height:52px;font-size:16px}
 .lpl{display:flex;flex-wrap:wrap;gap:6px;min-height:44px;align-items:center}.lpl small{color:var(--mute);font-size:14px}
 .lpl button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}.lpl button[aria-pressed=false]{color:var(--mute);text-decoration:line-through}
-.lpd summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0}.lpd summary b{color:var(--ink)}
+.lpd{border:1px solid var(--acc);border-radius:14px;padding:4px 12px 8px;margin:4px 0 6px}
+#lp .lpd .acts #lpCalT{flex:1 1 100%;min-height:50px;font-size:16px}#lp .lpd .acts #lpCal{flex:1 1 auto}
+.lpd summary{cursor:pointer;font:600 15px Inter,sans-serif;padding:6px 0}.lpd summary b{color:var(--acc)}
 @media(prefers-reduced-motion:reduce){.dot{animation:none}.hl,button,.sheet,h1 em{transition:none}}
 </style></head><body>
 <section class="band hero"><div class="wrap">
@@ -243,7 +245,13 @@ button,input,.file{touch-action:manipulation}
 </form></dialog>
 <dialog id="lp" aria-labelledby="lpT"><form method="dialog">
  <h3 id="lpT">Looper</h3>
- <p class="svI">Grave alguns compassos e eles ficam repetindo para você treinar por cima. Dá para gravar outras camadas em cima. Antes da primeira vez, acerte o atraso do som lá embaixo ("Calibrar tocando").</p>
+ <p class="svI">Grave alguns compassos e eles ficam repetindo para você treinar por cima. Dá para gravar outras camadas em cima.</p>
+ <!-- Feedback (28/11/2026): o tio não achou o "Calibrar tocando", que ficava recolhido no fim da janela. Agora fica em cima,
+      aberto enquanto ninguém calibrou tocando, e fala em fone de ouvido. -->
+ <details class="lpd" id="lpD"><summary>🎧 Com fone de ouvido? Calibre o atraso antes. Atraso: <b id="lpLat">–</b></summary>
+  <p class="svI">Faça uma vez com o fone (ou a caixa) que vai usar, senão a 2ª camada sai atrasada. Vêm 2 cliques de contagem e depois 8: toque uma nota curta junto com cada um dos 8. Sem fone, dá para usar o <b>Medir atraso</b> (automático). Os ±5 ms ajustam no ouvido.</p>
+  <div class="acts"><button type="button" class="pri" id="lpCalT">🎧 Calibrar tocando</button><button type="button" id="lpCal">Medir atraso</button><div class="seg"><button type="button" id="lpLd">−5 ms</button><button type="button" id="lpLu">+5 ms</button></div></div>
+ </details>
  <div class="lprow">
   <div class="g"><span class="lbl">Compassos</span><div class="seg" id="lpN" role="group" aria-label="Tamanho do loop"><button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="4">4</button><button type="button" data-n="8">8</button></div></div>
   <div class="g"><span class="lbl">Andamento</span><div class="cnt"><div class="seg"><button type="button" id="lpDn" aria-label="Mais lento">−</button><b id="lpBpm">80</b><span class="u">bpm</span><button type="button" id="lpUp" aria-label="Mais rápido">+</button></div></div></div>
@@ -253,10 +261,6 @@ button,input,.file{touch-action:manipulation}
  <span class="lbl">Camadas (toque para silenciar)</span>
  <div class="lpl" id="lpL"><small>nenhuma ainda</small></div>
  <div class="acts"><button type="button" id="lpClk" class="tog" aria-pressed="true">♩ Clique</button><button type="button" id="lpClr" disabled>Apagar tudo</button></div>
- <details class="lpd"><summary>Atraso do som: <b id="lpLat">–</b></summary>
-  <p class="svI">Se a camada nova sair atrasada ou adiantada em relação ao loop: <b>Calibrar tocando</b> (serve com fone ou sem): vêm 2 cliques de contagem e depois 8; toque uma nota curta junto com cada um dos 8, do jeito que você toca no loop. <b>Medir atraso</b> é automático, mas só funciona sem fone (o microfone precisa ouvir os cliques). Dá para ajustar no ouvido, de 5 em 5 ms; as camadas já gravadas se ajustam na hora.</p>
-  <div class="acts"><button type="button" class="pri" id="lpCalT">Calibrar tocando</button><button type="button" id="lpCal">Medir atraso</button><div class="seg"><button type="button" id="lpLd">−5 ms</button><button type="button" id="lpLu">+5 ms</button></div></div>
- </details>
  <p class="svI" id="lpM"></p>
  <div class="acts"><button value="x" class="pri push">Fechar</button></div>
 </form></dialog>
@@ -1034,7 +1038,7 @@ function lpRaf(){if(!LP.ctx)return;const now=LP.ctx.currentTime,bpb=LP.bpb||st.b
  const bx=$('lpB');if(bx.children.length!==bpb)bx.innerHTML='<i></i>'.repeat(bpb);[...bx.children].forEach((d,j)=>d.classList.toggle('on',j===beat));
  requestAnimationFrame(lpRaf)}
 function lpClose(){clearInterval(LP.iv);lpHalt();LP.cal=false;if(LP.ms)LP.ms.getTracks().forEach(t=>t.stop());if(LP.ctx)LP.ctx.close().catch(()=>{});LP.ctx=LP.ms=null;LP.ch=[]} // desliga o microfone de verdade
-$('lpBtn').addEventListener('click',async()=>{if(R.on){$('msg').textContent='Pare a gravação antes de abrir o looper.';return}stop();lpMsg('');$('lp').showModal();lpUI();await lpMic();lpUI()});
+$('lpBtn').addEventListener('click',async()=>{if(R.on){$('msg').textContent='Pare a gravação antes de abrir o looper.';return}stop();lpMsg('');$('lpD').open=!(LP.saved&&LP.saved.src=='calibrado');$('lp').showModal();lpUI();await lpMic();lpUI()});
 $('lp').addEventListener('close',lpClose);
 $('lpRec').addEventListener('click',lpRec);$('lpPlay').addEventListener('click',lpPlay);$('lpCal').addEventListener('click',lpCal);$('lpCalT').addEventListener('click',lpCalT);
 $('lpUndo').addEventListener('click',()=>{const l=LP.layers.pop();if(l&&l.src)try{l.src.stop()}catch(e){}if(!LP.layers.length)lpHalt();lpMix();lpMsg('Última camada apagada.');lpUI()});
