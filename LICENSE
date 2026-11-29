@@ -1,0 +1,13 @@
+Copyright (c) 2026 duhhdragon-arch. Todos os direitos reservados.
+
+O código deste repositório está visível publicamente para estudo e consulta,
+mas nenhuma permissão é concedida para copiar, modificar, distribuir,
+publicar ou usar este código, no todo ou em parte, sem autorização prévia
+por escrito do autor.
+
+Código de terceiros incluído, que segue a licença própria:
+- bp/tf.min.js, bp/model.json, bp/group1-shard1of1.bin e bp/basic-pitch.js
+  (adaptação): TensorFlow.js (Google) e Basic Pitch (Spotify), licença
+  Apache 2.0. Ver bp/LICENSE-basic-pitch.txt.
+- fonts/: Archivo, Inter e Noto Music, SIL Open Font License 1.1.
+  Ver fonts/OFL-*.txt.

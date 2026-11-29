@@ -5,3 +5,5 @@ Toque teclado (piano, órgão, strings, pad) ou violão perto do microfone, ou e
 Site: https://duhhdragon-arch.github.io/partitura-violao/
 
 Tudo roda no navegador (Web Audio), sem servidor: o áudio não sai do aparelho. O leitor de notas da Melodia é o [Basic Pitch](https://github.com/spotify/basic-pitch) (Spotify) com [TensorFlow.js](https://github.com/tensorflow/tfjs), licença Apache 2.0 (`bp/LICENSE-basic-pitch.txt`), hospedado no próprio site.
+
+Licença: todos os direitos reservados (ver `LICENSE`). O código está aberto para leitura e estudo; o código de terceiros em `bp/` e `fonts/` segue as licenças próprias.
