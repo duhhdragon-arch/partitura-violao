@@ -21,19 +21,20 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 .band{padding:clamp(18px,3vw,40px) max(5vw,16px)}
 .wrap{max-width:1180px;margin:0 auto}
 /* topo com linhas de pauta ao fundo */
-.hero{position:relative;padding-bottom:8px}
-.hero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
- background:repeating-linear-gradient(to bottom,transparent 0 21px,var(--line) 21px 22px) 0 34px/100% 110px no-repeat;
+.top{position:relative;padding-top:clamp(14px,2.2vw,24px);padding-bottom:0}
+.app{padding-top:14px;padding-bottom:8px}
+.top::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:repeating-linear-gradient(to bottom,transparent 0 13px,var(--line) 13px 14px) 0 4px/100% 70px no-repeat;
  mask:linear-gradient(to right,transparent,#000 30%,#000 70%,transparent);opacity:.4}
 .brand{display:flex;align-items:center;gap:10px;font:800 17px Archivo,sans-serif;letter-spacing:.01em}
 .brand img{width:34px;height:34px;border-radius:9px}
 .brand small{font:600 12px Inter,sans-serif;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:2px 10px;background:var(--paper)}
-h1{font:800 clamp(32px,5.2vw,58px)/1.02 Archivo,sans-serif;margin:22px 0 10px;text-wrap:balance;letter-spacing:-.015em}
+h1{font:800 clamp(30px,4.6vw,52px)/1.04 Archivo,sans-serif;margin:8px 0 10px;text-wrap:balance;letter-spacing:-.015em}
 h1 em{font-style:normal;color:var(--acc);transition:color .3s}
 h2{font:800 22px/1.15 Archivo,sans-serif;margin:0 0 10px}
 .lede{color:var(--mute);margin:0;max-width:60ch;font-size:17px}
 /* painel de controles */
-.panel{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:16px clamp(14px,2vw,22px);margin-top:26px;box-shadow:0 20px 40px -32px rgba(0,0,0,.45);display:grid;gap:14px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:16px clamp(14px,2vw,22px);box-shadow:0 20px 40px -32px rgba(0,0,0,.45);display:grid;gap:14px}
 .row{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end}
 .row+.row{border-top:1px dashed var(--line);padding-top:14px}
 .g{display:grid;gap:5px}
@@ -46,7 +47,7 @@ button:disabled{opacity:.45;cursor:default}
 button:focus-visible,.file:focus-within{outline:3px solid var(--acc);outline-offset:2px}
 .big{min-height:52px;padding:0 22px;font-size:16px;border-radius:14px}
 .pri{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.pri .rd{width:11px;height:11px;border-radius:50%;background:#ff5146;box-shadow:0 0 0 3px rgba(255,81,70,.25)}
+.pri .rd{width:13px;height:13px;border-radius:50%;background:#ff5146;box-shadow:0 0 0 3px rgba(255,81,70,.25)}
 #rec.on{background:#d92b1e;border-color:#d92b1e;color:#fff}
 #rec.on .rd{background:#fff;border-radius:2px;box-shadow:none}
 .seg{display:inline-flex;gap:3px;background:var(--soft);border-radius:13px;padding:3px}
@@ -61,7 +62,7 @@ button:focus-visible,.file:focus-within{outline:3px solid var(--acc);outline-off
 .stat span{display:block;font:700 11px Inter,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--mute)}
 .stat b{font:800 clamp(20px,2.4vw,26px)/1.2 Archivo,sans-serif}
 /* ao vivo */
-.live{display:flex;align-items:center;gap:14px 20px;flex-wrap:wrap;background:#121318;color:#f3f1ea;border-radius:18px;padding:16px 22px;margin-top:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 0 0 4px var(--accbg)}
+.live{display:flex;align-items:center;gap:14px 20px;flex-wrap:wrap;background:#121318;color:#f3f1ea;border-radius:18px;padding:16px 22px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 0 0 4px var(--accbg)}
 .live b{font:800 clamp(44px,8vw,72px)/1 Archivo,sans-serif;min-width:2.2em;color:var(--acc)}
 .live #lvT{font:600 15px Inter,sans-serif;font-variant-numeric:tabular-nums;opacity:.8}
 .live #lvH{font:600 16px Archivo,sans-serif;opacity:.6;overflow:hidden;white-space:nowrap;flex:1 1 200px;mask:linear-gradient(to right,transparent,#000 25%)}
@@ -73,7 +74,7 @@ button:focus-visible,.file:focus-within{outline:3px solid var(--acc);outline-off
 .sheet h3{font:800 clamp(22px,2.8vw,30px)/1.1 Archivo,sans-serif;text-align:center;margin:4px 0 4px;letter-spacing:-.01em}
 .sheet .sub{text-align:center;color:var(--mute);font-size:14px;margin-bottom:12px}
 #score svg{display:block;width:100%;overflow:visible}
-#msg{min-height:24px;font-size:15px;color:var(--mute);margin-top:12px}
+#msg{min-height:24px;font-size:15px;color:var(--mute);margin:0 2px 8px}#msg:empty{min-height:0;margin:0}
 .hl{fill:var(--accbg);opacity:0;transition:opacity .15s}.hl.on{opacity:1}
 /* notas no fim */
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
@@ -128,7 +129,9 @@ dialog form{display:grid;gap:8px}
  @page{size:A4;margin:14mm 12mm}
  :root{color-scheme:light}
  body{background:#fff}
- body>*:not(.hero),.hero .wrap>*:not(.sheet),.hero::before{display:none!important}
+ body>*:not(main),main .wrap>*:not(#pFolha),#pFolha>*:not(.sheet){display:none!important}
+ #pFolha{display:block!important;animation:none!important}
+ body{padding-bottom:0!important}
  .band{padding:0}
  .sheet{box-shadow:none;border:0;border-radius:0;padding:0;margin:0;background:#fff}
  .sheet h3{font-size:24px}
@@ -161,8 +164,8 @@ dialog form{display:grid;gap:8px}
 .cc small{font:600 11px Inter,sans-serif;color:var(--mute)}
 .cc svg{width:100%;max-width:112px;height:auto;display:block}
 .kw{fill:#fff;stroke:#444;stroke-width:1}.kbk{fill:#1d1d22}.kon{fill:#2346d6}.kbk+.kon{fill:#8fb0ff}.kon.krt{fill:#f07a2e}
-@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}.push{margin-left:0}}
-@media(max-width:520px){#rec,.cntg{flex:1 1 100%}#upl,#play{flex:1 1 0;padding:0 12px}.lg{display:none}.acts button{flex:1 1 0;padding:0 8px}.cnt>button{flex:1 1 auto}}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.cntg,#play{flex:1 1 100%}#upl,#gvBtn{flex:1 1 0;padding:0 12px}.acts button{flex:1 1 0;padding:0 8px}.cnt>button{flex:1 1 auto}}
 button,input,.file{touch-action:manipulation}
 #cTap{min-width:7.2em;font-variant-numeric:tabular-nums}#cTap.flash{animation:tapf .18s ease-out}@keyframes tapf{from{background:var(--acc);color:var(--accon);border-color:var(--acc)}}
 /* looper */
@@ -179,39 +182,106 @@ button,input,.file{touch-action:manipulation}
 .lpd{border:1px solid var(--acc);border-radius:14px;padding:4px 12px 8px;margin:4px 0 6px}
 #lp .lpd .acts #lpCalT{flex:1 1 100%;min-height:50px;font-size:16px}#lp .lpd .acts #lpCal{flex:1 1 auto}
 .lpd summary{cursor:pointer;font:600 15px Inter,sans-serif;padding:6px 0}.lpd summary b{color:var(--acc)}
-@media(prefers-reduced-motion:reduce){.dot{animation:none}.hl,button,.sheet,h1 em{transition:none}}
+/* abas */
+.topw{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
+.tabs{display:flex;gap:3px;background:var(--soft);border-radius:15px;padding:3px}
+.tabs button{border:0;background:transparent;min-height:44px;border-radius:12px;padding:0 16px;color:var(--mute);gap:7px;position:relative}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.tabs button[aria-selected=true] .ti{transform:scale(1.12)}
+.tabs .ti{display:inline-flex;transition:transform .2s}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-selected=true] .ic{stroke:var(--acc)}
+/* bolinha vermelha na aba Gravar enquanto grava (dá para olhar a folha sem esquecer que está gravando) */
+#tbG.rec::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#ff4b3e;animation:pu 1s infinite}
+.aba{display:grid;gap:14px;animation:aba .28s ease-out}
+@keyframes aba{from{opacity:0;transform:translateY(8px)}}
+.aba>.stats,.aba>.sheet{margin-top:0}
+@media(max-width:700px){
+ .tabs{position:fixed;z-index:20;left:0;right:0;bottom:0;border-radius:0;gap:2px;padding:4px 6px calc(4px + env(safe-area-inset-bottom));
+  background:color-mix(in srgb,var(--paper) 90%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+ .tabs button{flex:1 1 0;flex-direction:column;gap:2px;min-height:58px;padding:0 4px;font-size:12px}
+ .tabs .ic{width:24px;height:24px}
+ .stats{gap:8px}.stat{padding:7px 12px}.stat b{font-size:18px}
+ .tabs button[aria-selected=true]{background:var(--accbg);box-shadow:none}
+ #tbG.rec::after{right:calc(50% - 22px)}
+ body{padding-bottom:80px}
+}
+/* aba Gravar */
+.recz{display:flex;gap:10px;flex-wrap:wrap}
+.recz #rec{flex:1 1 150px;min-height:70px;font-size:20px;border-radius:18px}
+.recz #recX{min-height:70px}
+#lvW{flex:1 1 100%;width:100%;height:46px;display:block}
+.now{display:grid;grid-template-columns:1fr auto;justify-items:start;align-items:center;gap:1px 14px;width:100%;min-height:0;padding:12px 18px;border-radius:16px;text-align:left}
+.now>*{grid-column:1}.now b{font:800 18px/1.25 Archivo,sans-serif}.now small{color:var(--mute);font-weight:500}
+.now .nowGo{grid-column:2;grid-row:1/4;color:var(--acc);font-weight:700}
+/* aba Treino */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:20px 22px;display:grid;gap:8px;align-content:start;box-shadow:0 20px 40px -32px rgba(0,0,0,.45)}
+.card .ci{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--accbg);color:var(--acc)}.card .ic{width:26px;height:26px}.card h2{margin:4px 0 0}.card p{margin:0;color:var(--mute)}.card button{justify-self:start;margin-top:6px}
+#pSobre .lede{margin-bottom:8px}
+/* animações que dão informação: contagem pulsando, folha se escrevendo, cursor no Ouvir */
+.pop{animation:pop .35s ease-out}@keyframes pop{from{transform:scale(1.4);opacity:.35}}
+#score.wr svg{animation:esc .55s ease-out both;animation-delay:calc(min(var(--i),10)*90ms)}
+@keyframes esc{from{opacity:.1;clip-path:inset(-60px 100% -60px -60px)}to{opacity:1;clip-path:inset(-60px -60px -60px -60px)}}
+.ph{stroke:var(--acc);stroke-width:2.5;stroke-linecap:round;pointer-events:none}
+#score svg{scroll-margin:24px 0 100px}
+@media(prefers-reduced-motion:reduce){.dot{animation:none}.hl,button,.sheet,h1 em,.tabs .ti{transition:none}.aba,.pop,#score.wr svg,#tbG.rec::after{animation:none!important}}
 </style></head><body>
-<section class="band hero"><div class="wrap">
+<header class="band top"><div class="wrap topw">
 <div class="brand"><img src="icon.svg" alt="">Partitura <small>teclado · violão</small></div>
-<h1>Do <em>teclado</em> e do <em>violão</em> para a partitura</h1>
-<p class="lede">Escolha o instrumento, toque perto do microfone ou envie uma gravação (do celular serve, até em vídeo). A página descobre o andamento, o tom e os acordes, e escreve a cifra numa pauta. No modo Melodia, escreve as notas.</p>
+<!-- Abas (29/11/2026): a tela inicial tinha uns 25 controles de uma vez. Agora fica separada pelo momento de uso.
+     Os botões têm os mesmos id de antes: só mudaram de lugar. No celular a barra vai para baixo, perto do dedão. -->
+<nav class="tabs" role="tablist" aria-label="Partes do app">
+ <button role="tab" id="tbG" data-aba="gravar" aria-controls="pGravar" aria-selected="true"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span><span>Gravar</span></button>
+ <button role="tab" id="tbF" data-aba="folha" aria-controls="pFolha" aria-selected="false" tabindex="-1"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></span><span>Folha</span></button>
+ <button role="tab" id="tbT" data-aba="treino" aria-controls="pTreino" aria-selected="false" tabindex="-1"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-2a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v2a4 4 0 0 1-4 4H4"/></svg></span><span>Treino</span></button>
+ <button role="tab" id="tbS" data-aba="sobre" aria-controls="pSobre" aria-selected="false" tabindex="-1"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></span><span>Sobre</span></button>
+</nav>
+</div></header>
+<main class="band app"><div class="wrap">
+<div id="msg" role="status"></div>
+<section class="aba" id="pGravar" role="tabpanel" aria-labelledby="tbG">
 <div class="panel">
  <div class="row">
   <div class="g"><span class="lbl">Instrumento</span><div class="seg acc" role="group" aria-label="Instrumento"><button id="iT" aria-pressed="true">Teclado</button><button id="iV" aria-pressed="false">Violão</button></div></div>
   <div class="g" id="tim" hidden><span class="lbl">Timbre</span><div class="seg" role="group" aria-label="Timbre do teclado"><button data-t="piano" aria-pressed="false">Piano</button><button data-t="orgao" aria-pressed="false">Órgão</button><button data-t="strings" aria-pressed="false">Strings</button><button data-t="pad" aria-pressed="false">Pad</button></div></div>
-  <button id="lpBtn" class="push" title="Grava alguns compassos e repete, para treinar por cima">🔁 Looper</button>
-  <button id="tunBtn" title="Afinador pelo microfone">🎯 Afinador</button>
  </div>
- <div class="row cap">
+ <div class="recz">
   <button class="pri big" id="rec"><span class="rd"></span><span id="recL">Gravar</span></button>
   <button class="big" id="recX" hidden title="Para sem guardar nada: a folha continua como estava">✕ Cancelar</button>
-  <label class="file big" id="upl">↑ Abrir<span class="lg">arquivo</span><input type="file" id="f" accept=".mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.amr,.3gp,.mp4,.mov,.webm,.mkv"></label>
-  <button class="big" id="play" disabled>▶ Ouvir</button>
-  <button class="big" id="gvBtn" title="As últimas gravações ficam guardadas neste aparelho">🗂 Gravações</button>
-  <div class="g"><span class="lbl">Entrada de som</span><select id="inSel" aria-label="Entrada de som" title="Microfone do celular ou o teclado ligado pelo cabo USB"><option value="">Padrão do aparelho</option></select></div>
+ </div>
+<div class="live" id="live" hidden><span class="dot"></span><span id="lvT">0:00</span><span class="bts" id="lvB" hidden aria-hidden="true"></span><b id="lvC">…</b><span id="lvH"></span><canvas id="lvW" aria-hidden="true"></canvas></div>
+ <div class="row">
   <div class="g cntg"><span class="lbl">Contagem e metrônomo</span><div class="cnt">
    <button id="cOn" class="tog" aria-pressed="true" title="Contar 1-2-3-4 antes de gravar">1·2·3·4</button>
    <button id="cMet" class="tog" aria-pressed="false" title="Continua marcando o tempo durante a gravação">♩ Metrônomo</button>
    <div class="seg"><button id="cDn" aria-label="Mais lento">−</button><input id="cBpm" type="number" inputmode="numeric" min="40" max="200" value="80" aria-label="Andamento da contagem em bpm"><span class="u">bpm</span><button id="cUp" aria-label="Mais rápido">+</button></div>
    <button id="cTap" title="Bata no ritmo da música algumas vezes">Bater ritmo</button>
   </div></div>
+  <div class="g"><span class="lbl">Entrada de som</span><select id="inSel" aria-label="Entrada de som" title="Microfone do celular ou o teclado ligado pelo cabo USB"><option value="">Padrão do aparelho</option></select></div>
  </div>
  <div class="row">
+  <label class="file big" id="upl">↑ Abrir arquivo<input type="file" id="f" accept=".mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.amr,.3gp,.mp4,.mov,.webm,.mkv"></label>
+  <button class="big" id="gvBtn" title="As últimas gravações ficam guardadas neste aparelho">🗂 Gravações</button>
+ </div>
+</div>
+<button type="button" class="now" id="now"><span class="lbl">Na folha agora</span><b id="nowT">–</b><small id="nowS"></small><span class="nowGo">Ver folha →</span></button>
+</section>
+<section class="aba" id="pFolha" role="tabpanel" aria-labelledby="tbF" hidden>
+<div class="panel">
+ <div class="row">
+  <button class="pri big" id="play" disabled>▶ Ouvir</button>
   <div class="g"><span class="lbl">Escrita</span><div class="seg" role="group" aria-label="Modo"><button id="mC" aria-pressed="true">Cifra</button><button id="mM" aria-pressed="false">Melodia</button></div></div>
   <div class="g"><span class="lbl">Transpor</span><div class="seg" role="group" aria-label="Transpor"><button id="tD" aria-label="Baixar meio tom">−½</button><button id="tU" aria-label="Subir meio tom">+½</button></div></div>
   <div class="g"><span class="lbl">Andamento</span><div class="seg" role="group" aria-label="Andamento"><button id="bH" title="Metade do andamento">½×</button><button id="bD" title="Dobro do andamento">2×</button></div></div>
   <div class="g"><span class="lbl">Compasso</span><div class="seg" role="group" aria-label="Compasso"><button id="m4" aria-pressed="true">4/4</button><button id="m3" aria-pressed="false">3/4</button></div></div>
  </div>
+</div>
+<div class="stats"><div class="stat"><span>Tom</span><b id="kKey">–</b></div><div class="stat"><span>Andamento</span><b id="kBpm">–</b></div><div class="stat"><span>Compassos</span><b id="kBars">–</b></div><div class="stat"><span>Transposição</span><b id="kTr">0</b></div></div>
+<div class="sheet"><h3 id="ttl">Exemplo: C – Am – F – G · Piano</h3><div class="sub" id="sub">gravação de demonstração gerada aqui mesmo · piano · teclado soa como está escrito</div><div class="pinfo" id="pinfo"></div><div id="score"></div><div class="chd" id="chd"></div><div class="pfoot">Partitura · duhhdragon-arch.github.io/partitura-violao</div></div>
+<p class="hint">Dica: toque num acorde da folha (ou num tempo vazio) para corrigir.</p>
+<div class="panel leva">
  <div class="row">
   <div class="g"><span class="lbl">Levar a música</span><div class="cnt">
    <button id="save" class="tog2">♫ Salvar no Repertório</button>
@@ -221,12 +291,23 @@ button,input,.file{touch-action:manipulation}
   </div></div>
  </div>
 </div>
-<div class="stats"><div class="stat"><span>Tom</span><b id="kKey">–</b></div><div class="stat"><span>Andamento</span><b id="kBpm">–</b></div><div class="stat"><span>Compassos</span><b id="kBars">–</b></div><div class="stat"><span>Transposição</span><b id="kTr">0</b></div></div>
-<div class="live" id="live" hidden><span class="dot"></span><span id="lvT">0:00</span><span class="bts" id="lvB" hidden aria-hidden="true"></span><b id="lvC">…</b><span id="lvH"></span></div>
-<div class="sheet"><h3 id="ttl">Exemplo: C – Am – F – G · Piano</h3><div class="sub" id="sub">gravação de demonstração gerada aqui mesmo · piano · teclado soa como está escrito</div><div class="pinfo" id="pinfo"></div><div id="score"></div><div class="chd" id="chd"></div><div class="pfoot">Partitura · duhhdragon-arch.github.io/partitura-violao</div></div>
-<div id="msg" role="status"></div>
-<p class="hint">Dica: toque num acorde da folha (ou num tempo vazio) para corrigir.</p>
-</div></section>
+</section>
+<section class="aba" id="pTreino" role="tabpanel" aria-labelledby="tbT" hidden>
+<div class="cards">
+ <div class="card"><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-2a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v2a4 4 0 0 1-4 4H4"/></svg></span><h2>Looper</h2><p>Grave 1, 2, 4 ou 8 compassos e eles ficam repetindo para você treinar por cima. Dá para gravar outras camadas e exportar o resultado como áudio.</p><button id="lpBtn" class="pri big" title="Grava alguns compassos e repete, para treinar por cima">Abrir o looper</button></div>
+ <div class="card"><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-6"/><path d="M12 6v1.5M6.3 8.8l1 1M17.7 8.8l-1 1"/></svg></span><h2>Afinador</h2><p>Toque uma corda (ou nota) de cada vez, perto do microfone. Mostra quanto falta para subir ou descer. Referência: Lá = 440 Hz.</p><button id="tunBtn" class="big" title="Afinador pelo microfone">Abrir o afinador</button></div>
+</div>
+</section>
+<section class="aba" id="pSobre" role="tabpanel" aria-labelledby="tbS" hidden>
+<h1>Do <em>teclado</em> e do <em>violão</em> para a partitura</h1>
+<p class="lede">Escolha o instrumento, toque perto do microfone ou envie uma gravação (do celular serve, até em vídeo). A página descobre o andamento, o tom e os acordes, e escreve a cifra numa pauta. No modo Melodia, escreve as notas.</p>
+<div class="cols">
+<div><h2>O que funciona bem</h2><p><span class="ok">Acordes e cifra.</span> O som é decomposto nas 12 notas da escala e comparado com moldes de acordes maiores, menores e com sétima, batida por batida.</p><p><span class="ok">Andamento e tom.</span> Os ataques das batidas marcam o pulso, e o app acompanha quem acelera ou desacelera aos poucos. Com o Metrônomo ligado, as batidas seguem os cliques. O conjunto das notas indica o tom.</p><p><span class="ok">Teclado.</span> Piano, órgão, strings e pad. No modo Melodia o teclado usa pauta dupla: clave de sol para a mão direita, clave de fá para a esquerda.</p><p><span class="ok">Melodia com IA.</span> Um leitor de notas treinado (Basic Pitch) pega várias notas ao mesmo tempo: a melodia, o baixo da mão esquerda e o acorde do fim da frase. Na primeira vez ele baixa uns 2 MB; depois funciona até sem internet. O áudio continua sem sair do aparelho.</p></div>
+<div><h2>Onde ainda erra</h2><p>Acordes com nona, suspensos ou com baixo trocado (C/E) saem simplificados. A Melodia sai simplificada: sem pausas, ligaduras nem tercinas, e a menor figura é a colcheia. Se o andamento sair o dobro ou a metade, use ½× ou 2×.</p><p>Sem metrônomo, uma mudança brusca de andamento (trecho lento que vira rápido) confunde. Pad e strings entram devagar, sem ataque marcado: sem metrônomo, o andamento sai das trocas de acorde. Nesses casos, grave com o Metrônomo ligado.</p></div>
+<div><h2>Dica de gravação</h2><p>Grave perto do instrumento, num lugar quieto. Com a contagem ligada, comece no 1 que vem depois do 1-2-3-4. Para tirar uma música nova, ligue o Metrônomo: os compassos caem no lugar certo.</p><p>Para ouvir o clique, prefira alto-falante ou fone com fio. Fone Bluetooth atrasa o som; o app tenta compensar, mas nem sempre acerta. Celular tocando outro celular funciona, mas alto-falante pequeno perde o grave: uma caixinha de som ajuda. Gravações e arquivos: até 4 minutos.</p></div>
+</div>
+</section>
+</div></main>
 <dialog id="pk" aria-labelledby="pkT"><form method="dialog">
  <h3 id="pkT">Corrigir acorde</h3>
  <span class="lbl">Nota</span><div class="roots" id="pkR"></div>
@@ -277,11 +358,6 @@ button,input,.file{touch-action:manipulation}
  <p class="svI" id="svI"></p>
  <div class="acts"><button value="cancel" class="push" formnovalidate>Cancelar</button><button value="ok" class="pri">Abrir no Repertório</button></div>
 </form></dialog>
-<section class="band" style="padding-top:0"><div class="wrap cols">
-<div><h2>O que funciona bem</h2><p><span class="ok">Acordes e cifra.</span> O som é decomposto nas 12 notas da escala e comparado com moldes de acordes maiores, menores e com sétima, batida por batida.</p><p><span class="ok">Andamento e tom.</span> Os ataques das batidas marcam o pulso, e o app acompanha quem acelera ou desacelera aos poucos. Com o Metrônomo ligado, as batidas seguem os cliques. O conjunto das notas indica o tom.</p><p><span class="ok">Teclado.</span> Piano, órgão, strings e pad. No modo Melodia o teclado usa pauta dupla: clave de sol para a mão direita, clave de fá para a esquerda.</p><p><span class="ok">Melodia com IA.</span> Um leitor de notas treinado (Basic Pitch) pega várias notas ao mesmo tempo: a melodia, o baixo da mão esquerda e o acorde do fim da frase. Na primeira vez ele baixa uns 2 MB; depois funciona até sem internet. O áudio continua sem sair do aparelho.</p></div>
-<div><h2>Onde ainda erra</h2><p>Acordes com nona, suspensos ou com baixo trocado (C/E) saem simplificados. A Melodia sai simplificada: sem pausas, ligaduras nem tercinas, e a menor figura é a colcheia. Se o andamento sair o dobro ou a metade, use ½× ou 2×.</p><p>Sem metrônomo, uma mudança brusca de andamento (trecho lento que vira rápido) confunde. Pad e strings entram devagar, sem ataque marcado: sem metrônomo, o andamento sai das trocas de acorde. Nesses casos, grave com o Metrônomo ligado.</p></div>
-<div><h2>Dica de gravação</h2><p>Grave perto do instrumento, num lugar quieto. Com a contagem ligada, comece no 1 que vem depois do 1-2-3-4. Para tirar uma música nova, ligue o Metrônomo: os compassos caem no lugar certo.</p><p>Para ouvir o clique, prefira alto-falante ou fone com fio. Fone Bluetooth atrasa o som; o app tenta compensar, mas nem sempre acerta. Celular tocando outro celular funciona, mas alto-falante pequeno perde o grave: uma caixinha de som ajuda. Gravações e arquivos: até 4 minutos.</p></div>
-</div></section>
 <footer class="band"><div class="wrap"><span>Tudo roda no seu navegador: o áudio não sai do aparelho. Leitor de notas da Melodia: <a href="https://github.com/spotify/basic-pitch">Basic Pitch</a> (Spotify) com <a href="https://github.com/tensorflow/tfjs">TensorFlow.js</a> (Google), licença <a href="bp/LICENSE-basic-pitch.txt">Apache 2.0</a>.</span><a href="https://github.com/duhhdragon-arch/partitura-violao">código no GitHub</a></div></footer>
 <script>
 {
@@ -518,6 +594,7 @@ const chName=(t,fl)=>t?nm(t.r,fl)+Q[t.qi].s:'—';
 function render(){
  const A=st.A;if(!A)return;const fl=flatKey(A.key);
  $('kKey').textContent=nm(A.key.r,fl)+(A.key.mi?' menor':' maior');$('kBpm').textContent=A.bpm+' bpm';$('kBars').textContent=A.bars.length;$('kTr').textContent=(st.tr>0?'+':'')+st.tr;
+ $('nowT').textContent=$('ttl').textContent;$('nowS').textContent=`Tom ${nm(A.key.r,fl)}${A.key.mi?' menor':' maior'} · ${A.bpm} bpm · ${A.bars.length} compassos`;
  $('pinfo').textContent=`Tom ${nm(A.key.r,fl)}${A.key.mi?' menor':' maior'} · ${A.bpm} bpm · ${st.bpb}/4 · ${prof().n}${st.tr?` · transposto ${st.tr>0?'+':''}${st.tr}`:''}`;
  const I=prof(),box=$('score'),W=st.printW||Math.max(300,box.clientWidth),per=W<560?2:4,G=8,top=64;
  // Pautas do sistema: violão = sol com 8; teclado = sol (cifra) ou sol + fá (melodia). b = passo diatônico da linha de baixo
@@ -544,7 +621,7 @@ function render(){
    b.ch.forEach(c=>{g+=`<text x="${X(c.pos)-4}" y="${top-14}" font-family="Archivo" font-weight="800" font-size="${cf}"${c.ed?' style="fill:var(--acc)"':''}>${chName(c.t,fl)}</text>`});
    if(st.mode=='cifra'){for(let p=0;p<st.bpb;p++){const x=X(p)+2;g+=`<line x1="${x-5}" y1="${midY+6}" x2="${x+5}" y2="${midY-6}" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>`}}
    else b.notes.forEach(nt=>{const s=nt.sf!==undefined?SV[grand?nt.sf:0]:grand&&nt.m+st.tr+I.tr<60?SV[1]:SV[0];g+=note(X(nt.pos)+4,nt,fl,s.y,G,s.b,I.tr)})});
-  out.push(`<svg viewBox="0 0 ${W} ${H}" height="${H}" style="color:var(--ink)" role="group" aria-label="Compassos ${si*per+1} a ${si*per+bs.length}">${g}</g></svg>`)});
+  out.push(`<svg viewBox="0 0 ${W} ${H}" height="${H}" style="color:var(--ink);--i:${si}" role="group" aria-label="Compassos ${si*per+1} a ${si*per+bs.length}">${g}</g></svg>`)});
  box.innerHTML=out.length?out.join(''):'<p>Nada reconhecido.</p>';renderChords(fl);
  if(st.mode=='melodia'&&!A.bars.some(b=>b.notes.length)&&!BPS.busy&&(st.BP||BPS.fail))$('msg').textContent='Nenhuma nota encontrada.'}
 
@@ -598,7 +675,7 @@ async function recStart(){
  stop();const ctx=new AudioContext();await ctx.resume();const src=ctx.createMediaStreamSource(ms),sp=ctx.createScriptProcessor(4096,1,1),mute=ctx.createGain();mute.gain.value=0;
  // Contagem: agenda os cliques no relógio do áudio (preciso) e só guarda o som a partir de PRE s antes do fim da contagem
  const met=st.cnt.on&&st.cnt.met,bpm=st.cnt.on?st.cnt.bpm:0,spb=bpm?60/bpm:0,t1=ctx.currentTime+.2,cEnd=bpm?t1+st.bpb*spb:0;
- if(bpm)for(let i=0;i<st.bpb;i++){clickAt(ctx,t1+i*spb,i==0);setTimeout(()=>{if(R.on&&R.cut)$('lvC').textContent=i+1},Math.max(0,(t1+i*spb-ctx.currentTime)*1000))}
+ if(bpm)for(let i=0;i<st.bpb;i++){clickAt(ctx,t1+i*spb,i==0);setTimeout(()=>{if(R.on&&R.cut){$('lvC').textContent=i+1;pop($('lvC'))}},Math.max(0,(t1+i*spb-ctx.currentTime)*1000))}
  const lat=(ctx.outputLatency||0)+(ctx.baseLatency||0)+((ms.getAudioTracks()[0]?.getSettings?.().latency)||0);
  R={on:true,lat,ctx,ms,sp,src,chunks:[],len:0,rate:ctx.sampleRate,hist:[],last:'',t0:performance.now()+Math.max(0,cEnd-ctx.currentTime)*1000,cut:bpm?cEnd-PRE:0,grid:bpm,met};
  // Metrônomo: agendador com folga (o setInterval só acorda; quem marca a hora exata é o relógio do áudio)
@@ -614,7 +691,18 @@ async function recStart(){
  $('recL').textContent='Parar';$('rec').classList.add('on');$('recX').hidden=false;$('live').hidden=false;$('lvC').textContent=bpm?'':'…';$('lvH').textContent=bpm?'contagem: comece a tocar no próximo 1':'';
  $('msg').textContent=bpm?`Contando ${st.bpb} tempos a ${bpm} bpm. Comece a tocar logo depois.${met?' O metrônomo continua até você parar.':''}`:'Ouvindo. Toque a música e aperte Parar no fim.';
  R.lb=(ms.getAudioTracks()[0]?.label||'').trim();if(R.lb)$('msg').textContent+=` Som entrando por: ${R.lb}.`;
+ R.an=ctx.createAnalyser();R.an.fftSize=1024;src.connect(R.an);vu();$('tbG').classList.add('rec');
  R.iv=setInterval(liveTick,350)}
+// Medidor ao vivo (29/11/2026): uma barrinha por quadro com o pico do som que está chegando (escala em dB, de −54 a 0).
+// Mostra na hora se o microfone ou o cabo está mandando som (28/11: com o cabo OTG "parece que não grava").
+// Cinza durante a contagem (ainda não guarda), vermelho perto de saturar.
+function vu(){const cv=$('lvW');if(!cv.getContext)return;const g=cv.getContext('2d'),an=R.an,buf=new Float32Array(an.fftSize),dpr=devicePixelRatio||1,cor=getComputedStyle($('lvC')).color;
+ const W=cv.width=Math.round(cv.clientWidth*dpr),H=cv.height=Math.round(cv.clientHeight*dpr),bw=3*dpr,n=Math.ceil(W/bw),h=new Float32Array(n);let k=0;
+ const draw=()=>{if(!R.on)return;an.getFloatTimeDomainData(buf);let p=0;for(const v of buf)p=Math.max(p,Math.abs(v));h[k++%n]=p;g.clearRect(0,0,W,H);
+  for(let i=0;i<n;i++){const v=h[(k+i)%n],db=v>0?20*Math.log10(v):-99,a=Math.max(dpr,Math.max(0,db+54)/54*H);g.fillStyle=v>.89?'#ff5146':R.cut?'rgba(255,255,255,.3)':cor;g.fillRect(i*bw,(H-a)/2,bw-dpr,a)}
+  R.vr=requestAnimationFrame(draw)};draw()}
+// Reinicia uma animação curta de CSS (o reflow no meio faz o navegador "esquecer" a anterior)
+function pop(e){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
 // O clique é agudo (2–2,6 kHz), acima da faixa que a análise escuta (55–1760 Hz): se vazar no microfone, não vira acorde
 function clickAt(ctx,t,acc,v=1,dest){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=acc?2637:2093;o.type='sine';
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime((acc?.6:.4)*v,t+.005);g.gain.exponentialRampToValueAtTime(.001,t+.06);o.connect(g);g.connect(dest||ctx.destination);o.start(t);o.stop(t+.08)}
@@ -628,15 +716,15 @@ function liveTick(){if(R.cut)return;const s=Math.max(0,Math.floor((performance.n
  const F=frames(x),c=new Float32Array(12);F.chroma.forEach(q=>{for(let k=0;k<12;k++)c[k]+=q[k]});const m=Math.max(...c)||1,cn=c.map(v=>v/m),nn=Math.hypot(...cn)||1;
  let bi=0,bv=-9;TPL.forEach((t,i)=>{let s2=0;for(let k=0;k<12;k++)s2+=t.v[k]*cn[k];s2=s2/nn+t.b;if(s2>bv){bv=s2;bi=i}});
  const t=TPL[bi],name=SH[t.r]+Q[t.qi].s;if(name===R.cand)R.cnt++;else{R.cand=name;R.cnt=1}
- if(R.cnt>=2&&name!==R.last){R.last=name;R.hist.push(name);$('lvC').textContent=name;$('lvH').textContent=R.hist.slice(-12).join('  ')}}
+ if(R.cnt>=2&&name!==R.last){R.last=name;R.hist.push(name);$('lvC').textContent=name;pop($('lvC'));$('lvH').textContent=R.hist.slice(-12).join('  ')}}
 // Desliga microfone, metrônomo e painel ao vivo (vale para Parar e para Cancelar)
-function recEnd(){R.on=false;clearInterval(R.iv);clearInterval(R.mt);cancelAnimationFrame(R.raf);$('lvB').hidden=true;R.ms.getTracks().forEach(t=>t.stop());try{R.sp.disconnect();R.src.disconnect()}catch(e){}
+function recEnd(){R.on=false;clearInterval(R.iv);clearInterval(R.mt);cancelAnimationFrame(R.raf);cancelAnimationFrame(R.vr);$('tbG').classList.remove('rec');$('lvB').hidden=true;R.ms.getTracks().forEach(t=>t.stop());try{R.sp.disconnect();R.src.disconnect()}catch(e){}
  $('recL').textContent='Gravar';$('rec').classList.remove('on');$('recX').hidden=true;$('live').hidden=true}
 // Cancelar (pedido do tio, 28/11/2026): começou a gravar e se arrependeu. Nada é guardado e a folha da tela fica como estava.
 function recCancel(){if(!R.on)return;recEnd();R.ctx.close();$('msg').textContent='Gravação cancelada. A folha continua como estava.'}
 async function recStop(){if(!R.on)return;recEnd();
  if(R.len<R.rate*2){R.ctx.close();$('msg').textContent='Gravação curta demais. Toque pelo menos alguns compassos.';return}
- const all=new Float32Array(R.len);let o=0;for(const c of R.chunks){all.set(c,o);o+=c.length}
+ aba('folha');const all=new Float32Array(R.len);let o=0;for(const c of R.chunks){all.set(c,o);o+=c.length}
  $('ttl').textContent='Gravação de '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});st.demo=false;st.gravado=true;st.grid=R.grid?{bpm:R.grid,met:R.met,lat:R.lat}:null;setSub(R.grid?`gravado com ${R.met?'metrônomo':'contagem'} a ${R.grid} bpm · `:'gravado pelo microfone · ');
  let x;try{const b=new AudioBuffer({length:all.length,sampleRate:R.rate,numberOfChannels:1});b.copyToChannel(all,0);const oc=new OfflineAudioContext(1,Math.ceil(b.duration*SR),SR),s=oc.createBufferSource();s.buffer=b;s.connect(oc.destination);s.start();x=(await oc.startRendering()).getChannelData(0)}catch(e){x=rs(all,R.rate)}
  gvNovo(x,true);run(x);R.ctx.close()}
@@ -645,7 +733,7 @@ async function load(file){
  try{const ab=await file.arrayBuffer();const dec=await new OfflineAudioContext(1,1,SR).decodeAudioData(ab);
   const dur=Math.min(dec.duration,240);const oc=new OfflineAudioContext(1,Math.ceil(dur*SR),SR);const s=oc.createBufferSource();s.buffer=dec;s.connect(oc.destination);s.start();const r=await oc.startRendering();
   $('ttl').textContent=file.name.replace(/\.[^.]+$/,'');st.demo=false;st.gravado=false;st.grid=null;setSub(dec.duration>240?'primeiros 4 minutos · ':'');
-  const x=r.getChannelData(0);gvNovo(x,false);run(x)}catch(e){$('msg').textContent='Não consegui ler esse arquivo. Tente MP3, M4A, WAV ou um vídeo MP4.'}}
+  const x=r.getChannelData(0);aba('folha');gvNovo(x,false);run(x)}catch(e){$('msg').textContent='Não consegui ler esse arquivo. Tente MP3, M4A, WAV ou um vídeo MP4.'}}
 
 // o (opcional, ao reabrir uma gravação guardada): {lagMul, ch (acordes por compasso, com as correções), ed, msg}
 function run(x,o){st.buf=x;$("shr").disabled=!!st.demo;st.BP=null;st.tr=0;st.lagMul=1;$('msg').textContent='Analisando…';$('play').disabled=false;
@@ -653,7 +741,10 @@ function run(x,o){st.buf=x;$("shr").disabled=!!st.demo;st.BP=null;st.tr=0;st.lag
   if(o&&o.lagMul>=.1&&o.lagMul<=10)st.lagMul=o.lagMul;
   st.F=frames(x);analyse();
   if(o&&Array.isArray(o.ch)&&o.ch.length==st.A.bars.length&&o.ch.every(Array.isArray)){st.A.bars.forEach((b,i)=>{b.ch=o.ch[i]});st.edits=Math.max(1,o.ed|0);render()}
-  $('msg').textContent=o&&o.msg||'Pronto. Confira ouvindo: o compasso que está tocando fica destacado.';melodiaIA()},30)}
+  $('msg').textContent=o&&o.msg||'Pronto. Confira ouvindo: o compasso que está tocando fica destacado.';escreve();melodiaIA()},30)}
+// Folha "se escrevendo" (sistema por sistema, ~0,5 s cada, em cascata). Só quando chega áudio novo, não ao transpor.
+// Se a Folha não está aberta, espera ela abrir.
+function escreve(){if(st.aba&&st.aba!='folha'){st.wrP=true;return}st.wrP=false;const b=$('score');b.classList.remove('wr');void b.offsetWidth;b.classList.add('wr');clearTimeout(st.wrT);st.wrT=setTimeout(()=>b.classList.remove('wr'),2000)}
 
 const subNote=()=>prof().clef=='g8'?'violão soa uma oitava abaixo do escrito':prof().n.toLowerCase()+' · teclado soa como está escrito';
 function setSub(pre){st.pre=pre;$('sub').textContent=pre+subNote()}
@@ -690,9 +781,17 @@ function kb(x,t0,m,dur,amp,tim){const T=TB[tim],f=440*2**((m-69)/12),Z=2048,A=T.
 function showDemo(){$('ttl').textContent='Exemplo: C – Am – F – G'+(st.ins=='violao'?'':' · '+prof().n);st.demo=true;st.gravado=false;st.grid=null;st.gidP=null;setSub('gravação de demonstração gerada aqui mesmo · ');run(demo())}
 function pluck(x,t0,m,dur,amp){const L=Math.round(SR/(440*2**((m-69)/12))),d=new Float32Array(L);for(let i=0;i<L;i++)d[i]=rnd()*2-1;let p=0;for(let i=0;i<dur&&t0+i<x.length;i++){const q=(p+1)%L,v=d[p];d[p]=.4985*(d[p]+d[q]);x[t0+i]+=v*amp*(i>dur-220?(dur-i)/220:1);p=q}}
 
-function stop(){if(st.src){try{st.src.stop()}catch(e){}st.src=null}cancelAnimationFrame(st.raf);$('play').textContent='▶ Ouvir';document.querySelectorAll('.hl.on').forEach(r=>r.classList.remove('on'))}
+function stop(){if(st.src){try{st.src.stop()}catch(e){}st.src=null}cancelAnimationFrame(st.raf);$('play').textContent='▶ Ouvir';document.querySelectorAll('.hl.on').forEach(r=>r.classList.remove('on'));cursor(-1)}
 function play(){if(st.src){stop();return}try{st.ctx=st.ctx||new AudioContext();st.ctx.resume();const b=st.ctx.createBuffer(1,st.buf.length,SR);b.copyToChannel(st.buf,0);const s=st.ctx.createBufferSource();s.buffer=b;s.connect(st.ctx.destination);s.start();st.src=s;st.t0=st.ctx.currentTime;s.onended=()=>{if(st.src===s)stop()};$('play').textContent='❚❚ Parar';tick()}catch(e){$('msg').textContent='O navegador não deixou tocar o áudio aqui.'}}
-function tick(){const t=st.ctx.currentTime-st.t0,bi=st.A?st.A.bars.findIndex(b=>t>=b.t0&&t<b.t1):-1;document.querySelectorAll('.hl').forEach(r=>r.classList.toggle('on',+r.dataset.b===bi));st.raf=requestAnimationFrame(tick)}
+function tick(){const t=st.ctx.currentTime-st.t0,bi=st.A?st.A.bars.findIndex(b=>t>=b.t0&&t<b.t1):-1;document.querySelectorAll('.hl').forEach(r=>r.classList.toggle('on',+r.dataset.b===bi));cursor(bi,t);st.raf=requestAnimationFrame(tick)}
+// Cursor do Ouvir (29/11/2026): uma linha que anda dentro do compasso que está tocando, na mesma escala dos tempos do
+// render (pad 16, tempos em bw−24). Ao passar para outra linha da pauta, rola a página até ela (a folha acompanha).
+function cursor(bi,t){const r=bi>=0?document.querySelector('.hl[data-b="'+bi+'"]'):null;
+ document.querySelectorAll('.ph').forEach(p=>{if(!r||p.ownerSVGElement!==r.ownerSVGElement)p.remove()});if(!r)return;
+ const b=st.A.bars[bi],f=Math.min(1,Math.max(0,(t-b.t0)/((b.t1-b.t0)||1))),x=+r.getAttribute('x')+16+f*(+r.getAttribute('width')-24),sv=r.ownerSVGElement;let p=sv.querySelector('.ph');
+ if(!p){p=document.createElementNS('http://www.w3.org/2000/svg','line');p.setAttribute('class','ph');const y=+r.getAttribute('y')+30;p.setAttribute('y1',y);p.setAttribute('y2',y+ +r.getAttribute('height')-50);r.parentNode.appendChild(p);
+  if(st.aba=='folha')sv.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+ p.setAttribute('x1',x);p.setAttribute('x2',x)}
 
 $('rec').addEventListener('click',()=>R.on?recStop():recStart());$('recX').addEventListener('click',recCancel);
 $('f').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)load(f)});
@@ -746,12 +845,12 @@ async function gvMostra(){const el=$('gvL');let L=[];try{L=await gvList()}catch(
  const cur=await st.gidP;el.textContent='';if(!L.length){el.innerHTML='<p class="gvE">Nenhuma gravação guardada ainda. Grave ou abra um arquivo: ele aparece aqui.</p>';return}
  for(const m of L){const s=Math.round(m.n/SR),row=document.createElement('div'),o=document.createElement('button'),x=document.createElement('button'),b=document.createElement('b'),sm=document.createElement('small');
   row.className='gvI';o.type='button';o.className='gvO';o.setAttribute('aria-current',m.id===cur);b.textContent=m.ttl;sm.textContent=`${gvData(m.quando)} · ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}${m.mic?'':' · arquivo'}${m.ed?' · corrigida':''}`;o.append(b,sm);
-  o.addEventListener('click',()=>{$('gv').close();gvAbrir(m.id)});
+  o.addEventListener('click',()=>{$('gv').close();aba('folha');gvAbrir(m.id)});
   x.type='button';x.textContent='✕';x.title='Apagar esta gravação';x.setAttribute('aria-label','Apagar '+m.ttl);
   x.addEventListener('click',async()=>{if(!confirm(`Apagar "${m.ttl}" (${gvData(m.quando)}) deste aparelho?`))return;await gvDel(m.id).catch(()=>{});if(m.id===cur)st.gidP=null;gvMostra()});
   row.append(o,x);el.append(row)}}
 $('gvBtn').addEventListener('click',()=>{if(R.on)return;gvMostra();$('gv').showModal()});
-$('gvDemo').addEventListener('click',()=>{$('gv').close();stop();showDemo()});
+$('gvDemo').addEventListener('click',()=>{$('gv').close();stop();aba('folha');showDemo()});
 $('play').addEventListener('click',play);
 const setMode=m=>{st.mode=m;if(m=='melodia'&&BPS.fail=='rede')BPS.fail=false;$('mC').setAttribute('aria-pressed',m=='cifra');$('mM').setAttribute('aria-pressed',m=='melodia');$('msg').textContent='';render();melodiaIA()};
 $('mC').addEventListener('click',()=>setMode('cifra'));$('mM').addEventListener('click',()=>setMode('melodia'));
@@ -1069,6 +1168,19 @@ $('lpL').addEventListener('click',e=>{const b=e.target.closest('button[data-i]')
 if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 if(location.hostname=='127.0.0.1')window.__P={st,run,analyse,setMode,setIns,kb,pluck,forma,BPS,setSeed:v=>{seed=v},LP,lpOnset,notch,lpCalT,CT,gvNovo,gvList,lpExporta};
+// ---- Abas (29/11/2026). Gravar · Folha · Treino · Sobre. A aba atual fica no sessionStorage: sobrevive quando o Android
+// recarrega a aba do navegador, mas não vaza para outras abas nem fica guardada depois de fechar.
+const ABAS=['gravar','folha','treino','sobre'];
+const ssGet=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},ssSet=(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}};
+function aba(n,foco){if(!ABAS.includes(n))n='gravar';let mudou=false;
+ document.querySelectorAll('[role=tab]').forEach(t=>{const on=t.dataset.aba==n,p=$(t.getAttribute('aria-controls'));t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;
+  if(p.hidden==on){p.hidden=!on;mudou=true}if(on&&foco)t.focus()});
+ st.aba=n;ssSet('partitura.aba',n);if(mudou&&typeof scrollTo=='function'&&scrollY>0)scrollTo({top:0});if(n=='folha'&&st.wrP)escreve()}
+// Teclado: setas trocam de aba (padrão de abas do WAI-ARIA)
+document.querySelectorAll('[role=tab]').forEach((t,i,L)=>{t.addEventListener('click',()=>aba(t.dataset.aba));
+ t.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key],j=e.key=='Home'?0:e.key=='End'?L.length-1:d?(i+d+L.length)%L.length:-1;if(j<0)return;e.preventDefault();aba(L[j].dataset.aba,true)})});
+$('now').addEventListener('click',()=>aba('folha'));
+aba(ssGet('partitura.aba')||'gravar');
 setIns(st.ins);
 // Ao abrir: volta a última gravação guardada (o Android costuma recarregar a aba quando se vai a outro app). Sem nenhuma, a demo.
 if(window.indexedDB)gvList().then(L=>L.length?gvAbrir(L[0].id,true):false).catch(()=>false).then(ok=>{if(!ok&&!st.buf)showDemo()});else showDemo();
