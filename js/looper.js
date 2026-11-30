@@ -118,12 +118,12 @@ export async function lpCalT(){if(LP.take||LP.cal)return;if(!await lpMic())retur
  lpSetLat(Math.max(0,med*1000),'calibrado');lpMsg('Pronto: '+LP.lat+' ms. Fica guardado neste aparelho. Ao trocar de fone ou caixa, calibre de novo.')}
 export function lpUI(){const has=LP.layers.length>0,busy=!!LP.take||LP.cal,lock=has||busy||LP.T0!=null;
  const r=$('lpRec');r.textContent=has?'● Gravar camada':'● Gravar loop';r.disabled=busy||!LP.ctx;r.classList.toggle('on',!!LP.take);
- $('lpPlay').textContent=LP.T0!=null?'■ Parar':'▶ Tocar';$('lpPlay').disabled=(!has&&LP.T0==null)||LP.cal;
+ $('lpPlay').textContent=LP.T0!=null?'■ Parar':'▶︎ Tocar';$('lpPlay').disabled=(!has&&LP.T0==null)||LP.cal;
  $('lpUndo').disabled=!has||busy;$('lpClr').disabled=$('lpExp').disabled=!has||busy;$('lpCal').disabled=$('lpCalT').disabled=busy||!LP.ctx;
  document.querySelectorAll('#lpN button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.n===LP.n);b.disabled=lock});$('lpDn').disabled=$('lpUp').disabled=lock;
  $('lpBpm').textContent=has?LP.bpm:st.cnt.bpm;$('lpClk').setAttribute('aria-pressed',LP.click);
  $('lpLat').textContent=LP.lat==null?'–':`${LP.lat} ms (${LP.src})`;
- $('lpL').innerHTML=has?LP.layers.map((l,i)=>`<button type="button" data-i="${i}" aria-pressed="${l.on}">${i+1} ${l.on?'🔊':'🔇'}</button>`).join(''):'<small>nenhuma ainda</small>';
+ $('lpL').innerHTML=has?LP.layers.map((l,i)=>`<button type="button" data-i="${i}" aria-pressed="${l.on}">${i+1} ${l.on?'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>':'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6m0-6-5 6"/></svg>'}</button>`).join(''):'<small>nenhuma ainda</small>';
  const as=$('lpAs');$('lpA').hidden=!has;if(has){if(as.options.length!=LP.layers.length){as.innerHTML=LP.layers.map((_,i)=>`<option value="${i}">${i+1}</option>`).join('');as.value=LP.layers.length-1}
   const a=LP.layers[+as.value]?.adj||0;$('lpAv').textContent=a?`${a>0?'adiantada':'atrasada'} ${Math.abs(a)} ms`:'no lugar';$('lpAd').disabled=a>=240||busy;$('lpAt').disabled=a<=-240||busy}}
 export function lpRaf(){if(!LP.ctx)return;const now=LP.ctx.currentTime,bpb=LP.bpb||st.bpb;let txt,beat=-1,prog=0,rec=false;

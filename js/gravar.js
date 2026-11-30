@@ -30,6 +30,7 @@ if(typeof navigator!='undefined'&&navigator.mediaDevices&&navigator.mediaDevices
 inLista();
 export let R={on:false};
 export async function recStart(){
+ pvStop();
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('msg').textContent='Este navegador não deixa usar o microfone. Abra pelo site (https) no Chrome ou Safari.';return}
  let ms;try{ms=await pedeMic()}catch(e){$('msg').textContent='Microfone bloqueado. Libere o acesso nas permissões do navegador (dentro do Claude ele não funciona: use o site).';return}
  stop();const ctx=new AudioContext();await ctx.resume();const src=ctx.createMediaStreamSource(ms),sp=ctx.createScriptProcessor(4096,1,1),mute=ctx.createGain();mute.gain.value=0;
@@ -106,7 +107,26 @@ export function tap(){const t=performance.now();if(taps.length&&t-taps[taps.leng
  if(taps.length>1){const iv=taps.slice(1).map((v,i)=>v-taps[i]).sort((a,b)=>a-b),d=iv[iv.length>>1]; // mediana: um toque torto não estraga a conta
   st.cnt.bpm=clampB(60000/d);st.cnt.on=true;cntSync();tapB.textContent=`${st.cnt.bpm} bpm`;$('msg').textContent=`Andamento da contagem: ${st.cnt.bpm} bpm (${taps.length} toques).`}
  else tapB.textContent='Continue…';
- clearTimeout(tapT);tapT=setTimeout(()=>{tapB.textContent='Bater ritmo';taps=[]},2000)}
+ // Batendo com o metrônomo tocando: ele pausa (para não atrapalhar) e volta no andamento novo
+ if(PV.on){pvStop();PV.volta=true}
+ clearTimeout(tapT);tapT=setTimeout(()=>{const n=taps.length;tapB.textContent='Bater ritmo';taps=[];if(n>=3||PV.volta){PV.volta=false;pvStart()}},2000)}
 tapB.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();tap()});
 tapB.addEventListener('click',e=>{if(e.detail===0)tap()}); // teclado (Enter/Espaço) gera click com detail 0
+// Ouvir o andamento antes de gravar (tio, 30/11/2026: "a opção de ouvir o metrônomo antes de iniciar a gravação, assim é
+// possível ajustar ao tempo desejado"; e o "Bater ritmo" não parecia funcionar: dava um número, mas nada para ouvir).
+// Toca o clique no bpm da contagem (tempo 1 mais agudo). −/+ e o número valem na hora: cada clique é agendado com o bpm
+// atual. Depois de bater 3 ou mais vezes no "Bater ritmo", começa a tocar sozinho no andamento batido. Para no botão, ao
+// gravar (aí entra a contagem normal), ao trocar de aba ou quando a página vai para o fundo (o relógio do navegador fica
+// lento lá e o clique sairia torto).
+export const PV={on:false,iv:0,next:0,k:0,ts:[],volta:false};
+const pvUI=()=>{const b=$('cOuv');b.setAttribute('aria-pressed',PV.on);b.textContent=PV.on?'■ Parar o metrônomo':'▶︎ Ouvir o andamento'};
+function pvTick(){const c=st.ctx;if(!PV.on||!c)return;
+ while(PV.next<c.currentTime+.15){const t=PV.next;clickAt(c,t,PV.k%st.bpb==0,.8);
+  PV.ts.push(setTimeout(()=>{const b=$('cOuv');b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash')},Math.max(0,(t-c.currentTime)*1000)));PV.ts=PV.ts.slice(-8);
+  PV.k++;PV.next=t+60/st.cnt.bpm}}
+export function pvStart(){if(PV.on||R.on)return;try{st.ctx=st.ctx||new AudioContext();st.ctx.resume()}catch(e){return}
+ PV.on=true;PV.k=0;PV.next=st.ctx.currentTime+.08;PV.iv=setInterval(pvTick,40);pvTick();pvUI()}
+export function pvStop(){PV.volta=false;if(!PV.on)return;PV.on=false;clearInterval(PV.iv);PV.ts.forEach(clearTimeout);PV.ts=[];pvUI()}
+$('cOuv').addEventListener('click',()=>PV.on?pvStop():pvStart());
+if(typeof document!='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.hidden)pvStop()});
 cntSync();

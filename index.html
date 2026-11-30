@@ -40,12 +40,13 @@
    <button id="cMet" class="tog" aria-pressed="false" title="Continua marcando o tempo durante a gravação">♩ Metrônomo</button>
    <div class="seg"><button id="cDn" aria-label="Mais lento">−</button><input id="cBpm" type="number" inputmode="numeric" min="40" max="200" value="80" aria-label="Andamento da contagem em bpm"><span class="u">bpm</span><button id="cUp" aria-label="Mais rápido">+</button></div>
    <button id="cTap" title="Bata no ritmo da música algumas vezes">Bater ritmo</button>
+   <button id="cOuv" aria-pressed="false" title="Toca o metrônomo sem gravar, para acertar o andamento de ouvido">▶︎ Ouvir o andamento</button>
   </div></div>
   <div class="g"><span class="lbl">Entrada de som</span><select id="inSel" aria-label="Entrada de som" title="Microfone do celular ou o teclado ligado pelo cabo USB"><option value="">Padrão do aparelho</option></select></div>
  </div>
  <div class="row">
   <label class="file big" id="upl">↑ Abrir arquivo<input type="file" id="f" accept=".mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.amr,.3gp,.mp4,.mov,.webm,.mkv"></label>
-  <button class="big" id="gvBtn" title="As últimas gravações ficam guardadas neste aparelho">🗂 Gravações</button>
+  <button class="big" id="gvBtn" title="As últimas gravações ficam guardadas neste aparelho"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Gravações</button>
  </div>
 </div>
 <button type="button" class="now" id="now"><span class="lbl">Na folha agora</span><b id="nowT">–</b><small id="nowS"></small><span class="nowGo">Ver folha →</span></button>
@@ -53,23 +54,24 @@
 <section class="aba" id="pFolha" role="tabpanel" aria-labelledby="tbF" hidden>
 <div class="panel">
  <div class="row">
-  <button class="pri big" id="play" disabled>▶ Ouvir</button>
+  <button class="pri big" id="play" disabled>▶︎ Ouvir</button>
   <div class="g"><span class="lbl">Escrita</span><div class="seg" role="group" aria-label="Modo"><button id="mC" aria-pressed="true">Cifra</button><button id="mM" aria-pressed="false">Melodia</button></div></div>
   <div class="g"><span class="lbl">Transpor</span><div class="seg" role="group" aria-label="Transpor"><button id="tD" aria-label="Baixar meio tom">−½</button><button id="tU" aria-label="Subir meio tom">+½</button></div></div>
   <div class="g"><span class="lbl">Andamento</span><div class="seg" role="group" aria-label="Andamento"><button id="bH" title="Metade do andamento">½×</button><button id="bD" title="Dobro do andamento">2×</button></div></div>
   <div class="g"><span class="lbl">Compasso</span><div class="seg" role="group" aria-label="Compasso"><button id="m4" aria-pressed="true">4/4</button><button id="m3" aria-pressed="false">3/4</button></div></div>
  </div>
 </div>
-<div class="stats"><div class="stat"><span>Tom</span><b id="kKey">–</b></div><div class="stat"><span>Andamento</span><b id="kBpm">–</b></div><div class="stat"><span>Compassos</span><b id="kBars">–</b></div><div class="stat"><span>Transposição</span><b id="kTr">0</b></div></div>
-<div class="sheet"><h3 id="ttl">Exemplo: C – Am – F – G · Piano</h3><div class="sub" id="sub">gravação de demonstração gerada aqui mesmo · piano · teclado soa como está escrito</div><div class="pinfo" id="pinfo"></div><div id="score"></div><div class="chd" id="chd"></div><div class="pfoot">Partitura · duhhdragon-arch.github.io/partitura-violao</div></div>
+
+<div class="sheet"><h3 id="ttl">Exemplo: C – Am – F – G · Piano</h3><div class="sub" id="sub">gravação de demonstração gerada aqui mesmo · piano · teclado soa como está escrito</div>
+<p class="resumo"><b id="kKey">–</b> · <b id="kBpm">–</b> · <span id="kBars">–</span><span id="kTrW" hidden> · transposição <b id="kTr">0</b></span></p><div class="pinfo" id="pinfo"></div><div id="score"></div><div class="chd" id="chd"></div><div class="pfoot">Partitura · duhhdragon-arch.github.io/partitura-violao</div></div>
 <p class="hint">Dica: toque num acorde da folha (ou num tempo vazio) para corrigir.</p>
 <div class="panel leva">
  <div class="row">
   <div class="g"><span class="lbl">Levar a música</span><div class="cnt">
-   <button id="save" class="tog2">♫ Salvar no Repertório</button>
-   <button id="print">🖨 Imprimir / PDF</button>
-   <button id="copy">⧉ Copiar cifra</button>
-   <button id="shr" disabled title="Manda o áudio desta gravação (por WhatsApp, e-mail…)">↗ Compartilhar áudio</button>
+   <button id="save" class="tog2"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Salvar no Repertório</button>
+   <button id="print"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/></svg>Imprimir / PDF</button>
+   <button id="copy"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>Copiar cifra</button>
+   <button id="shr" disabled title="Manda o áudio desta gravação (por WhatsApp, e-mail…)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Compartilhar áudio</button>
   </div></div>
  </div>
 </div>
@@ -111,20 +113,20 @@
  <p class="svI">Grave alguns compassos e eles ficam repetindo para você treinar por cima. Dá para gravar outras camadas em cima.</p>
  <!-- Feedback (28/11/2026): o tio não achou o "Calibrar tocando", que ficava recolhido no fim da janela. Agora fica em cima,
       aberto enquanto ninguém calibrou tocando, e fala em fone de ouvido. -->
- <details class="lpd" id="lpD"><summary>🎧 Com fone de ouvido? Calibre o atraso antes. Atraso: <b id="lpLat">–</b></summary>
+ <details class="lpd" id="lpD"><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><path d="M3 14h3v6H4a1 1 0 0 1-1-1zM21 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>Com fone de ouvido? Calibre o atraso antes. Atraso: <b id="lpLat">–</b></summary>
   <p class="svI">Faça uma vez com o fone (ou a caixa) que vai usar, senão a 2ª camada sai atrasada. Vêm 2 cliques de contagem e depois 8: toque uma nota curta junto com cada um dos 8. Sem fone, dá para usar o <b>Medir atraso</b> (automático). Os ±5 ms ajustam no ouvido.</p>
-  <div class="acts"><button type="button" class="pri" id="lpCalT">🎧 Calibrar tocando</button><button type="button" id="lpCal">Medir atraso</button><div class="seg"><button type="button" id="lpLd">−5 ms</button><button type="button" id="lpLu">+5 ms</button></div></div>
+  <div class="acts"><button type="button" class="pri" id="lpCalT"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><path d="M3 14h3v6H4a1 1 0 0 1-1-1zM21 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>Calibrar tocando</button><button type="button" id="lpCal">Medir atraso</button><div class="seg"><button type="button" id="lpLd">−5 ms</button><button type="button" id="lpLu">+5 ms</button></div></div>
  </details>
  <div class="lprow">
   <div class="g"><span class="lbl">Compassos</span><div class="seg" id="lpN" role="group" aria-label="Tamanho do loop"><button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="4">4</button><button type="button" data-n="8">8</button></div></div>
   <div class="g"><span class="lbl">Andamento</span><div class="cnt"><div class="seg"><button type="button" id="lpDn" aria-label="Mais lento">−</button><b id="lpBpm">80</b><span class="u">bpm</span><button type="button" id="lpUp" aria-label="Mais rápido">+</button></div></div></div>
  </div>
  <div class="lpv" id="lpV" role="status"><div class="lpst"><b id="lpS">Pronto para gravar</b><span class="bts" id="lpB" aria-hidden="true"></span></div><span class="lpbar"><i id="lpP"></i></span></div>
- <div class="acts"><button type="button" class="pri" id="lpRec">● Gravar loop</button><button type="button" id="lpPlay" disabled>▶ Tocar</button><button type="button" id="lpUndo" disabled>↶ Desfazer</button></div>
+ <div class="acts"><button type="button" class="pri" id="lpRec">● Gravar loop</button><button type="button" id="lpPlay" disabled>▶︎ Tocar</button><button type="button" id="lpUndo" disabled>↶ Desfazer</button></div>
  <span class="lbl">Camadas (toque para silenciar)</span>
  <div class="lpl" id="lpL"><small>nenhuma ainda</small></div>
- <div class="lpa" id="lpA" hidden><span class="lbl">Acertar uma camada de ouvido <small>(pad e strings demoram a abrir o som)</small></span><div class="lpar"><select id="lpAs" aria-label="Camada para acertar" title="Camada"></select><div class="seg"><button type="button" id="lpAd" title="Faz a camada soar mais cedo">◀ Adiantar</button><button type="button" id="lpAt" title="Faz a camada soar mais tarde">Atrasar ▶</button></div><b id="lpAv">0 ms</b></div></div>
- <div class="acts"><button type="button" id="lpClk" class="tog" aria-pressed="true">♩ Clique</button><button type="button" id="lpExp" disabled title="Junta as camadas ligadas num arquivo de áudio (sem o clique)">↗ Exportar</button><button type="button" id="lpClr" disabled>Apagar tudo</button></div>
+ <div class="lpa" id="lpA" hidden><span class="lbl">Acertar uma camada de ouvido <small>(pad e strings demoram a abrir o som)</small></span><div class="lpar"><select id="lpAs" aria-label="Camada para acertar" title="Camada"></select><div class="seg"><button type="button" id="lpAd" title="Faz a camada soar mais cedo">◀︎ Adiantar</button><button type="button" id="lpAt" title="Faz a camada soar mais tarde">Atrasar ▶︎</button></div><b id="lpAv">0 ms</b></div></div>
+ <div class="acts"><button type="button" id="lpClk" class="tog" aria-pressed="true">♩ Clique</button><button type="button" id="lpExp" disabled title="Junta as camadas ligadas num arquivo de áudio (sem o clique)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Exportar</button><button type="button" id="lpClr" disabled>Apagar tudo</button></div>
  <p class="svI" id="lpM"></p>
  <div class="acts"><button value="x" class="pri push">Fechar</button></div>
 </form></dialog>

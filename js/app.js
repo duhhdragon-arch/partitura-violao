@@ -7,7 +7,7 @@ import {analise} from './analise.js';
 import {$} from './dom.js';
 import {clickAt,demo,kb,pluck,setSeed} from './sintese.js';
 import {render,cifraTxt,escreve,cursor,forma,hearChord} from './pauta.js';
-import {R,recStart,recCancel,recStop} from './gravar.js';
+import {R,recStart,recCancel,recStop,pvStop} from './gravar.js';
 import {gvList,gvNovo,gvMeta,gvAbrir} from './guardar.js';
 import {LP,notch,lpOnset,lpExporta,CT,lpCalT} from './looper.js';
 import './afinador.js'; // só liga os botões do afinador (nada dele é usado aqui)
@@ -57,7 +57,7 @@ function setSub(pre){st.pre=pre;$('sub').textContent=pre+subNote()}
 
 function showDemo(){$('ttl').textContent='Exemplo: C – Am – F – G'+(st.ins=='violao'?'':' · '+prof().n);st.demo=true;st.gravado=false;st.grid=null;st.gidP=null;setSub('gravação de demonstração gerada aqui mesmo · ');run(demo())}
 
-function stop(){if(st.src){try{st.src.stop()}catch(e){}st.src=null}cancelAnimationFrame(st.raf);$('play').textContent='▶ Ouvir';document.querySelectorAll('.hl.on').forEach(r=>r.classList.remove('on'));cursor(-1)}
+function stop(){if(st.src){try{st.src.stop()}catch(e){}st.src=null}cancelAnimationFrame(st.raf);$('play').textContent='▶︎ Ouvir';document.querySelectorAll('.hl.on').forEach(r=>r.classList.remove('on'));cursor(-1)}
 function play(){if(st.src){stop();return}try{st.ctx=st.ctx||new AudioContext();st.ctx.resume();const b=st.ctx.createBuffer(1,st.buf.length,SR);b.copyToChannel(st.buf,0);const s=st.ctx.createBufferSource();s.buffer=b;s.connect(st.ctx.destination);s.start();st.src=s;st.t0=st.ctx.currentTime;s.onended=()=>{if(st.src===s)stop()};$('play').textContent='❚❚ Parar';tick()}catch(e){$('msg').textContent='O navegador não deixou tocar o áudio aqui.'}}
 function tick(){const t=st.ctx.currentTime-st.t0,bi=st.A?st.A.bars.findIndex(b=>t>=b.t0&&t<b.t1):-1;document.querySelectorAll('.hl').forEach(r=>r.classList.toggle('on',+r.dataset.b===bi));cursor(bi,t);st.raf=requestAnimationFrame(tick)}
 
@@ -129,13 +129,16 @@ if(location.hostname=='127.0.0.1')window.__P={st,run,analyse,setMode,setIns,kb,p
 // recarrega a aba do navegador, mas não vaza para outras abas nem fica guardada depois de fechar.
 const ABAS=['gravar','folha','treino','sobre'];
 const ssGet=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},ssSet=(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}};
-function aba(n,foco){if(!ABAS.includes(n))n='gravar';let mudou=false;
+function aba(n,foco){if(!ABAS.includes(n))n='gravar';let mudou=false;if(n!='gravar')pvStop();
  document.querySelectorAll('[role=tab]').forEach(t=>{const on=t.dataset.aba==n,p=$(t.getAttribute('aria-controls'));t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;
   if(p.hidden==on){p.hidden=!on;mudou=true}if(on&&foco)t.focus()});
  st.aba=n;ssSet('partitura.aba',n);if(mudou&&typeof scrollTo=='function'&&scrollY>0)scrollTo({top:0});if(n=='folha'&&st.wrP)escreve()}
 // Teclado: setas trocam de aba (padrão de abas do WAI-ARIA)
-document.querySelectorAll('[role=tab]').forEach((t,i,L)=>{t.addEventListener('click',()=>aba(t.dataset.aba));
- t.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key],j=e.key=='Home'?0:e.key=='End'?L.length-1:d?(i+d+L.length)%L.length:-1;if(j<0)return;e.preventDefault();aba(L[j].dataset.aba,true)})});
+// Trocar de aba com o dedo apaga a mensagem antiga do topo (ela falava da aba anterior); gravando ou lendo as notas, ela
+// é o progresso e fica. Quando é o app que troca de aba (ao parar a gravação, por exemplo), a mensagem também fica.
+const abaMao=n=>{if(n!=st.aba&&!R.on&&!BPS.busy)$('msg').textContent='';aba(n)};
+document.querySelectorAll('[role=tab]').forEach((t,i,L)=>{t.addEventListener('click',()=>abaMao(t.dataset.aba));
+ t.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key],j=e.key=='Home'?0:e.key=='End'?L.length-1:d?(i+d+L.length)%L.length:-1;if(j<0)return;e.preventDefault();if(L[j].dataset.aba!=st.aba&&!R.on&&!BPS.busy)$('msg').textContent='';aba(L[j].dataset.aba,true)})});
 $('now').addEventListener('click',()=>aba('folha'));
 aba(ssGet('partitura.aba')||'gravar');
 setIns(st.ins);
