@@ -15,9 +15,10 @@
 // o leitor de notas (bp/) é guardado na primeira vez que a Melodia abre e depois vem só do cache
 // ("cache primeiro", ignorando ?v=), então sem trocar CACHE o aparelho continua com a versão velha.
 const PREFIXO = 'partitura-';
-const CACHE = PREFIXO + 'v4';
+const CACHE = PREFIXO + 'v5';
 const ARQUIVOS = [
-  './', './css/app.css', './js/app.js', './manifest.json', './icon.svg', './fonts.css',
+  './', './css/app.css', './js/app.js', './js/estado.js', './js/harmonia.js', './js/dsp.js',
+  './js/ritmo.js', './js/melodia.js', './js/analise.js', './manifest.json', './icon.svg', './fonts.css',
   './fonts/archivo-latin.woff2', './fonts/archivo-latin-ext.woff2',
   './fonts/inter-latin.woff2', './fonts/inter-latin-ext.woff2',
   './fonts/noto-music-music.woff2',

@@ -1,197 +1,16 @@
+import {SR,N,HOP,PRE,okIns,st,prof,BPS} from './estado.js';
+import {SH,FL,Q,TPL,flatKey,nm,chName} from './harmonia.js';
+import {frames,latConta,rs,wav,yin} from './dsp.js';
+import {analise} from './analise.js';
+// O núcleo (análise do áudio) está nos módulos acima; aqui fica a tela.
 {
-const SR=22050,N=4096,HOP=512,FPS=SR/HOP;
-const PRE=.12; // segundos de áudio mantidos antes do fim da contagem (quem entra um pouco adiantado não perde o ataque)
-// O quadro i analisa o som de i*HOP até i*HOP+N. Como o volume é comprimido (log), o ataque de uma nota já aparece no
-// envelope de ataques quando ela entra na janela: o pico fica ATQ quadros (~150 ms) ANTES da hora real da nota.
-// Medido com violão, piano e órgão sintetizados. Serve para converter segundos <-> quadros de batida.
-const ATQ=6.5;
-// Nome do acorde com as notas da IA: IA_W = quanto do chroma vem das notas (o resto vem do áudio); IA_MEL = peso das
-// notas a partir do C4 (melodia) em relação às de baixo (mão esquerda / baixo do violão)
-const IA_W=.6,IA_MEL=.3;
-// Solo sem acompanhamento (tio, 29/11/2026: "nessa parte não tem harmonia, só que o aplicativo tenta uma harmonia").
-// Com as notas da IA, um tempo só tem acompanhamento se duas notas diferentes soam juntas em pelo menos SOLO_F dele.
-// Uma nota sozinha de piano tem oitava, quinta e terça nos harmônicos, e o chroma do áudio "vê" um acorde que não existe.
-const SOLO_F=.35;
-// Tom pelas notas (perfis de Krumhansl-Kessler), usado quando a música é quase toda solo e não há acordes para contar
-const KK=[[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],[6.33,2.68,3.52,5.38,2.6,3.53,2.54,4.75,3.98,2.69,3.34,3.17]];
-function tomNotas(ok){const h=new Float32Array(12);for(const q of ok)h[q.m%12]+=q.d*q.a;let best=-2,key=null;
- const cor=(a,b)=>{const ma=a.reduce((s,v)=>s+v)/12,mb=b.reduce((s,v)=>s+v)/12;let s=0,sa=0,sb=0;for(let i=0;i<12;i++){s+=(a[i]-ma)*(b[i]-mb);sa+=(a[i]-ma)**2;sb+=(b[i]-mb)**2}return s/Math.sqrt(sa*sb||1)};
- // Nota fora da escala do tom desconta (a melodia do tio em Lá maior tinha Ré natural e o perfil sozinho deu Mi maior)
- const tot=h.reduce((s,v)=>s+v)||1,ESC=[[0,2,4,5,7,9,11],[0,2,3,5,7,8,10,11]];
- for(let r=0;r<12;r++)for(let mi=0;mi<2;mi++){let fora=0;for(let i=0;i<12;i++)if(!ESC[mi].includes((i-r+12)%12))fora+=h[i];
-  const c=cor(h,KK[mi].map((_,i)=>KK[mi][(i-r+12)%12]))-2*fora/tot;if(c>best){best=c;key={r,mi:!!mi}}}return key}
+// O núcleo só calcula (st.A); a tela desenha
+function analyse(){analise();render()}
 const $=id=>document.getElementById(id);
-const SH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],FL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
-const Q=[{s:'',iv:[0,4,7],b:0},{s:'m',iv:[0,3,7],b:0},{s:'7',iv:[0,4,7,10],b:-.04},{s:'m7',iv:[0,3,7,10],b:-.04}];
-const TPL=[];Q.forEach((q,qi)=>{for(let r=0;r<12;r++){const v=new Float32Array(12);q.iv.forEach((i,j)=>[0,0,7,0,4].forEach((o,hh)=>v[(r+i+o)%12]+=(j==0?1:.85)*.6**hh));let n=Math.hypot(...v);TPL.push({r,qi,v:v.map(x=>x/n),b:q.b})}});
-// Perfis de instrumento. clef: 'g8' (sol com 8, soa oitava abaixo) | 'grand' (pauta dupla do teclado)
-// tr: semitons somados para escrever; lo/hi: faixa MIDI do pitch; wC: peso das trocas de acorde no ritmo; pen: penalidade Viterbi
-const INS={
- violao:{n:'Violão',clef:'g8',tr:12,lo:40,hi:88,wC:0,pen:.12},
- piano:{n:'Piano',clef:'grand',tr:0,lo:36,hi:96,wC:.4,pen:.12},
- orgao:{n:'Órgão',clef:'grand',tr:0,lo:36,hi:96,wC:1.2,pen:.15},
- strings:{n:'Strings',clef:'grand',tr:0,lo:36,hi:96,wC:2,pen:.18},
- pad:{n:'Pad',clef:'grand',tr:0,lo:36,hi:96,wC:2,pen:.18}};
-let saved=null;try{saved=localStorage.getItem('partitura.ins')}catch(e){}
-const okIns=k=>Object.prototype.hasOwnProperty.call(INS,k);
-let svMode=null;try{svMode=localStorage.getItem('partitura.mode')}catch(e){}
-let st={mode:svMode=='melodia'?'melodia':'cifra',tr:0,bpb:4,buf:null,F:null,A:null,lagMul:1,ctx:null,src:null,t0:0,raf:0,ins:okIns(saved)?saved:'piano',BP:null,lastKb:'piano',demo:false,pre:''};
-const prof=()=>INS[st.ins];
-
-function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
- for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a),h=len>>1;for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<h;k++){const p=i+k,q=p+h,tr=re[q]*cr-im[q]*ci,ti=re[q]*ci+im[q]*cr;re[q]=re[p]-tr;im[q]=im[p]-ti;re[p]+=tr;im[p]+=ti;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
-
-function frames(x){
- const P=prof(),win=new Float32Array(N).map((_,i)=>.5-.5*Math.cos(2*Math.PI*i/N));
- const nF=Math.max(1,Math.floor((x.length-N)/HOP)+1),lo=Math.floor(55*N/SR),hi=Math.ceil(1760*N/SR);
- const pc=new Int8Array(hi+1),w=new Float32Array(hi+1);
- for(let k=lo;k<=hi;k++){const m=69+12*Math.log2(k*SR/N/440),r=Math.round(m);pc[k]=((r%12)+12)%12;w[k]=Math.cos((m-r)*Math.PI)**2}
- const chroma=[],rms=new Float32Array(nF),band=new Float32Array(nF),flux=new Float32Array(nF),pitch=new Int16Array(nF).fill(-1);
- const re=new Float32Array(N),im=new Float32Array(N),mag=new Float32Array(N/2),prev=new Float32Array(hi+1);
- for(let f=0;f<nF;f++){const o=f*HOP;let s=0;for(let i=0;i<N;i++){const v=x[o+i]||0;s+=v*v;re[i]=v*win[i];im[i]=0}rms[f]=Math.sqrt(s/N);fft(re,im);
-  for(let k=0;k<N/2;k++)mag[k]=Math.hypot(re[k],im[k]);
-  const c=new Float32Array(12);let fl=0,tot=0;
-  for(let k=lo;k<=hi;k++){const lm=Math.log1p(mag[k]*10),d=lm-prev[k];if(d>0)fl+=d;prev[k]=lm;c[pc[k]]+=mag[k]*w[k];tot+=mag[k]}
-  flux[f]=fl;band[f]=tot;chroma.push(c);
-  const sal=m=>{const f0=440*2**((m-69)/12);let sa=0;for(let h=1;h<=6;h++){const k=Math.round(h*f0*N/SR);if(k+1>=N/2)break;sa+=Math.max(mag[k-1],mag[k],mag[k+1])/Math.sqrt(h)}return sa};
-  let best=0,bm=-1;for(let m=P.lo;m<=P.hi;m++){const sa=sal(m);if(sa>best){best=sa;bm=m}}
-  if(bm>0)for(const d of[24,19,12])if(bm-d>=P.lo&&sal(bm-d)>=.75*best){bm-=d;break}
-  if(tot>0&&best/tot>.06)pitch[f]=bm}
- return{chroma,rms,band,flux,pitch,nF}}
-
-function beatsOf(F){
- const P=prof(),o=F.flux,n=o.length,e=new Float32Array(n);
- for(let i=0;i<n;i++){let m=0,c=0;for(let j=Math.max(0,i-16);j<=Math.min(n-1,i+16);j++){m+=o[j];c++}e[i]=Math.max(0,o[i]-m/c)}
- let sd=0;for(const v of e)sd+=v*v;sd=Math.sqrt(sd/n)||1;for(let i=0;i<n;i++)e[i]/=sd;
- // Timbres sem ataque (pad, strings, órgão): soma a "novidade harmônica" (quanto o acorde mudou) ao envelope de ataques
- if(P.wC>0){const u=F.chroma.map(c=>{const h=Math.hypot(...c)||1;return c.map(v=>v/h)});let mr=0;for(const v of F.rms)mr=Math.max(mr,v);
-  const nv=new Float32Array(n),W=4,a=new Float32Array(12),b=new Float32Array(12);
-  for(let i=W;i+W<=n;i++){a.fill(0);b.fill(0);for(let j=0;j<W;j++)for(let k=0;k<12;k++){a[k]+=u[i+j][k];b[k]+=u[i-1-j][k]}let d=0;for(let k=0;k<12;k++)d+=a[k]*b[k];
-   nv[i]=Math.max(0,1-d/((Math.hypot(...a)*Math.hypot(...b))||1))*Math.min(1,F.rms[i]/(.1*mr||1))}
-  let sv=0;for(const v of nv)sv+=v*v;sv=Math.sqrt(sv/n)||1;for(let i=0;i<n;i++)e[i]+=P.wC*nv[i]/sv}
- const lo=Math.round(FPS*60/190),hi=Math.round(FPS*60/55),r=new Float32Array(hi*Math.max(2,st.bpb)+1);
- for(let l=lo;l<r.length;l++){let s=0;for(let i=0;i+l<n;i++)s+=e[i]*e[i+l];r[l]=s/Math.max(1,n-l)}
- // Pente: com wC>0 também conta a periodicidade em 2 batidas e em 1 compasso (trocas de acorde por compasso)
- let L=0,best=-1;for(let l=lo;l<=hi;l++){let s=r[l]+(P.wC>0?.5*r[2*l]+.5*r[st.bpb*l]:0);const bpm=60*FPS/l;s*=Math.exp(-.5*(Math.log2(bpm/105)/.9)**2);if(s>best){best=s;L=l}}
- // Gravou com contagem: o andamento de partida é conhecido, não precisa adivinhar
- if(st.grid)L=FPS*60/st.grid.bpm;
- L*=st.lagMul;L=Math.max(6,Math.min(L,FPS*2.4));
- const b=[];let one=-1;
- if(st.grid&&st.grid.met&&P.wC>=1){
-  // Metrônomo + pad/strings/órgão: o acorde novo demora a crescer, então vale alinhar as batidas onde a troca de acorde
-  // aparece (rastreador de Ellis 2007 com o período do metrônomo fixo), não no clique exato
-  const cs=new Float32Array(n),bp=new Int32Array(n).fill(-1);
-  for(let t=0;t<n;t++){let bv=-1e9,bi=-1;for(let p=Math.max(0,t-Math.round(2*L));p<=t-Math.round(L/2);p++){const v=cs[p]-400*Math.log((t-p)/L)**2;if(v>bv){bv=v;bi=p}}
-   if(bi>=0&&bv>0){cs[t]=e[t]+bv;bp[t]=bi}else cs[t]=e[t]}
-  let t=n-1,bv=-1;for(let i=Math.max(0,n-Math.round(L));i<n;i++)if(cs[i]>bv){bv=cs[i];t=i}
-  while(t>=0){b.push(t);t=bp[t]}
- }else if(st.grid&&st.grid.met){
-  // Metrônomo + piano/violão: as batidas SÃO os cliques, e o app sabe quando cada um tocou (o 1º depois da
-  // contagem fica PRE s depois do início da gravação). Falta só o atraso do som (alto-falante + microfone, ou fone
-  // Bluetooth). O navegador informa uma estimativa (grid.lat); procura ± 1/4 de tempo em volta dela e fica com o atraso
-  // que mais coincide com os ataques na grade de COLCHEIAS (tempo e contratempo quase com o mesmo peso). Comparar só
-  // com os tempos deixava uma melodia sincopada puxar a grade meio tempo. Em quadros, o clique de PRE s fica em
-  // PRE*FPS-ATQ (ver ATQ).
-  // Atraso medido nos cliques da contagem (grid.med): confia nele e só ajusta ±40 ms
-  const c0=PRE*FPS-ATQ,spb=L/FPS,ctr=Math.min(st.grid.med?.7:.4,Math.max(0,st.grid.lat??.06)),w=st.grid.med?.04:Math.max(.04,Math.min(.15,spb/4-1/FPS));
-  const E=f=>{f=Math.round(f);return f<0||f>=n?0:Math.max(e[f],f>0?e[f-1]:0,f+1<n?e[f+1]:0)},k0=a=>-Math.floor((c0+a*FPS)/L);
-  let best=-1,off=ctr;
-  for(let a=ctr-w;a<=ctr+w+1e-9;a+=1/FPS){let sc=0;for(let k=k0(a);;k++){const f=c0+a*FPS+k*L;if(f>=n)break;sc+=1.25*E(f)+E(f+L/2)}if(sc>best){best=sc;off=a}}
-  // Salvaguarda para atraso mal informado (alguns fones Bluetooth): se a grade meio tempo ao lado tem ataque em quase
-  // todo tempo (80%+) e a escolhida em quase nenhum (20%-), a estimativa estava muito errada. Melodia sincopada não
-  // chega nisso (sempre tem nota nos dois lugares); batida de violão ou acorde fora do lugar chega.
-  const fr=a=>{let c=0,t=0;for(let k=k0(a);;k++){const f=c0+a*FPS+k*L;if(f>=n)break;t++;if(E(f)>=1)c++}return c/Math.max(1,t)},f0=fr(off);
-  if(f0<=.2)for(const alt of[off-spb/2,off+spb/2])if(alt>=-.05&&alt<=.5&&fr(alt)>=.8){off=alt;break}
-  // Tempo um pouquinho antes do início da gravação (atraso pequeno) fica no quadro 0, para o compasso 1 não pular um tempo
-  for(let k=k0(off)-1;;k++){const f=Math.round(c0+off*FPS+k*L);if(f>=n)break;if(f>=-L/2)b.push(Math.max(0,f))}
-  one=Math.max(0,Math.round(c0+off*FPS)); // quadro do 1º clique depois da contagem = tempo 1 do compasso 1
-  b.reverse();
- }else{
-  // Sem metrônomo, quem toca acelera e desacelera. O estado é (quadro, intervalo da última batida): o intervalo pode mudar
-  // aos poucos de uma batida para a outra (custo LAM por mudança) e paga pouco (MU) por se afastar do andamento inicial.
-  // Pad/strings/órgão quase só têm "ataque" quando o acorde muda: aí o passo é o compasso inteiro (U tempos), dividido igual.
-  const U=P.wC>=1?st.bpb:1,Lu=L*U;
-  const pA=Math.max(6,Math.round(Lu*.78)),pB=Math.round(Lu*1.3),NP=pB-pA+1,LAM=60,MU=U>1?10:st.grid?4:2;
-  const D=new Float32Array(n*NP),bk=new Int16Array(n*NP).fill(-1),lg=new Float32Array(NP),pr=new Float32Array(NP);
-  for(let j=0;j<NP;j++){lg[j]=Math.log(pA+j);pr[j]=MU*Math.log((pA+j)/Lu)**2}
-  for(let t=0;t<n;t++)for(let j=0;j<NP;j++){const tp=t-pA-j;let bv=0,bj=-1;
-   if(tp>=0){const o=tp*NP;for(let q=0;q<NP;q++){const v=D[o+q]-LAM*(lg[j]-lg[q])**2;if(v>bv){bv=v;bj=q}}}
-   D[t*NP+j]=e[t]-pr[j]+bv;bk[t*NP+j]=bj}
-  let t=n-1,j=0,bv=-1e9;for(let i=Math.max(0,n-Math.round(Lu));i<n;i++)for(let q=0;q<NP;q++)if(D[i*NP+q]>bv){bv=D[i*NP+q];t=i;j=q}
-  const u=[];while(t>=0&&j>=0){u.push(t);const q=bk[t*NP+j];t-=pA+j;j=q}
-  u.reverse();
-  for(let i=0;i<u.length;i++){const w=i+1<u.length?u[i+1]-u[i]:0;b.push(u[i]);for(let k=1;w&&k<U;k++)b.push(Math.round(u[i]+k*w/U))}
-  b.reverse();
- }
- b.reverse();
- // Andamento mostrado = média da música (quem acelera e desacelera fica com o andamento médio)
- // (com metrônomo + piano/violão o andamento é o do metrônomo: o 1º tempo, preso no quadro 0, encurtaria a média)
- const per=st.grid&&st.grid.met&&P.wC<1||b.length<2?L:(b[b.length-1]-b[0])/(b.length-1);
- // Completa para trás com o intervalo das primeiras batidas (não o do meio da música)
- const p0=b.length>1?b[1]-b[0]:per;while(b[0]-p0>=0)b.unshift(b[0]-p0);
- return{beats:b,per,bpm:Math.round(60*FPS/per),one:one<0?-1:b.indexOf(one)}}
-
-function analyse(){
- const F=st.F,{beats,per,bpm,one}=beatsOf(F),n=F.nF;
- let mx=0,mb=0;for(const v of F.rms)mx=Math.max(mx,v);for(const v of F.band)mb=Math.max(mb,v);const thr=mx*.06,thrB=mb*.04;
- const em=[],sil=[];
- // Timbres lentos (wC ≥ 1): o acorde novo demora a crescer, então ignora os primeiros 40% de cada batida
- const skip=prof().wC>=1?.4:0,ia=st.BP?st.BP.filter(n=>n.a>=.3&&n.d>=.1):null,ok=st.BP?limpaIA():null;
- // Tempo com acompanhamento: em pelo menos SOLO_F dele (amostra a cada 20 ms) soam duas notas diferentes que foram tocadas
- // juntas (ataques a menos de 60 ms), ou um baixo (abaixo de C4; no violão, de E3) com outra nota uma quinta ou mais acima.
- // Só "soar junto" não basta: na melodia com pedal (ou corda soando) a nota anterior ainda soa quando a próxima entra.
- const BX=prof().clef=='g8'?52:60,par=(p,q)=>p.m%12!=q.m%12&&(Math.abs(p.t-q.t)<.06||Math.min(p.m,q.m)<BX&&Math.abs(p.m-q.m)>=7);
- const acc=beats.map((b,i)=>{if(!ok)return true;const t0=(b+ATQ)/FPS,t1=((i+1<beats.length?beats[i+1]:b+per)+ATQ)/FPS;let k=0,c=0;
-  // Tempo em que a IA quase não ouviu nota (pad abrindo devagar, por exemplo) não é julgado: fica o acorde do áudio
-  let sn=0;for(let t=t0;t<t1;t+=.02){c++;const S=ok.filter(q=>q.t<=t&&t<q.t+q.d);if(S.length)sn++;if(S.some((p,j)=>S.some((q,l)=>l>j&&par(p,q))))k++}return sn<SOLO_F*c||k>=SOLO_F*c});
- beats.forEach((b,i)=>{const e=Math.min(n,i+1<beats.length?beats[i+1]:b+per);const c=new Float32Array(12);let r=0;const f0=b+Math.floor((e-b)*skip);let rb=0;for(let f=f0;f<e;f++){for(let k=0;k<12;k++)c[k]+=F.chroma[f][k];r+=F.rms[f];rb+=F.band[f]}r/=Math.max(1,e-f0);rb/=Math.max(1,e-f0);
-  // Silêncio: pouca energia no total ou na faixa dos acordes (o clique agudo do metrônomo sozinho conta como silêncio)
-  const q=r<thr||rb<thrB;sil.push(q);let m=Math.max(...c)||1;let cn=c.map(v=>v/m);
-  // Com as notas da IA (Melodia já aberta): mistura um chroma feito das notas tocadas, com a mão esquerda (abaixo do C4)
-  // pesando mais que a melodia. No áudio, a nota da melodia pesa igual ao acompanhamento (tio, 28/11/2026: F com Ré
-  // na melodia virava Dm7, Bb com Mi na melodia virava "Am Gm").
-  // Só quando há nota grave no tempo: com só a melodia (sem acompanhamento) as notas da IA não dizem qual é o acorde.
-  if(ia){const t0=(f0+ATQ)/FPS,t1=(e+ATQ)/FPS,ci=new Float32Array(12);let lo=0;for(const n of ia){const o=Math.min(t1,n.t+n.d)-Math.max(t0,n.t);if(o>0){ci[n.m%12]+=o/(t1-t0)*n.a*(n.m<60?1:IA_MEL);if(n.m<60)lo=1}}
-   const mi=Math.max(...ci);if(lo&&mi>0)cn=cn.map((v,k)=>(1-IA_W)*v+IA_W*ci[k]/mi)}
-  const nn=Math.hypot(...cn)||1;em.push(TPL.map(t=>{let s=0;for(let k=0;k<12;k++)s+=t.v[k]*cn[k];return s/nn+t.b}).concat([q?1.2:0]))});
- const S=TPL.length+1,P=prof().pen;let sc=em[0]?em[0].slice():[],bk=[];
- for(let i=1;i<em.length;i++){let bi=0;for(let s=1;s<S;s++)if(sc[s]>sc[bi])bi=s;const ns=[],nb=[];for(let s=0;s<S;s++){const sw=sc[bi]-P;if(sc[s]>=sw){ns.push(sc[s]+em[i][s]);nb.push(s)}else{ns.push(sw+em[i][s]);nb.push(bi)}}sc=ns;bk.push(nb)}
- const path=new Array(em.length);if(em.length){let s=0;for(let k=1;k<S;k++)if(sc[k]>sc[s])s=k;for(let i=em.length-1;i>=0;i--){path[i]=s;if(i>0)s=bk[i-1][s]}}
- const cnt=new Float32Array(TPL.length);path.forEach(s=>{if(s<TPL.length)cnt[s]++});
- const ci=(r,mi)=>{let s=0;for(let q=0;q<4;q++)s+=cnt[q*12+((r%12)+12)%12]*((q%2==1)==mi?1:0);return s};
- let key={r:0,mi:false},kb=-1;for(let r=0;r<12;r++){const dia=ci(r,false)+ci(r+2,true)+ci(r+4,true)+ci(r+5,false)+ci(r+7,false)+ci(r+9,true);
-  const mj=dia+.6*ci(r,false)+.2*ci(r+7,false),mn=dia+.6*ci(r+9,true)+ci(r+4,false);
-  if(mj>kb){kb=mj;key={r,mi:false}}if(mn>kb){kb=mn;key={r:(r+9)%12,mi:true}}}
- let b0=path.findIndex(s=>s<TPL.length);if(b0<0)b0=0;
- // Com contagem, o tempo 1 é a batida mais perto do fim da contagem (o áudio começa PRE s antes dela), mesmo que ele espere para entrar
- // Com metrônomo o tempo 1 é conhecido (o 1º clique depois da contagem); só com contagem, é a batida mais perto dele
- if(st.grid){if(st.grid.met&&one>=0)b0=one;else{const f0=PRE*FPS-ATQ+(st.grid.lat||0)*FPS;b0=0;for(let i=1;i<beats.length&&i<st.bpb;i++)if(Math.abs(beats[i]-f0)<Math.abs(beats[b0]-f0))b0=i}}
- let last=path.length-1;while(last>b0&&path[last]==TPL.length)last--;
- // Cauda: um compasso final com até meia barra só repetindo o acorde anterior é o som morrendo, não um compasso novo
- // ...a não ser que o leitor de notas da Melodia tenha achado um ataque forte ali (o acorde foi tocado de novo)
- const tocou=(i,j)=>!!st.BP&&st.BP.some(q=>{const f=q.t*FPS-ATQ;return q.a>=.55&&f>=beats[i]-2&&f<(j+1<beats.length?beats[j+1]:beats[beats.length-1]+per)});
- const rem=(last-b0+1)%st.bpb;if(rem>0&&rem<=st.bpb/2&&last-rem>=b0&&path.slice(last-rem+1,last+1).every(s=>s==path[last-rem])&&!tocou(last-rem+1,last))last-=rem;
- const bt=i=>((i<beats.length?beats[i]:beats[beats.length-1]+(i-beats.length+1)*per)+ATQ)/FPS;
- // Tempo de solo não ganha acorde novo: antes do acompanhamento entrar no compasso fica sem nome; depois, o acorde só continua.
- // Compasso inteiro de solo: marca solo (sem nome na pauta; em branco no Repertório, e não "%", que repetiria o anterior).
- let nSom=0,nSolo=0;
- const bars=[];for(let i=b0;i<=last;i+=st.bpb){const ch=[];let pv=-1,so=0;for(let k=0;k<st.bpb;k++){const s=path[i+k];if(s===undefined)break;
-  if(s<TPL.length){nSom++;if(!acc[i+k]){nSolo++;so++;continue}if(s!==pv)ch.push({pos:k,t:TPL[s]})}else if(k==0)ch.push({pos:0,t:null});pv=s}
-  if(so&&ch.every(c=>!c.t))ch.splice(0,9,{pos:0,t:null,solo:true});bars.push({t0:bt(i),t1:bt(i+st.bpb),ch,notes:[]})}
- if(ok&&ok.length>=4&&nSolo>nSom/2)key=tomNotas(ok)||key;
- const beatPos=f=>{let lo=0,hi=beats.length-1;if(f<=beats[0])return(f-beats[0])/per;if(f>=beats[hi])return hi+(f-beats[hi])/per;while(hi-lo>1){const m=(lo+hi)>>1;if(beats[m]<=f)lo=m;else hi=m}return lo+(f-beats[lo])/(beats[hi]-beats[lo])};
- if(st.BP)notasIA(bars,beatPos,b0,ok);else if(BPS.fail){
- const fx=F.flux,on=[];for(let i=1;i<n-1;i++){let m=0,c=0;for(let j=Math.max(0,i-20);j<=Math.min(n-1,i+20);j++){m+=fx[j];c++}if(fx[i]>1.6*m/c&&fx[i]>=fx[i-1]&&fx[i]>=fx[i+1]&&F.rms[i+1]>thr&&(!on.length||i-on[on.length-1]>4))on.push(i)}
- on.push(n);for(let k=0;k+1<on.length;k++){const a=on[k];let e=on[k+1];const h={};let v=0;for(let f=a+2;f<e;f++){if(F.rms[f]<thr){e=f;break}if(F.pitch[f]>0){h[F.pitch[f]]=(h[F.pitch[f]]||0)+1;v++}}
-  if(v<3)continue;let m=-1,bc=0;for(const q in h)if(h[q]>bc){bc=h[q];m=+q}if(bc<v*.4)continue;
-  const s=Math.round(beatPos(a)*2)/2-b0,d=Math.max(.5,Math.round((beatPos(e)-beatPos(a))*2)/2),bi=Math.floor(s/st.bpb);
-  if(bars[bi]){const pos=s-bi*st.bpb,nt=bars[bi].notes;if(!nt.length||nt[nt.length-1].pos!=pos)nt.push({pos,dur:Math.min(d,st.bpb-pos),m})}}}
- st.A={bars,bpm,key};st.edits=0;render()}
 
 // ---- Melodia com IA: Basic Pitch (Spotify, Apache-2.0) lê várias notas ao mesmo tempo (as duas mãos do piano, o acorde no fim da frase).
 // Os ~2 MB (TensorFlow.js + modelo, em bp/) só são baixados quando a Melodia é aberta, e o áudio não sai do aparelho.
 // Sem WebGL (aparelho muito antigo) a IA ficaria lenta demais: aí volta para o método simples, de uma nota por vez.
-const BPS={busy:false,fail:false};
 const carregaJS=src=>new Promise((ok,err)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>err(new Error(src));document.head.appendChild(e)});
 async function melodiaIA(){
  if(st.mode!='melodia'||!st.buf||st.BP||BPS.busy||BPS.fail)return;const buf=st.buf;BPS.busy=true;
@@ -209,61 +28,6 @@ async function melodiaIA(){
   BPS.fail=/WebGL/.test(e.message)?'webgl':'rede';if(st.F)analyse();
   $('msg').textContent=BPS.fail=='webgl'?'Este aparelho não roda o leitor de notas com IA. A melodia saiu pelo método simples (uma nota por vez).':'Não consegui baixar o leitor de notas (precisa de internet na primeira vez, uns 2 MB). Por enquanto a melodia saiu pelo método simples; abra a Melodia de novo com internet.'}
  finally{BPS.busy=false;if(st.buf!==buf)melodiaIA()}}
-// Duração escrita: a maior figura que cabe (semibreve, mínima pontuada, mínima, semínima pontuada, semínima, colcheia)
-const FIG=[4,3,2,1.5,1,.5],fig=d=>FIG.find(f=>f<=d+1e-6)||.5;
-function limpaIA(){
- const I=prof();
- // Limpeza. Faixa: violão E2–E6; teclado, o piano inteiro (A0–C8). Notas com menos de 0,1 s saem.
- // A IA dá "a" (confiança): o que foi tocado fica acima de ~0,55. Abaixo disso aparecem os harmônicos de uma nota
- // grave (oitava, 12ª, duas oitavas… acima dela, mais curtos que ela) e repetições da nota que ainda soa.
- // Nota fraca só fica se não for harmônico e se for forte o bastante (0,5) ou começar junto com uma nota forte
- // durando quase tanto quanto ela (nota de acorde tocada mais baixinho).
- const lo=I.clef=='g8'?I.lo:21,hi=I.clef=='g8'?I.hi:108;
- // As batidas estão em quadros do envelope de ataques, que fica ATQ quadros adiantado: t segundos = quadro t*FPS-ATQ
- // (sem isso as notas caíam ~150 ms atrasadas e às vezes meio tempo depois).
- const fq=t=>t*FPS-ATQ,fx=st.F.flux;
- // Houve um ataque de verdade no áudio perto de t? (pico de fluxo 1,6× acima da média local, como no método simples)
- const ataque=t=>{const c=Math.round(fq(t));let mx=0,m=0,k=0;for(let i=Math.max(0,c-20);i<=Math.min(fx.length-1,c+20);i++){m+=fx[i];k++;if(Math.abs(i-c)<=2)mx=Math.max(mx,fx[i])}return mx>1.6*m/Math.max(1,k)};
- // Nota que emenda numa nota igual sem ataque novo (no modelo ou no áudio) é a mesma nota continuando:
- // a IA às vezes quebra em duas uma nota longa enquanto o som decai
- // O ataque no áudio pode ser de OUTRA nota começando ali (tio, 27/11/2026: A4 seguia soando e o ataque do E5 fez o A4
- // parecer tocado de novo). Se a continuação é bem mais fraca que o começo e outra nota começa junto, é a mesma nota.
- const junto=(q,p)=>q.a<.5&&q.a<=p.a-.15&&st.BP.some(o=>o.m!=q.m&&Math.abs(o.t-q.t)<.03);
- const lig=[];st.BP.slice().sort((p,q)=>p.t-q.t).forEach(q=>{const p=lig.find(p=>p.m==q.m&&Math.abs(p.t+p.d-q.t)<.06);if(p&&(q.o===0||!ataque(q.t)||junto(q,p)))p.d=Math.max(p.d,q.t+q.d-p.t);else lig.push({...q,d0:q.d})});
- const ns=lig.filter(q=>q.d>=.1&&q.m>=lo&&q.m<=hi);
- // (harmônico compara as durações de antes da emenda: é o primeiro trecho de cada nota que decai junto)
- // Ou: uma oitava acima, fraca (< 0,4), começando logo depois de uma nota bem mais forte (gravação real do tio:
- // A4 0,79 → A5 0,33). Começar depois evita pegar nota de acorde, que começa junto.
- const harm=q=>ns.some(h=>h!==q&&[12,19,24,28,31].includes(q.m-h.m)&&h.t<=q.t+.05&&h.t+h.d>=q.t+.05&&h.a>q.a&&(q.d0<.6*h.d0||q.m-h.m==12&&q.a<.4&&h.a>=q.a+.3&&h.t<q.t-.02));
- // Fantasma abaixo (gravação real do tio, 27/11/2026): a IA às vezes "ouve" uma nota uma ou duas oitavas abaixo da que
- // foi tocada, começando junto e bem mais fraca (D5 0,74 → D4 0,40; A4 → A3 0,25–0,44). No teclado ela caía na clave de fá.
- const sub=q=>ns.some(h=>h!==q&&[12,24].includes(h.m-q.m)&&Math.abs(h.t-q.t)<.08&&h.a>=q.a+.15);
- // Fantasma acima (gravação real do tio, 28/11/2026, piano pela caixa de som no microfone do celular): o 2º/3º harmônico
- // do baixo da mão esquerda vira nota na clave de sol, DURANDO O MESMO TANTO que o baixo (C3 0,64–0,74 → C4 0,37–0,48 em
- // quase todo compasso). Fraca (< 0,5), 0,12 abaixo de uma nota que já soa uma oitava abaixo. Só a oitava: com 12ª e
- // duas oitavas, no mesmo áudio, saía o C5 da melodia (0,44), que entrou junto com C3 (0,59) e F3 (0,69).
- const sup=q=>q.a<.5&&ns.some(h=>h!==q&&q.m-h.m==12&&h.t<=q.t+.08&&h.t+h.d>=q.t+.05&&h.a>=q.a+.12);
- // Órgão (tio, 29/11/2026: "o órgão tem mesmo um som dobrado"): as drawbars somam tubos de 4' (oitava), 2⅔' (12ª) e 2'
- // (duas oitavas) a cada tecla, e a IA lê esses tubos como notas, quase tão fortes quanto a tecla. Teste com órgão
- // sintetizado: ~1 nota inventada por nota tocada, quase todas +12/+19. Assinatura: começa junto (60 ms), dura 60–120% da
- // nota de baixo e não é mais forte que ela (12ª e duas oitavas: 0,15 mais fraca; o G4 de um acorde em cima do baixo C3
- // ficava só ~0,1 abaixo e saía junto). Só no timbre Órgão (no piano, oitava tocada junto é comum e fica).
- const tubo=q=>st.ins=='orgao'&&ns.some(h=>h!==q&&[12,19,24].includes(q.m-h.m)&&Math.abs(h.t-q.t)<.06&&q.d0>=.6*h.d0&&q.d0<=1.2*h.d0&&q.a<=h.a+(q.m-h.m==12?.05:-.15));
- return ns.filter(q=>!tubo(q)).filter(q=>q.a>=.55||!harm(q)&&!sub(q)&&!sup(q)&&(q.a>=.5||ns.some(g=>g!==q&&g.a>=.6&&Math.abs(g.t-q.t)<.08&&q.d>=.5*g.d)))}
-function notasIA(bars,beatPos,b0,ok){
- const I=prof(),grand=I.clef=='grand',fq=t=>t*FPS-ATQ;
- // Cada pauta (mão direita/esquerda no teclado) tem o próprio ritmo; notas que começam juntas viram acorde.
- const P=[[],[]];ok.forEach(q=>{const s=Math.round(beatPos(fq(q.t))*2)/2-b0;if(s<0)return;P[grand&&q.m+I.tr<60?1:0].push({s,e:beatPos(fq(q.t+q.d))-b0,m:q.m})});
- P.forEach((arr,sf)=>{const G=new Map();arr.forEach(q=>{if(!G.has(q.s))G.set(q.s,[]);G.get(q.s).push(q)});
-  const ks=[...G.keys()].sort((a,b)=>a-b);
-  ks.forEach((s,i)=>{const bi=Math.floor(s/st.bpb);if(!bars[bi])return;const g=G.get(s),pos=s-bi*st.bpb,nx=i+1<ks.length?ks[i+1]:Infinity;
-   const d=fig(Math.min(Math.round(Math.max(...g.map(q=>q.e))*2)/2-s,nx-s,st.bpb-pos));
-   const ms=[...new Set(g.map(q=>q.m))].sort((a,b)=>a-b);bars[bi].notes.push({pos,dur:d,m:ms[ms.length-1],ms,sf})})});
- bars.forEach(b=>b.notes.sort((a,c)=>a.pos-c.pos))}
-
-const flatKey=k=>{const r=(k.r+st.tr+120)%12;return k.mi?[2,7,0,5,10,3].includes(r):[5,10,3,8,1,6].includes(r)};
-const nm=(r,fl)=>(fl?FL:SH)[(r+st.tr+120)%12];
-const chName=(t,fl)=>t?nm(t.r,fl)+Q[t.qi].s:'—';
 
 function render(){
  const A=st.A;if(!A)return;const fl=flatKey(A.key);
@@ -343,22 +107,6 @@ if(typeof navigator!='undefined'&&navigator.mediaDevices&&navigator.mediaDevices
 inLista();
 
 let R={on:false};
-// Atraso do som medido na própria contagem (30/11/2026). Gravação do tio de 29/11: som do celular saindo pelas caixas do
-// teclado (Bluetooth), o clique chegava ~0,39 s depois, o navegador informou bem menos, e a grade do metrônomo jogou a
-// melodia inteira meio tempo para o lado. Na contagem só tocam os cliques, em horas que o app conhece, e ninguém está
-// tocando ainda. x: áudio (taxa sr) desde o início do trecho guardado; cl: [{i (amostra em que o clique foi tocado), f (Hz)}].
-// Demodula (I/Q, janela de 3 ms) e procura de 0 a 0,7 s o atraso em que os cliques aparecem juntos; o 1º (2637 Hz, os
-// outros 2093) é único e tira a dúvida de um tempo inteiro. Precisa de 2 cliques 8× acima do ruído; com fone de ouvido o
-// microfone não ouve o clique e volta null (fica a estimativa do navegador).
-function latConta(x,sr,cl){const W=Math.max(8,Math.round(.003*sr)),n=x.length,E={};
- for(const f of new Set(cl.map(c=>c.f))){const w=2*Math.PI*f/sr,e=new Float32Array(n);let si=0,sq=0;
-  for(let i=0;i<n;i++){si+=x[i]*Math.cos(w*i);sq+=x[i]*Math.sin(w*i);if(i>=W){si-=x[i-W]*Math.cos(w*(i-W));sq-=x[i-W]*Math.sin(w*(i-W))}e[i]=Math.hypot(si,sq)/W}
-  E[f]={e,fl:Float32Array.from(e).sort()[n>>1]||1e-9}}
- const at=(c,d)=>{const{e,fl}=E[c.f],a=c.i+d;if(a<0||a+W>=n)return 0;let m=0;for(let k=a;k<a+2*W;k++)m=Math.max(m,e[k]);return m/fl};
- let bd=-1,bs=-1;for(let d=0;d<=.7*sr;d+=Math.round(sr/1000)){let s=0;for(const c of cl)s+=Math.min(30,at(c,d));if(s>bs){bs=s;bd=d}}
- const ds=[];for(const c of cl){if(at(c,bd)<8)continue;const{e}=E[c.f];let p=c.i+bd,pk=0;for(let k=p;k<p+2*W&&k<n;k++)if(e[k]>pk){pk=e[k];p=k}
-  while(p>0&&e[p-1]>=pk/2)p--;ds.push((p-c.i)/sr-.0015)}
- if(ds.length<2)return null;ds.sort((a,b)=>a-b);const md=ds[ds.length>>1];return ds.filter(v=>Math.abs(v-md)<.02).length>=2?Math.max(0,md):null}
 async function recStart(){
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('msg').textContent='Este navegador não deixa usar o microfone. Abra pelo site (https) no Chrome ou Safari.';return}
  let ms;try{ms=await pedeMic()}catch(e){$('msg').textContent='Microfone bloqueado. Libere o acesso nas permissões do navegador (dentro do Claude ele não funciona: use o site).';return}
@@ -400,7 +148,6 @@ function pop(e){e.classList.remove('pop');void e.offsetWidth;e.classList.add('po
 function clickAt(ctx,t,acc,v=1,dest){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=acc?2637:2093;o.type='sine';
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime((acc?.6:.4)*v,t+.005);g.gain.exponentialRampToValueAtTime(.001,t+.06);o.connect(g);g.connect(dest||ctx.destination);o.start(t);o.stop(t+.08)}
 function tail(sec){const need=Math.round(sec*R.rate),out=new Float32Array(Math.min(need,R.len));let k=out.length;for(let i=R.chunks.length-1;i>=0&&k>0;i--){const c=R.chunks[i],n=Math.min(k,c.length);out.set(c.subarray(c.length-n),k-n);k-=n}return out}
-function rs(x,from){if(from==SR)return x;const r=from/SR,n=Math.floor(x.length/r),y=new Float32Array(n);for(let i=0;i<n;i++){const p=i*r,a=Math.floor(p),f=p-a;y[i]=(x[a]||0)*(1-f)+(x[a+1]||0)*f}return y}
 function liveTick(){if(R.cut)return;const s=Math.max(0,Math.floor((performance.now()-R.t0)/1000));$('lvT').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
  const x=rs(tail(.6),R.rate);if(x.length<N+HOP)return;let e=0;for(const v of x)e+=v*v;
  // Não chega som nenhum (cabo ligado mas a entrada errada, ou o teclado não manda áudio pelo USB): avisa uma vez
@@ -494,11 +241,6 @@ $('f').addEventListener('change',e=>{const f=e.target.files[0];e.target.value=''
 // Abrir um arquivo troca a gravação atual. Feedback do tio (27/11/2026): ele tocou em "Enviar" achando que mandava a gravação,
 // o Android abriu o gravador do celular e o arquivo novo apagou o que ele tinha gravado. Agora pergunta antes.
 $('f').addEventListener('click',e=>{if(st.gravado&&!confirm('Abrir um arquivo troca a gravação que está na tela. Para mandar esta gravação para alguém, use "Compartilhar áudio". Abrir mesmo assim?'))e.preventDefault()});
-// Compartilhar o áudio analisado como WAV (mono, 22050 Hz, 16 bits: ~2,6 MB por minuto). O arquivo só sai do aparelho
-// se a pessoa escolher para onde mandar (Web Share API). Sem ela (computador), baixa o arquivo.
-function wav(x,sr){const n=x.length,b=new DataView(new ArrayBuffer(44+2*n)),w=(o,t)=>{for(let i=0;i<t.length;i++)b.setUint8(o+i,t.charCodeAt(i))};
- w(0,'RIFF');b.setUint32(4,36+2*n,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,sr,true);b.setUint32(28,2*sr,true);b.setUint16(32,2,true);b.setUint16(34,16,true);
- w(36,'data');b.setUint32(40,2*n,true);for(let i=0;i<n;i++)b.setInt16(44+2*i,Math.max(-1,Math.min(1,x[i]))*32767,true);return new Blob([b],{type:'audio/wav'})}
 // Nome do arquivo só com letras sem acento, números, ponto, _ e - (alguns apps recusam nome com acento ou ":")
 const nomeArq=t=>(t.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w .-]+/g,'').trim().replace(/\s+/g,'-').slice(0,60)||'gravacao')+'.wav';
 // Feedback do tio (28/11/2026): "tentei compartilhar, não compartilhou". Se o compartilhar falhar, baixa o arquivo e diz o porquê.
@@ -651,14 +393,6 @@ function renderChords(fl){const A=st.A,box=$('chd');if(!A)return;const vist=new 
   L.map(([r,q])=>`<button type="button" class="cc" data-r="${r}" data-q="${q}" aria-label="Ouvir ${N[r]+Q[q].s}"><b>${N[r]+Q[q].s}</b>${vio?svgViolao(r,q):svgTeclado(r,q)}<small>${Q[q].iv.map(i=>N[(r+i)%12]).join(' · ')}</small></button>`).join('')+'</div>'}
 $('chd').addEventListener('click',e=>{const c=e.target.closest('.cc');if(c)playChord(+c.dataset.r,+c.dataset.q)});
 
-// ---- Afinador: YIN (de Cheveigné & Kawahara, 2002). Acha o período pela "função diferença" do sinal com ele
-// mesmo atrasado, normalizada; interpola entre amostras para ter precisão de cents. Faixa: 38–1200 Hz.
-function yin(x,sr){const W=x.length>>1,lo=Math.floor(sr/1200),hi=Math.min(W-2,Math.ceil(sr/38));let e=0;for(let i=0;i<x.length;i++)e+=x[i]*x[i];if(Math.sqrt(e/x.length)<.008)return null;
- const d=new Float32Array(hi+2);for(let l=1;l<=hi+1;l++){let s=0;for(let i=0;i<W;i++){const v=x[i]-x[i+l];s+=v*v}d[l]=s}
- const c=new Float32Array(hi+2);c[0]=1;let run=0;for(let l=1;l<=hi+1;l++){run+=d[l];c[l]=run?d[l]*l/run:1}
- let L=-1;for(let l=lo;l<=hi;l++)if(c[l]<.12){while(l+1<=hi&&c[l+1]<c[l])l++;L=l;break}
- if(L<0){let m=1;for(let l=lo;l<=hi;l++)if(c[l]<m){m=c[l];L=l}if(m>.3)return null}
- const a=c[L-1],b=c[L],g=c[L+1],den=a-2*b+g,p=den?L+(a-g)/(2*den):L;return{f:sr/p,conf:1-b}}
 const TUN={on:false,hist:[]};
 const NOMES_CORDA=['E2','A2','D3','G3','B3','E4'];
 $('tnStr').innerHTML=CORDAS.map((m,i)=>`<span data-m="${m}">${NOMES_CORDA[i]}</span>`).join('');

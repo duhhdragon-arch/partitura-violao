@@ -1,5 +1,5 @@
 // Andamento variável: gera violão/teclado com batidas em tempos irregulares e confere os compassos
-const fs=require('fs');let js=fs.readFileSync(process.argv[2],'utf8').match(/<script>([\s\S]*)<\/script>/)?.[1]??fs.readFileSync(require('path').join(require('path').dirname(process.argv[2]),'js/app.js'),'utf8'); // desde 30/11/2026 o JS fica em js/app.js
+const fs=require('fs');let js=require(require('path').resolve(require('path').dirname(process.argv[2]),'testes/carrega.js'))(process.argv[2]); // núcleo (js/*.js) + tela (js/app.js), ver testes/carrega.js
 js=js.replace(/setIns\(st\.ins\);\s*(\/\/[^\n]*\n)?(if\(window\.indexedDB\)[^\n]*|showDemo\(\);)\s*\}\s*$/,'globalThis.T={st,demo,frames,analyse,showDemo,flatKey,chName,pluck,kb,setSeed:v=>{seed=v}};}');
 const el=()=>({textContent:'',innerHTML:'',value:'',hidden:false,clientWidth:900,dataset:{},style:{},classList:{add(){},remove(){},toggle(){}},setAttribute(){},addEventListener(){},showModal(){}});const els={};
 globalThis.document={getElementById:id=>els[id]||(els[id]=el()),querySelectorAll:()=>[],documentElement:{dataset:{}}};globalThis.ResizeObserver=class{observe(){}};

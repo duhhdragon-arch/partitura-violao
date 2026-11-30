@@ -1,0 +1,41 @@
+// Estado do app e constantes da análise (sem tela). O resto do app importa daqui.
+
+export const SR=22050,N=4096,HOP=512,FPS=SR/HOP;
+
+export const PRE=.12; // segundos de áudio mantidos antes do fim da contagem (quem entra um pouco adiantado não perde o ataque)
+
+// O quadro i analisa o som de i*HOP até i*HOP+N. Como o volume é comprimido (log), o ataque de uma nota já aparece no
+// envelope de ataques quando ela entra na janela: o pico fica ATQ quadros (~150 ms) ANTES da hora real da nota.
+// Medido com violão, piano e órgão sintetizados. Serve para converter segundos <-> quadros de batida.
+export const ATQ=6.5;
+
+// Nome do acorde com as notas da IA: IA_W = quanto do chroma vem das notas (o resto vem do áudio); IA_MEL = peso das
+// notas a partir do C4 (melodia) em relação às de baixo (mão esquerda / baixo do violão)
+export const IA_W=.6,IA_MEL=.3;
+
+// Solo sem acompanhamento (tio, 29/11/2026: "nessa parte não tem harmonia, só que o aplicativo tenta uma harmonia").
+// Com as notas da IA, um tempo só tem acompanhamento se duas notas diferentes soam juntas em pelo menos SOLO_F dele.
+// Uma nota sozinha de piano tem oitava, quinta e terça nos harmônicos, e o chroma do áudio "vê" um acorde que não existe.
+export const SOLO_F=.35;
+
+// Perfis de instrumento. clef: 'g8' (sol com 8, soa oitava abaixo) | 'grand' (pauta dupla do teclado)
+// tr: semitons somados para escrever; lo/hi: faixa MIDI do pitch; wC: peso das trocas de acorde no ritmo; pen: penalidade Viterbi
+export const INS={
+ violao:{n:'Violão',clef:'g8',tr:12,lo:40,hi:88,wC:0,pen:.12},
+ piano:{n:'Piano',clef:'grand',tr:0,lo:36,hi:96,wC:.4,pen:.12},
+ orgao:{n:'Órgão',clef:'grand',tr:0,lo:36,hi:96,wC:1.2,pen:.15},
+ strings:{n:'Strings',clef:'grand',tr:0,lo:36,hi:96,wC:2,pen:.18},
+ pad:{n:'Pad',clef:'grand',tr:0,lo:36,hi:96,wC:2,pen:.18}};
+
+let saved=null;try{saved=localStorage.getItem('partitura.ins')}catch(e){}
+
+export const okIns=k=>Object.prototype.hasOwnProperty.call(INS,k);
+
+let svMode=null;try{svMode=localStorage.getItem('partitura.mode')}catch(e){}
+
+export const st={mode:svMode=='melodia'?'melodia':'cifra',tr:0,bpb:4,buf:null,F:null,A:null,lagMul:1,ctx:null,src:null,t0:0,raf:0,ins:okIns(saved)?saved:'piano',BP:null,lastKb:'piano',demo:false,pre:''};
+
+export const prof=()=>INS[st.ins];
+
+// Leitor de notas com IA (melodiaIA, na tela): busy = lendo agora; fail = 'webgl' | 'rede' | false
+export const BPS={busy:false,fail:false};
