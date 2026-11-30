@@ -121,8 +121,8 @@ dialog form{display:grid;gap:8px}
 .gvO small{color:var(--mute);font-weight:500}
 .gvO[aria-current=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .gvE{color:var(--mute);font-size:14px;margin:6px 0}
-#inSel{font:600 15px Inter,sans-serif;min-height:44px;max-width:min(17em,80vw);padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);touch-action:manipulation}
-#inSel:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#inSel,#lpAs{font:600 15px Inter,sans-serif;min-height:44px;max-width:min(17em,80vw);padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);touch-action:manipulation}
+#inSel:focus-visible,#lpAs:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .pinfo,.pfoot{display:none}
 /* impressão / PDF: só a folha, em papel branco, um sistema nunca é cortado no meio */
 @media print{
@@ -177,6 +177,7 @@ button,input,.file{touch-action:manipulation}
 .lpv.rec{box-shadow:0 0 0 3px #d92b1e}.lpv.rec b{color:#ff6a5e}
 .lpbar{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}.lpbar i{display:block;height:100%;width:0;background:var(--acc)}
 #lpRec.on{background:#d92b1e;border-color:#d92b1e;color:#fff}#lp .acts button{white-space:nowrap;flex:1 1 0}#lp .acts #lpRec{flex:1 1 100%;min-height:52px;font-size:16px}
+.lpa .lbl small{font-weight:400;text-transform:none;letter-spacing:0}.lpar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.lpar b{font-variant-numeric:tabular-nums;min-width:9ch}
 .lpl{display:flex;flex-wrap:wrap;gap:6px;min-height:44px;align-items:center}.lpl small{color:var(--mute);font-size:14px}
 .lpl button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}.lpl button[aria-pressed=false]{color:var(--mute);text-decoration:line-through}
 .lpd{border:1px solid var(--acc);border-radius:14px;padding:4px 12px 8px;margin:4px 0 6px}
@@ -246,6 +247,7 @@ button,input,.file{touch-action:manipulation}
  <div class="row">
   <div class="g"><span class="lbl">Instrumento</span><div class="seg acc" role="group" aria-label="Instrumento"><button id="iT" aria-pressed="true">Teclado</button><button id="iV" aria-pressed="false">Violão</button></div></div>
   <div class="g" id="tim" hidden><span class="lbl">Timbre</span><div class="seg" role="group" aria-label="Timbre do teclado"><button data-t="piano" aria-pressed="false">Piano</button><button data-t="orgao" aria-pressed="false">Órgão</button><button data-t="strings" aria-pressed="false">Strings</button><button data-t="pad" aria-pressed="false">Pad</button></div></div>
+  <div class="g"><span class="lbl">Escrever</span><div class="seg" role="group" aria-label="O que escrever"><button id="gC" aria-pressed="true" title="Acordes em cima das barras de ritmo">Cifra</button><button id="gM" aria-pressed="false" title="As notas tocadas, na pauta">Melodia</button></div></div>
  </div>
  <div class="recz">
   <button class="pri big" id="rec"><span class="rd"></span><span id="recL">Gravar</span></button>
@@ -303,8 +305,8 @@ button,input,.file{touch-action:manipulation}
 <p class="lede">Escolha o instrumento, toque perto do microfone ou envie uma gravação (do celular serve, até em vídeo). A página descobre o andamento, o tom e os acordes, e escreve a cifra numa pauta. No modo Melodia, escreve as notas.</p>
 <div class="cols">
 <div><h2>O que funciona bem</h2><p><span class="ok">Acordes e cifra.</span> O som é decomposto nas 12 notas da escala e comparado com moldes de acordes maiores, menores e com sétima, batida por batida.</p><p><span class="ok">Andamento e tom.</span> Os ataques das batidas marcam o pulso, e o app acompanha quem acelera ou desacelera aos poucos. Com o Metrônomo ligado, as batidas seguem os cliques. O conjunto das notas indica o tom.</p><p><span class="ok">Teclado.</span> Piano, órgão, strings e pad. No modo Melodia o teclado usa pauta dupla: clave de sol para a mão direita, clave de fá para a esquerda.</p><p><span class="ok">Melodia com IA.</span> Um leitor de notas treinado (Basic Pitch) pega várias notas ao mesmo tempo: a melodia, o baixo da mão esquerda e o acorde do fim da frase. Na primeira vez ele baixa uns 2 MB; depois funciona até sem internet. O áudio continua sem sair do aparelho.</p></div>
-<div><h2>Onde ainda erra</h2><p>Acordes com nona, suspensos ou com baixo trocado (C/E) saem simplificados. A Melodia sai simplificada: sem pausas, ligaduras nem tercinas, e a menor figura é a colcheia. Se o andamento sair o dobro ou a metade, use ½× ou 2×.</p><p>Sem metrônomo, uma mudança brusca de andamento (trecho lento que vira rápido) confunde. Pad e strings entram devagar, sem ataque marcado: sem metrônomo, o andamento sai das trocas de acorde. Nesses casos, grave com o Metrônomo ligado.</p></div>
-<div><h2>Dica de gravação</h2><p>Grave perto do instrumento, num lugar quieto. Com a contagem ligada, comece no 1 que vem depois do 1-2-3-4. Para tirar uma música nova, ligue o Metrônomo: os compassos caem no lugar certo.</p><p>Para ouvir o clique, prefira alto-falante ou fone com fio. Fone Bluetooth atrasa o som; o app tenta compensar, mas nem sempre acerta. Celular tocando outro celular funciona, mas alto-falante pequeno perde o grave: uma caixinha de som ajuda. Gravações e arquivos: até 4 minutos.</p></div>
+<div><h2>Onde ainda erra</h2><p>Acordes com nona, suspensos ou com baixo trocado (C/E) saem simplificados. A Melodia sai simplificada: sem pausas, ligaduras nem tercinas, e a menor figura é a colcheia. Se o andamento sair o dobro ou a metade, use ½× ou 2×.</p><p>No órgão, os registros somam oitavas ao som: a Melodia já descarta essas cópias, mas uma oitava tocada de verdade pode sumir junto. Na Melodia, trecho sem acompanhamento (só a melodia) fica sem acorde em cima.</p><p>Sem metrônomo, uma mudança brusca de andamento (trecho lento que vira rápido) confunde. Pad e strings entram devagar, sem ataque marcado: sem metrônomo, o andamento sai das trocas de acorde. Nesses casos, grave com o Metrônomo ligado.</p></div>
+<div><h2>Dica de gravação</h2><p>Grave perto do instrumento, num lugar quieto. Com a contagem ligada, comece no 1 que vem depois do 1-2-3-4. Para tirar uma música nova, ligue o Metrônomo: os compassos caem no lugar certo.</p><p>Para ouvir o clique, prefira alto-falante ou fone com fio. Som saindo por Bluetooth (fone ou caixa do teclado) atrasa: com a contagem ligada, o app mede esse atraso nos cliques do 1-2-3-4, desde que o microfone escute o clique. Celular tocando outro celular funciona, mas alto-falante pequeno perde o grave: uma caixinha de som ajuda. Gravações e arquivos: até 4 minutos.</p></div>
 </div>
 </section>
 </div></main>
@@ -341,6 +343,7 @@ button,input,.file{touch-action:manipulation}
  <div class="acts"><button type="button" class="pri" id="lpRec">● Gravar loop</button><button type="button" id="lpPlay" disabled>▶ Tocar</button><button type="button" id="lpUndo" disabled>↶ Desfazer</button></div>
  <span class="lbl">Camadas (toque para silenciar)</span>
  <div class="lpl" id="lpL"><small>nenhuma ainda</small></div>
+ <div class="lpa" id="lpA" hidden><span class="lbl">Acertar uma camada de ouvido <small>(pad e strings demoram a abrir o som)</small></span><div class="lpar"><select id="lpAs" aria-label="Camada para acertar" title="Camada"></select><div class="seg"><button type="button" id="lpAd" title="Faz a camada soar mais cedo">◀ Adiantar</button><button type="button" id="lpAt" title="Faz a camada soar mais tarde">Atrasar ▶</button></div><b id="lpAv">0 ms</b></div></div>
  <div class="acts"><button type="button" id="lpClk" class="tog" aria-pressed="true">♩ Clique</button><button type="button" id="lpExp" disabled title="Junta as camadas ligadas num arquivo de áudio (sem o clique)">↗ Exportar</button><button type="button" id="lpClr" disabled>Apagar tudo</button></div>
  <p class="svI" id="lpM"></p>
  <div class="acts"><button value="x" class="pri push">Fechar</button></div>
@@ -370,6 +373,18 @@ const ATQ=6.5;
 // Nome do acorde com as notas da IA: IA_W = quanto do chroma vem das notas (o resto vem do áudio); IA_MEL = peso das
 // notas a partir do C4 (melodia) em relação às de baixo (mão esquerda / baixo do violão)
 const IA_W=.6,IA_MEL=.3;
+// Solo sem acompanhamento (tio, 29/11/2026: "nessa parte não tem harmonia, só que o aplicativo tenta uma harmonia").
+// Com as notas da IA, um tempo só tem acompanhamento se duas notas diferentes soam juntas em pelo menos SOLO_F dele.
+// Uma nota sozinha de piano tem oitava, quinta e terça nos harmônicos, e o chroma do áudio "vê" um acorde que não existe.
+const SOLO_F=.35;
+// Tom pelas notas (perfis de Krumhansl-Kessler), usado quando a música é quase toda solo e não há acordes para contar
+const KK=[[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],[6.33,2.68,3.52,5.38,2.6,3.53,2.54,4.75,3.98,2.69,3.34,3.17]];
+function tomNotas(ok){const h=new Float32Array(12);for(const q of ok)h[q.m%12]+=q.d*q.a;let best=-2,key=null;
+ const cor=(a,b)=>{const ma=a.reduce((s,v)=>s+v)/12,mb=b.reduce((s,v)=>s+v)/12;let s=0,sa=0,sb=0;for(let i=0;i<12;i++){s+=(a[i]-ma)*(b[i]-mb);sa+=(a[i]-ma)**2;sb+=(b[i]-mb)**2}return s/Math.sqrt(sa*sb||1)};
+ // Nota fora da escala do tom desconta (a melodia do tio em Lá maior tinha Ré natural e o perfil sozinho deu Mi maior)
+ const tot=h.reduce((s,v)=>s+v)||1,ESC=[[0,2,4,5,7,9,11],[0,2,3,5,7,8,10,11]];
+ for(let r=0;r<12;r++)for(let mi=0;mi<2;mi++){let fora=0;for(let i=0;i<12;i++)if(!ESC[mi].includes((i-r+12)%12))fora+=h[i];
+  const c=cor(h,KK[mi].map((_,i)=>KK[mi][(i-r+12)%12]))-2*fora/tot;if(c>best){best=c;key={r,mi:!!mi}}}return key}
 const $=id=>document.getElementById(id);
 const SH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],FL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 const Q=[{s:'',iv:[0,4,7],b:0},{s:'m',iv:[0,3,7],b:0},{s:'7',iv:[0,4,7,10],b:-.04},{s:'m7',iv:[0,3,7,10],b:-.04}];
@@ -384,7 +399,8 @@ const INS={
  pad:{n:'Pad',clef:'grand',tr:0,lo:36,hi:96,wC:2,pen:.18}};
 let saved=null;try{saved=localStorage.getItem('partitura.ins')}catch(e){}
 const okIns=k=>Object.prototype.hasOwnProperty.call(INS,k);
-let st={mode:'cifra',tr:0,bpb:4,buf:null,F:null,A:null,lagMul:1,ctx:null,src:null,t0:0,raf:0,ins:okIns(saved)?saved:'piano',BP:null,lastKb:'piano',demo:false,pre:''};
+let svMode=null;try{svMode=localStorage.getItem('partitura.mode')}catch(e){}
+let st={mode:svMode=='melodia'?'melodia':'cifra',tr:0,bpb:4,buf:null,F:null,A:null,lagMul:1,ctx:null,src:null,t0:0,raf:0,ins:okIns(saved)?saved:'piano',BP:null,lastKb:'piano',demo:false,pre:''};
 const prof=()=>INS[st.ins];
 
 function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
@@ -441,7 +457,8 @@ function beatsOf(F){
   // que mais coincide com os ataques na grade de COLCHEIAS (tempo e contratempo quase com o mesmo peso). Comparar só
   // com os tempos deixava uma melodia sincopada puxar a grade meio tempo. Em quadros, o clique de PRE s fica em
   // PRE*FPS-ATQ (ver ATQ).
-  const c0=PRE*FPS-ATQ,spb=L/FPS,ctr=Math.min(.4,Math.max(0,st.grid.lat??.06)),w=Math.max(.04,Math.min(.15,spb/4-1/FPS));
+  // Atraso medido nos cliques da contagem (grid.med): confia nele e só ajusta ±40 ms
+  const c0=PRE*FPS-ATQ,spb=L/FPS,ctr=Math.min(st.grid.med?.7:.4,Math.max(0,st.grid.lat??.06)),w=st.grid.med?.04:Math.max(.04,Math.min(.15,spb/4-1/FPS));
   const E=f=>{f=Math.round(f);return f<0||f>=n?0:Math.max(e[f],f>0?e[f-1]:0,f+1<n?e[f+1]:0)},k0=a=>-Math.floor((c0+a*FPS)/L);
   let best=-1,off=ctr;
   for(let a=ctr-w;a<=ctr+w+1e-9;a+=1/FPS){let sc=0;for(let k=k0(a);;k++){const f=c0+a*FPS+k*L;if(f>=n)break;sc+=1.25*E(f)+E(f+L/2)}if(sc>best){best=sc;off=a}}
@@ -473,7 +490,8 @@ function beatsOf(F){
  }
  b.reverse();
  // Andamento mostrado = média da música (quem acelera e desacelera fica com o andamento médio)
- const per=b.length>1?(b[b.length-1]-b[0])/(b.length-1):L;
+ // (com metrônomo + piano/violão o andamento é o do metrônomo: o 1º tempo, preso no quadro 0, encurtaria a média)
+ const per=st.grid&&st.grid.met&&P.wC<1||b.length<2?L:(b[b.length-1]-b[0])/(b.length-1);
  // Completa para trás com o intervalo das primeiras batidas (não o do meio da música)
  const p0=b.length>1?b[1]-b[0]:per;while(b[0]-p0>=0)b.unshift(b[0]-p0);
  return{beats:b,per,bpm:Math.round(60*FPS/per),one:one<0?-1:b.indexOf(one)}}
@@ -483,7 +501,14 @@ function analyse(){
  let mx=0,mb=0;for(const v of F.rms)mx=Math.max(mx,v);for(const v of F.band)mb=Math.max(mb,v);const thr=mx*.06,thrB=mb*.04;
  const em=[],sil=[];
  // Timbres lentos (wC ≥ 1): o acorde novo demora a crescer, então ignora os primeiros 40% de cada batida
- const skip=prof().wC>=1?.4:0,ia=st.BP?st.BP.filter(n=>n.a>=.3&&n.d>=.1):null;
+ const skip=prof().wC>=1?.4:0,ia=st.BP?st.BP.filter(n=>n.a>=.3&&n.d>=.1):null,ok=st.BP?limpaIA():null;
+ // Tempo com acompanhamento: em pelo menos SOLO_F dele (amostra a cada 20 ms) soam duas notas diferentes que foram tocadas
+ // juntas (ataques a menos de 60 ms), ou um baixo (abaixo de C4; no violão, de E3) com outra nota uma quinta ou mais acima.
+ // Só "soar junto" não basta: na melodia com pedal (ou corda soando) a nota anterior ainda soa quando a próxima entra.
+ const BX=prof().clef=='g8'?52:60,par=(p,q)=>p.m%12!=q.m%12&&(Math.abs(p.t-q.t)<.06||Math.min(p.m,q.m)<BX&&Math.abs(p.m-q.m)>=7);
+ const acc=beats.map((b,i)=>{if(!ok)return true;const t0=(b+ATQ)/FPS,t1=((i+1<beats.length?beats[i+1]:b+per)+ATQ)/FPS;let k=0,c=0;
+  // Tempo em que a IA quase não ouviu nota (pad abrindo devagar, por exemplo) não é julgado: fica o acorde do áudio
+  let sn=0;for(let t=t0;t<t1;t+=.02){c++;const S=ok.filter(q=>q.t<=t&&t<q.t+q.d);if(S.length)sn++;if(S.some((p,j)=>S.some((q,l)=>l>j&&par(p,q))))k++}return sn<SOLO_F*c||k>=SOLO_F*c});
  beats.forEach((b,i)=>{const e=Math.min(n,i+1<beats.length?beats[i+1]:b+per);const c=new Float32Array(12);let r=0;const f0=b+Math.floor((e-b)*skip);let rb=0;for(let f=f0;f<e;f++){for(let k=0;k<12;k++)c[k]+=F.chroma[f][k];r+=F.rms[f];rb+=F.band[f]}r/=Math.max(1,e-f0);rb/=Math.max(1,e-f0);
   // Silêncio: pouca energia no total ou na faixa dos acordes (o clique agudo do metrônomo sozinho conta como silêncio)
   const q=r<thr||rb<thrB;sil.push(q);let m=Math.max(...c)||1;let cn=c.map(v=>v/m);
@@ -512,9 +537,15 @@ function analyse(){
  const tocou=(i,j)=>!!st.BP&&st.BP.some(q=>{const f=q.t*FPS-ATQ;return q.a>=.55&&f>=beats[i]-2&&f<(j+1<beats.length?beats[j+1]:beats[beats.length-1]+per)});
  const rem=(last-b0+1)%st.bpb;if(rem>0&&rem<=st.bpb/2&&last-rem>=b0&&path.slice(last-rem+1,last+1).every(s=>s==path[last-rem])&&!tocou(last-rem+1,last))last-=rem;
  const bt=i=>((i<beats.length?beats[i]:beats[beats.length-1]+(i-beats.length+1)*per)+ATQ)/FPS;
- const bars=[];for(let i=b0;i<=last;i+=st.bpb){const ch=[];for(let k=0;k<st.bpb;k++){const s=path[i+k];if(s===undefined)break;const prevS=k==0?-1:path[i+k-1];if(s<TPL.length&&(k==0||s!=prevS))ch.push({pos:k,t:TPL[s]});else if(s==TPL.length&&k==0)ch.push({pos:0,t:null})}bars.push({t0:bt(i),t1:bt(i+st.bpb),ch,notes:[]})}
+ // Tempo de solo não ganha acorde novo: antes do acompanhamento entrar no compasso fica sem nome; depois, o acorde só continua.
+ // Compasso inteiro de solo: marca solo (sem nome na pauta; em branco no Repertório, e não "%", que repetiria o anterior).
+ let nSom=0,nSolo=0;
+ const bars=[];for(let i=b0;i<=last;i+=st.bpb){const ch=[];let pv=-1,so=0;for(let k=0;k<st.bpb;k++){const s=path[i+k];if(s===undefined)break;
+  if(s<TPL.length){nSom++;if(!acc[i+k]){nSolo++;so++;continue}if(s!==pv)ch.push({pos:k,t:TPL[s]})}else if(k==0)ch.push({pos:0,t:null});pv=s}
+  if(so&&ch.every(c=>!c.t))ch.splice(0,9,{pos:0,t:null,solo:true});bars.push({t0:bt(i),t1:bt(i+st.bpb),ch,notes:[]})}
+ if(ok&&ok.length>=4&&nSolo>nSom/2)key=tomNotas(ok)||key;
  const beatPos=f=>{let lo=0,hi=beats.length-1;if(f<=beats[0])return(f-beats[0])/per;if(f>=beats[hi])return hi+(f-beats[hi])/per;while(hi-lo>1){const m=(lo+hi)>>1;if(beats[m]<=f)lo=m;else hi=m}return lo+(f-beats[lo])/(beats[hi]-beats[lo])};
- if(st.BP)notasIA(bars,beatPos,b0);else if(BPS.fail){
+ if(st.BP)notasIA(bars,beatPos,b0,ok);else if(BPS.fail){
  const fx=F.flux,on=[];for(let i=1;i<n-1;i++){let m=0,c=0;for(let j=Math.max(0,i-20);j<=Math.min(n-1,i+20);j++){m+=fx[j];c++}if(fx[i]>1.6*m/c&&fx[i]>=fx[i-1]&&fx[i]>=fx[i+1]&&F.rms[i+1]>thr&&(!on.length||i-on[on.length-1]>4))on.push(i)}
  on.push(n);for(let k=0;k+1<on.length;k++){const a=on[k];let e=on[k+1];const h={};let v=0;for(let f=a+2;f<e;f++){if(F.rms[f]<thr){e=f;break}if(F.pitch[f]>0){h[F.pitch[f]]=(h[F.pitch[f]]||0)+1;v++}}
   if(v<3)continue;let m=-1,bc=0;for(const q in h)if(h[q]>bc){bc=h[q];m=+q}if(bc<v*.4)continue;
@@ -545,8 +576,8 @@ async function melodiaIA(){
  finally{BPS.busy=false;if(st.buf!==buf)melodiaIA()}}
 // Duração escrita: a maior figura que cabe (semibreve, mínima pontuada, mínima, semínima pontuada, semínima, colcheia)
 const FIG=[4,3,2,1.5,1,.5],fig=d=>FIG.find(f=>f<=d+1e-6)||.5;
-function notasIA(bars,beatPos,b0){
- const I=prof(),grand=I.clef=='grand';
+function limpaIA(){
+ const I=prof();
  // Limpeza. Faixa: violão E2–E6; teclado, o piano inteiro (A0–C8). Notas com menos de 0,1 s saem.
  // A IA dá "a" (confiança): o que foi tocado fica acima de ~0,55. Abaixo disso aparecem os harmônicos de uma nota
  // grave (oitava, 12ª, duas oitavas… acima dela, mais curtos que ela) e repetições da nota que ainda soa.
@@ -577,7 +608,15 @@ function notasIA(bars,beatPos,b0){
  // quase todo compasso). Fraca (< 0,5), 0,12 abaixo de uma nota que já soa uma oitava abaixo. Só a oitava: com 12ª e
  // duas oitavas, no mesmo áudio, saía o C5 da melodia (0,44), que entrou junto com C3 (0,59) e F3 (0,69).
  const sup=q=>q.a<.5&&ns.some(h=>h!==q&&q.m-h.m==12&&h.t<=q.t+.08&&h.t+h.d>=q.t+.05&&h.a>=q.a+.12);
- const ok=ns.filter(q=>q.a>=.55||!harm(q)&&!sub(q)&&!sup(q)&&(q.a>=.5||ns.some(g=>g!==q&&g.a>=.6&&Math.abs(g.t-q.t)<.08&&q.d>=.5*g.d)));
+ // Órgão (tio, 29/11/2026: "o órgão tem mesmo um som dobrado"): as drawbars somam tubos de 4' (oitava), 2⅔' (12ª) e 2'
+ // (duas oitavas) a cada tecla, e a IA lê esses tubos como notas, quase tão fortes quanto a tecla. Teste com órgão
+ // sintetizado: ~1 nota inventada por nota tocada, quase todas +12/+19. Assinatura: começa junto (60 ms), dura 60–120% da
+ // nota de baixo e não é mais forte que ela (12ª e duas oitavas: 0,15 mais fraca; o G4 de um acorde em cima do baixo C3
+ // ficava só ~0,1 abaixo e saía junto). Só no timbre Órgão (no piano, oitava tocada junto é comum e fica).
+ const tubo=q=>st.ins=='orgao'&&ns.some(h=>h!==q&&[12,19,24].includes(q.m-h.m)&&Math.abs(h.t-q.t)<.06&&q.d0>=.6*h.d0&&q.d0<=1.2*h.d0&&q.a<=h.a+(q.m-h.m==12?.05:-.15));
+ return ns.filter(q=>!tubo(q)).filter(q=>q.a>=.55||!harm(q)&&!sub(q)&&!sup(q)&&(q.a>=.5||ns.some(g=>g!==q&&g.a>=.6&&Math.abs(g.t-q.t)<.08&&q.d>=.5*g.d)))}
+function notasIA(bars,beatPos,b0,ok){
+ const I=prof(),grand=I.clef=='grand',fq=t=>t*FPS-ATQ;
  // Cada pauta (mão direita/esquerda no teclado) tem o próprio ritmo; notas que começam juntas viram acorde.
  const P=[[],[]];ok.forEach(q=>{const s=Math.round(beatPos(fq(q.t))*2)/2-b0;if(s<0)return;P[grand&&q.m+I.tr<60?1:0].push({s,e:beatPos(fq(q.t+q.d))-b0,m:q.m})});
  P.forEach((arr,sf)=>{const G=new Map();arr.forEach(q=>{if(!G.has(q.s))G.set(q.s,[]);G.get(q.s).push(q)});
@@ -618,7 +657,7 @@ function render(){
    for(let p=0;p<st.bpb;p++){const c=b.ch.find(c=>c.pos==p);g+=`<rect class="hit" data-b="${bi}" data-p="${p}" x="${X(p)-9}" y="${top-34}" width="${step}" height="28" rx="7" tabindex="0" role="button" aria-label="Compasso ${bi+1}, tempo ${p+1}${c?': '+chName(c.t,fl):''}. Corrigir acorde"/>`}
    // Nome do acorde: fonte menor quando o tempo é estreito (celular com acorde mudando a cada tempo), para não encavalar
    const cf=Math.round(Math.max(10,Math.min(17,step*.55)));
-   b.ch.forEach(c=>{g+=`<text x="${X(c.pos)-4}" y="${top-14}" font-family="Archivo" font-weight="800" font-size="${cf}"${c.ed?' style="fill:var(--acc)"':''}>${chName(c.t,fl)}</text>`});
+   b.ch.forEach(c=>{if(!c.solo)g+=`<text x="${X(c.pos)-4}" y="${top-14}" font-family="Archivo" font-weight="800" font-size="${cf}"${c.ed?' style="fill:var(--acc)"':''}>${chName(c.t,fl)}</text>`});
    if(st.mode=='cifra'){for(let p=0;p<st.bpb;p++){const x=X(p)+2;g+=`<line x1="${x-5}" y1="${midY+6}" x2="${x+5}" y2="${midY-6}" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>`}}
    else b.notes.forEach(nt=>{const s=nt.sf!==undefined?SV[grand?nt.sf:0]:grand&&nt.m+st.tr+I.tr<60?SV[1]:SV[0];g+=note(X(nt.pos)+4,nt,fl,s.y,G,s.b,I.tr)})});
   out.push(`<svg viewBox="0 0 ${W} ${H}" height="${H}" style="color:var(--ink);--i:${si}" role="group" aria-label="Compassos ${si*per+1} a ${si*per+bs.length}">${g}</g></svg>`)});
@@ -643,7 +682,7 @@ function note(x,nt,fl,top,G,base=30,tr=12){
   if(d<1)g+=`<path d="M${sx} ${ey} q8 ${up?8:-8} 6 ${up?18:-18}" fill="none" stroke="currentColor" stroke-width="1.8"/>`}
  return g}
 
-function cifraTxt(){const A=st.A;if(!A)return'';const fl=flatKey(A.key);const lines=[];for(let i=0;i<A.bars.length;i+=4)lines.push('| '+A.bars.slice(i,i+4).map(b=>(b.ch.map(c=>chName(c.t,fl)).join(' ')||'%').padEnd(9)).join('| ')+'|');
+function cifraTxt(){const A=st.A;if(!A)return'';const fl=flatKey(A.key);const lines=[];for(let i=0;i<A.bars.length;i+=4)lines.push('| '+A.bars.slice(i,i+4).map(b=>(b.ch.some(c=>c.solo)?'':b.ch.map(c=>chName(c.t,fl)).join(' ')||'%').padEnd(9)).join('| ')+'|');
  return`Tom: ${nm(A.key.r,fl)}${A.key.mi?'m':''} · ${A.bpm} bpm · ${st.bpb}/4\n`+lines.join('\n')}
 
 // ---- Entrada de som (28/11/2026): o tio ligou o teclado no celular pelo cabo USB (OTG) e "parece que não grava".
@@ -669,6 +708,22 @@ if(typeof navigator!='undefined'&&navigator.mediaDevices&&navigator.mediaDevices
 inLista();
 
 let R={on:false};
+// Atraso do som medido na própria contagem (30/11/2026). Gravação do tio de 29/11: som do celular saindo pelas caixas do
+// teclado (Bluetooth), o clique chegava ~0,39 s depois, o navegador informou bem menos, e a grade do metrônomo jogou a
+// melodia inteira meio tempo para o lado. Na contagem só tocam os cliques, em horas que o app conhece, e ninguém está
+// tocando ainda. x: áudio (taxa sr) desde o início do trecho guardado; cl: [{i (amostra em que o clique foi tocado), f (Hz)}].
+// Demodula (I/Q, janela de 3 ms) e procura de 0 a 0,7 s o atraso em que os cliques aparecem juntos; o 1º (2637 Hz, os
+// outros 2093) é único e tira a dúvida de um tempo inteiro. Precisa de 2 cliques 8× acima do ruído; com fone de ouvido o
+// microfone não ouve o clique e volta null (fica a estimativa do navegador).
+function latConta(x,sr,cl){const W=Math.max(8,Math.round(.003*sr)),n=x.length,E={};
+ for(const f of new Set(cl.map(c=>c.f))){const w=2*Math.PI*f/sr,e=new Float32Array(n);let si=0,sq=0;
+  for(let i=0;i<n;i++){si+=x[i]*Math.cos(w*i);sq+=x[i]*Math.sin(w*i);if(i>=W){si-=x[i-W]*Math.cos(w*(i-W));sq-=x[i-W]*Math.sin(w*(i-W))}e[i]=Math.hypot(si,sq)/W}
+  E[f]={e,fl:Float32Array.from(e).sort()[n>>1]||1e-9}}
+ const at=(c,d)=>{const{e,fl}=E[c.f],a=c.i+d;if(a<0||a+W>=n)return 0;let m=0;for(let k=a;k<a+2*W;k++)m=Math.max(m,e[k]);return m/fl};
+ let bd=-1,bs=-1;for(let d=0;d<=.7*sr;d+=Math.round(sr/1000)){let s=0;for(const c of cl)s+=Math.min(30,at(c,d));if(s>bs){bs=s;bd=d}}
+ const ds=[];for(const c of cl){if(at(c,bd)<8)continue;const{e}=E[c.f];let p=c.i+bd,pk=0;for(let k=p;k<p+2*W&&k<n;k++)if(e[k]>pk){pk=e[k];p=k}
+  while(p>0&&e[p-1]>=pk/2)p--;ds.push((p-c.i)/sr-.0015)}
+ if(ds.length<2)return null;ds.sort((a,b)=>a-b);const md=ds[ds.length>>1];return ds.filter(v=>Math.abs(v-md)<.02).length>=2?Math.max(0,md):null}
 async function recStart(){
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('msg').textContent='Este navegador não deixa usar o microfone. Abra pelo site (https) no Chrome ou Safari.';return}
  let ms;try{ms=await pedeMic()}catch(e){$('msg').textContent='Microfone bloqueado. Libere o acesso nas permissões do navegador (dentro do Claude ele não funciona: use o site).';return}
@@ -677,7 +732,8 @@ async function recStart(){
  const met=st.cnt.on&&st.cnt.met,bpm=st.cnt.on?st.cnt.bpm:0,spb=bpm?60/bpm:0,t1=ctx.currentTime+.2,cEnd=bpm?t1+st.bpb*spb:0;
  if(bpm)for(let i=0;i<st.bpb;i++){clickAt(ctx,t1+i*spb,i==0);setTimeout(()=>{if(R.on&&R.cut){$('lvC').textContent=i+1;pop($('lvC'))}},Math.max(0,(t1+i*spb-ctx.currentTime)*1000))}
  const lat=(ctx.outputLatency||0)+(ctx.baseLatency||0)+((ms.getAudioTracks()[0]?.getSettings?.().latency)||0);
- R={on:true,lat,ctx,ms,sp,src,chunks:[],len:0,rate:ctx.sampleRate,hist:[],last:'',t0:performance.now()+Math.max(0,cEnd-ctx.currentTime)*1000,cut:bpm?cEnd-PRE:0,grid:bpm,met};
+ R={on:true,lat,ctx,ms,sp,src,chunks:[],len:0,rate:ctx.sampleRate,hist:[],last:'',t0:performance.now()+Math.max(0,cEnd-ctx.currentTime)*1000,cut:bpm?cEnd-PRE:0,grid:bpm,met,
+  pc:[],pcl:0,cl:bpm?{t1,spb,cut:cEnd-PRE}:null};
  // Metrônomo: agendador com folga (o setInterval só acorda; quem marca a hora exata é o relógio do áudio)
  if(met){let k=st.bpb;R.mt=setInterval(()=>{while(t1+k*spb<ctx.currentTime+.15){clickAt(ctx,t1+k*spb,k%st.bpb==0,.7);k++}},40)}
  // Bolinhas dos tempos: acompanham a contagem e, com metrônomo, a gravação inteira
@@ -685,7 +741,9 @@ async function recStart(){
  if(bpm){const dots=[...bx.children];const pulse=()=>{if(!R.on)return;const i=Math.floor((ctx.currentTime-t1)/spb);
   if(!met&&i>=st.bpb){bx.hidden=true;return}dots.forEach((d,j)=>d.classList.toggle('on',i>=0&&j==i%st.bpb));R.raf=requestAnimationFrame(pulse)};pulse()}
  sp.onaudioprocess=e=>{if(!R.on)return;let d=new Float32Array(e.inputBuffer.getChannelData(0));
-  if(R.cut){const tE=ctx.currentTime,tS=tE-d.length/R.rate;if(tE<=R.cut)return;if(tS<R.cut)d=d.slice(Math.floor((R.cut-tS)*R.rate));R.cut=0;$('lvH').textContent='';$('lvC').textContent='…'}
+  // O som da contagem não entra na gravação, mas fica guardado à parte (R.pc) para medir o atraso (latConta)
+  if(R.cut){const tE=ctx.currentTime,tS=tE-d.length/R.rate;if(tE<=R.cut){R.pc.push(d);R.pcl+=d.length;return}
+   if(tS<R.cut){const k=Math.floor((R.cut-tS)*R.rate);R.pc.push(d.slice(0,k));R.pcl+=k;d=d.slice(k)}R.cut=0;$('lvH').textContent='';$('lvC').textContent='…'}
   R.chunks.push(d);R.len+=d.length;if(R.len>R.rate*240)recStop()};
  src.connect(sp);sp.connect(mute);mute.connect(ctx.destination);
  $('recL').textContent='Parar';$('rec').classList.add('on');$('recX').hidden=false;$('live').hidden=false;$('lvC').textContent=bpm?'':'…';$('lvH').textContent=bpm?'contagem: comece a tocar no próximo 1':'';
@@ -725,7 +783,10 @@ function recCancel(){if(!R.on)return;recEnd();R.ctx.close();$('msg').textContent
 async function recStop(){if(!R.on)return;recEnd();
  if(R.len<R.rate*2){R.ctx.close();$('msg').textContent='Gravação curta demais. Toque pelo menos alguns compassos.';return}
  aba('folha');const all=new Float32Array(R.len);let o=0;for(const c of R.chunks){all.set(c,o);o+=c.length}
- $('ttl').textContent='Gravação de '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});st.demo=false;st.gravado=true;st.grid=R.grid?{bpm:R.grid,met:R.met,lat:R.lat}:null;setSub(R.grid?`gravado com ${R.met?'metrônomo':'contagem'} a ${R.grid} bpm · `:'gravado pelo microfone · ');
+ // Atraso medido nos cliques da contagem (mais o começo da gravação, se o atraso passar do fim da contagem)
+ let med=null;if(R.cl&&R.pcl>0)try{const r=R.rate,P=R.pcl,x=new Float32Array(P+Math.min(all.length,Math.round(.9*r)));let k=0;for(const c of R.pc){x.set(c,k);k+=c.length}x.set(all.subarray(0,x.length-P),P);
+  const cl=[];for(let i=0;i<st.bpb;i++){const s=Math.round(P+(R.cl.t1+i*R.cl.spb-R.cl.cut)*r);if(s>=0)cl.push({i:s,f:i==0?2637:2093})}med=latConta(x,r,cl)}catch(e){}
+ $('ttl').textContent='Gravação de '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});st.demo=false;st.gravado=true;st.grid=R.grid?{bpm:R.grid,met:R.met,lat:med??R.lat,med:med!==null}:null;setSub(R.grid?`gravado com ${R.met?'metrônomo':'contagem'} a ${R.grid} bpm · ${med!==null?`atraso do som ${Math.round(med*1000)} ms · `:''}`:'gravado pelo microfone · ');
  let x;try{const b=new AudioBuffer({length:all.length,sampleRate:R.rate,numberOfChannels:1});b.copyToChannel(all,0);const oc=new OfflineAudioContext(1,Math.ceil(b.duration*SR),SR),s=oc.createBufferSource();s.buffer=b;s.connect(oc.destination);s.start();x=(await oc.startRendering()).getChannelData(0)}catch(e){x=rs(all,R.rate)}
  gvNovo(x,true);run(x);R.ctx.close()}
 async function load(file){
@@ -837,7 +898,7 @@ async function gvMeta(){const id=await st.gidP;if(!id||!st.A)return;try{const d=
 async function gvAbrir(id,auto){try{const d=await gvOpen(),t=d.transaction(['meta','som']),qm=t.objectStore('meta').get(id),qs=t.objectStore('som').get(id),m=await gvReq(qm),ab=await gvReq(qs);
  if(!m||!(ab instanceof ArrayBuffer))throw new Error('não achei');const a=new Int16Array(ab),k=(+m.pk||1)/32767,x=new Float32Array(a.length);for(let i=0;i<a.length;i++)x[i]=a[i]*k;
  stop();st.buf=null;if(okIns(m.ins))setIns(m.ins);st.bpb=m.bpb==3?3:4;$('m4').setAttribute('aria-pressed',st.bpb==4);$('m3').setAttribute('aria-pressed',st.bpb==3);
- $('ttl').textContent=String(m.ttl||'Gravação');st.demo=false;st.gravado=!!m.mic;st.grid=m.grid&&+m.grid.bpm?{bpm:clampB(m.grid.bpm),met:!!m.grid.met,lat:+m.grid.lat||0}:null;setSub(String(m.pre||''));st.gidP=Promise.resolve(id);
+ $('ttl').textContent=String(m.ttl||'Gravação');st.demo=false;st.gravado=!!m.mic;st.grid=m.grid&&+m.grid.bpm?{bpm:clampB(m.grid.bpm),met:!!m.grid.met,lat:Math.min(.7,Math.max(0,+m.grid.lat||0)),med:!!m.grid.med}:null;setSub(String(m.pre||''));st.gidP=Promise.resolve(id);
  run(x,{lagMul:+m.lagMul,ch:m.ch,ed:m.ed,msg:auto?`Abri a sua última gravação (${gvData(m.quando)}). As anteriores e o exemplo ficam em "🗂 Gravações".`:'Gravação aberta.'});return true}
  catch(e){if(!auto)$('msg').textContent='Não consegui abrir essa gravação.';return false}}
 const gvData=q=>new Date(q).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',',' às');
@@ -852,8 +913,11 @@ async function gvMostra(){const el=$('gvL');let L=[];try{L=await gvList()}catch(
 $('gvBtn').addEventListener('click',()=>{if(R.on)return;gvMostra();$('gv').showModal()});
 $('gvDemo').addEventListener('click',()=>{$('gv').close();stop();aba('folha');showDemo()});
 $('play').addEventListener('click',play);
-const setMode=m=>{st.mode=m;if(m=='melodia'&&BPS.fail=='rede')BPS.fail=false;$('mC').setAttribute('aria-pressed',m=='cifra');$('mM').setAttribute('aria-pressed',m=='melodia');$('msg').textContent='';render();melodiaIA()};
-$('mC').addEventListener('click',()=>setMode('cifra'));$('mM').addEventListener('click',()=>setMode('melodia'));
+// Cifra/Melodia aparece na Folha e também na aba Gravar (tio, 29/11/2026: precisa escolher antes de gravar). A escolha fica no aparelho.
+const modoUI=()=>{for(const[c,m]of[['mC','mM'],['gC','gM']]){$(c).setAttribute('aria-pressed',st.mode=='cifra');$(m).setAttribute('aria-pressed',st.mode=='melodia')}};
+const setMode=m=>{st.mode=m;if(m=='melodia'&&BPS.fail=='rede')BPS.fail=false;modoUI();try{localStorage.setItem('partitura.mode',m)}catch(e){}$('msg').textContent='';render();melodiaIA()};
+for(const[c,m]of[['mC','mM'],['gC','gM']]){$(c).addEventListener('click',()=>setMode('cifra'));$(m).addEventListener('click',()=>setMode('melodia'))}
+modoUI();
 $('tD').addEventListener('click',()=>{st.tr--;render()});$('tU').addEventListener('click',()=>{st.tr++;render()});
 // Refazer a análise apaga as correções manuais: pergunta antes
 const keepEdits=()=>!st.edits||confirm('Refazer a análise apaga os acordes que você corrigiu. Continuar?');
@@ -1062,7 +1126,7 @@ async function lpMic(){if(LP.ctx)return true;
  else{LP.lat=Math.min(600,Math.round(1000*((ctx.outputLatency||0)+(ctx.baseLatency||0)+((ms.getAudioTracks()[0]?.getSettings?.().latency)||0))));LP.src='estimado'}
  LP.layers.forEach(l=>{l.buf=lpBuf(l);l.src=null});lpMix();LP.iv=setInterval(lpTick,25);requestAnimationFrame(lpRaf);return true}
 // Monta o som de uma camada a partir do trecho bruto: corta no atraso atual, emenda sem tranco e iguala o volume
-function lpBuf(ly){const sr=LP.sr,n=LP.len,tl=Math.round(.3*sr),o=Math.max(0,Math.min(ly.raw.length-n-tl,ly.off0+Math.round(lpL()*sr))),y=ly.raw.slice(o,o+n);
+function lpBuf(ly){const sr=LP.sr,n=LP.len,tl=Math.round(.3*sr),o=Math.max(0,Math.min(ly.raw.length-n-tl,ly.off0+Math.round((lpL()+(ly.adj||0)/1000)*sr))),y=ly.raw.slice(o,o+n);
  const fi=Math.round(.005*sr);for(let i=0;i<fi;i++)y[i]*=i/fi;
  for(let i=0;i<tl;i++)y[i]+=ly.raw[o+n+i]*(1-i/tl); // o som que passa do fim (nota ainda soando) volta no começo, como num pedal de loop
  let p=0;for(const v of y)p=Math.max(p,Math.abs(v));const g=p>1e-4?Math.min(6,.7/p):1;for(let i=0;i<n;i++)y[i]*=g;
@@ -1094,7 +1158,7 @@ async function lpRec(){if(LP.take||LP.cal)return;if(!await lpMic())return;const 
  if(!LP.layers.length){LP.bpm=st.cnt.bpm;LP.bpb=st.bpb;LP.nb=LP.n*LP.bpb;LP.len=Math.round(LP.nb*60/LP.bpm*LP.sr);LP.lsr=LP.sr;lpCount();LP.take={Tb:LP.T0,first:true}}
  else if(LP.T0==null){lpCount();LP.layers.forEach(l=>lpStart(l,LP.T0));LP.take={Tb:LP.T0}}
  else{const L=lpLoopS();LP.take={Tb:LP.T0+Math.ceil((ctx.currentTime+.12-LP.T0)/L)*L}} // grava a partir do próximo começo de volta
- LP.take.end=LP.take.Tb+lpLoopS()+lpL()+.3+.1;lpUI()}
+ LP.take.end=LP.take.Tb+lpLoopS()+lpL()+.3+.3;lpUI()}
 function lpFinish(){const tk=LP.take;LP.take=null;const sr=LP.sr,M=Math.round(.25*sr),tl=Math.round(.3*sr),b0=Math.round(tk.Tb*sr),f0=b0+Math.round(lpL()*sr)-M;
  const raw=lpGrab(f0,LP.len+tl+2*M);lpTiraClique(raw,f0);
  let p=0;for(let i=M;i<raw.length-M;i++)p=Math.max(p,Math.abs(raw[i]));
@@ -1137,7 +1201,9 @@ function lpUI(){const has=LP.layers.length>0,busy=!!LP.take||LP.cal,lock=has||bu
  document.querySelectorAll('#lpN button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.n===LP.n);b.disabled=lock});$('lpDn').disabled=$('lpUp').disabled=lock;
  $('lpBpm').textContent=has?LP.bpm:st.cnt.bpm;$('lpClk').setAttribute('aria-pressed',LP.click);
  $('lpLat').textContent=LP.lat==null?'–':`${LP.lat} ms (${LP.src})`;
- $('lpL').innerHTML=has?LP.layers.map((l,i)=>`<button type="button" data-i="${i}" aria-pressed="${l.on}">${i+1} ${l.on?'🔊':'🔇'}</button>`).join(''):'<small>nenhuma ainda</small>'}
+ $('lpL').innerHTML=has?LP.layers.map((l,i)=>`<button type="button" data-i="${i}" aria-pressed="${l.on}">${i+1} ${l.on?'🔊':'🔇'}</button>`).join(''):'<small>nenhuma ainda</small>';
+ const as=$('lpAs');$('lpA').hidden=!has;if(has){if(as.options.length!=LP.layers.length){as.innerHTML=LP.layers.map((_,i)=>`<option value="${i}">${i+1}</option>`).join('');as.value=LP.layers.length-1}
+  const a=LP.layers[+as.value]?.adj||0;$('lpAv').textContent=a?`${a>0?'adiantada':'atrasada'} ${Math.abs(a)} ms`:'no lugar';$('lpAd').disabled=a>=240||busy;$('lpAt').disabled=a<=-240||busy}}
 function lpRaf(){if(!LP.ctx)return;const now=LP.ctx.currentTime,bpb=LP.bpb||st.bpb;let txt,beat=-1,prog=0,rec=false;
  if(LP.cal=='t'){const i=Math.floor((now-LP.calT0)/CT.gap+.5);txt=i<0?'Prepare-se…':i<CT.cnt?'Contagem: '+(i+1):i<CT.cnt+CT.n?'Toque junto: '+(i-CT.cnt+1)+' de '+CT.n:'Calculando…';beat=i>=0&&i<CT.cnt+CT.n?i%bpb:-1}
  else if(LP.cal)txt='Medindo o atraso…';
@@ -1161,13 +1227,19 @@ $('lpClk').addEventListener('click',()=>{LP.click=!LP.click;lpUI()});
 $('lpN').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(b&&!b.disabled){LP.n=+b.dataset.n;lpUI()}});
 $('lpDn').addEventListener('click',()=>{st.cnt.bpm=clampB(st.cnt.bpm-1);cntSync();lpUI()});$('lpUp').addEventListener('click',()=>{st.cnt.bpm=clampB(st.cnt.bpm+1);cntSync();lpUI()});
 $('lpLd').addEventListener('click',()=>lpSetLat((LP.lat||0)-5,'ajustado'));$('lpLu').addEventListener('click',()=>lpSetLat((LP.lat||0)+5,'ajustado'));
+// Acertar uma camada de ouvido (tio, 29/11/2026: a camada de pad parecia atrasadinha). O pad e as strings demoram a abrir o
+// som: mesmo com o atraso do aparelho certo, soam depois do piano. Desloca só aquela camada, de 20 em 20 ms (até 240 ms
+// para cada lado), usando a folga de 0,25 s gravada antes e depois de cada volta (raw). Não precisa gravar de novo.
+function lpAjusta(d){const l=LP.layers[+$('lpAs').value];if(!l||!LP.ctx||LP.take||LP.cal)return;l.adj=Math.max(-240,Math.min(240,(l.adj||0)+d));l.buf=lpBuf(l);
+ if(LP.T0!=null)lpStart(l,LP.ctx.currentTime+.03);lpUI()}
+$('lpAd').addEventListener('click',()=>lpAjusta(20));$('lpAt').addEventListener('click',()=>lpAjusta(-20));$('lpAs').addEventListener('change',lpUI);
 $('lpL').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const l=LP.layers[+b.dataset.i];if(!l)return;l.on=!l.on;
  if(l.gn&&LP.ctx)l.gn.gain.setTargetAtTime(l.on?1:0,LP.ctx.currentTime,.01);lpMix();lpUI()});
 
 // ---- Modo offline: o service worker guarda o app no aparelho (só funciona em HTTPS ou localhost)
 if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
-if(location.hostname=='127.0.0.1')window.__P={st,run,analyse,setMode,setIns,kb,pluck,forma,BPS,setSeed:v=>{seed=v},LP,lpOnset,notch,lpCalT,CT,gvNovo,gvList,lpExporta};
+if(location.hostname=='127.0.0.1')window.__P={st,run,analyse,setMode,setIns,kb,pluck,forma,BPS,setSeed:v=>{seed=v},LP,lpOnset,notch,lpCalT,CT,gvNovo,gvList,lpExporta,latConta,clickAt};
 // ---- Abas (29/11/2026). Gravar · Folha · Treino · Sobre. A aba atual fica no sessionStorage: sobrevive quando o Android
 // recarrega a aba do navegador, mas não vaza para outras abas nem fica guardada depois de fechar.
 const ABAS=['gravar','folha','treino','sobre'];

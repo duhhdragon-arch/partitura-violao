@@ -34,6 +34,10 @@ const PAGINA=async function(D){const P=window.__P,LP=P.LP,$=id=>document.getElem
  // 4) ajuste manual: +50 ms tem que puxar as camadas 50 ms para trás
  const antes=LP.lat;$('lpLu').click();for(let k=0;k<9;k++)$('lpLu').click();out.ajuste=antes+'→'+LP.lat;
  out.camada2Com50ms=erros(LP.layers[1].buf,660,[0,1,2,3].map(i=>(i+.5)*bs));
+ // 4a) acertar uma camada de ouvido (30/11/2026): adiantar 2× (40 ms) move só a camada escolhida; atrasar volta
+ {const c1=erros(LP.layers[0].buf,440,[0,1].map(i=>i*bs));$("lpAs").value="1";$("lpAs").dispatchEvent(new Event("change"));$("lpAd").click();$("lpAd").click();
+  out.camadaAdiantada40=erros(LP.layers[1].buf,660,[0,1,2,3].map(i=>(i+.5)*bs)).join(" ")+" | camada1 igual="+(erros(LP.layers[0].buf,440,[0,1].map(i=>i*bs)).join()==c1.join())+" | texto: "+$("lpAv").textContent;
+  $("lpAt").click();$("lpAt").click();out.camadaVoltou=erros(LP.layers[1].buf,660,[0,1,2,3].map(i=>(i+.5)*bs)).join(" ")+" | "+$("lpAv").textContent}
  // 4b) Exportar (29/11/2026): voltas inteiras, pelo menos 20 s, nota da camada 2 no mesmo lugar em toda volta;
  // com a camada 1 silenciada, ela sai do arquivo
  {const r=P.lpExporta(),n=LP.len,pk=a=>{let m=0;for(const v of a)m=Math.max(m,Math.abs(v));return m};
