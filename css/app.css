@@ -92,6 +92,8 @@ footer a{color:inherit}
 .hit:hover{fill:var(--accbg)}
 .hit:focus{outline:none}.hit:focus-visible{stroke:var(--acc);stroke-width:2}
 #score text{pointer-events:none}
+/* texto da pauta (clave, compasso, acorde) na cor do tema; sem isto o SVG usa preto e no tema escuro some */
+#score text:not([fill]){fill:currentColor}
 .hint{color:var(--mute);font-size:14px;margin:2px 0 0}
 dialog{border:1px solid var(--line);border-radius:20px;background:var(--paper);color:var(--ink);padding:20px 22px;width:min(440px,94vw);box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
 dialog::backdrop{background:rgba(10,10,14,.5);backdrop-filter:blur(2px)}
