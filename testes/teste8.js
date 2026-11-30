@@ -25,6 +25,7 @@ let falhas = 0; const ok = (c, txt) => { console.log((c ? 'ok   ' : 'FALHA') + '
   const shot = async (nome) => { if (!out) return; const s = await cmd('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(out, nome), Buffer.from(s.result.data, 'base64')); };
   const esperaAnalise = async () => { for (let i = 0; i < 60; i++) { await sleep(250); if (await ev(`!!(__P.st.A&&!/Analisando/.test(document.getElementById('msg').textContent))`)) return; } };
   await cmd('Page.enable'); await cmd('Runtime.enable');
+  const csp = await require('./csp.js')(ws, cmd);
   await cmd('Emulation.setDeviceMetricsOverride', { width: 1000, height: 1000, deviceScaleFactor: 1, mobile: false });
   await cmd('Page.navigate', { url: 'http://127.0.0.1:8765/partitura-violao/' }); await sleep(2500); await esperaAnalise();
   ok(await ev(`__P.st.demo===true`), 'perfil novo abre na demo');
@@ -105,6 +106,7 @@ let falhas = 0; const ok = (c, txt) => { console.log((c ? 'ok   ' : 'FALHA') + '
   await ev(`document.getElementById('recX').click()`); await sleep(300);
 
   ok(erros.length == 0, 'sem erros de JS na página' + (erros.length ? ': ' + erros.join(' | ') : ''));
+  if (csp.relata()) falhas++;
   console.log(falhas ? `${falhas} FALHA(S)` : 'TUDO OK');
   ws.close(); srv.close(); process.exit(falhas ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

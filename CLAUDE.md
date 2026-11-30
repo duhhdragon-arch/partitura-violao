@@ -18,6 +18,7 @@ App web que escuta **violão ou teclado** (microfone ao vivo ou arquivo de áudi
 | `icon.svg` | Ícone do app (pauta + nota + "C") |
 | `README.md` | Descrição curta do repositório |
 | `.nojekyll` | Faz o GitHub Pages servir os arquivos como estão |
+| `js/lp-worklet.js` | Processador do AudioWorklet do looper (antes era texto em Blob URL; arquivo próprio por causa da CSP) |
 | `sw.js` | Modo offline (service worker). Ver "Offline" abaixo |
 | `fonts.css` + `fonts/` | Fontes hospedadas no próprio site (woff2 + licenças OFL) |
 | `bp/` | Leitor de notas da Melodia (Basic Pitch + TensorFlow.js), ~2 MB, baixado só quando a Melodia abre. Ver "Melodia com IA" |
@@ -271,7 +272,14 @@ O `index.html` tinha 137 KB (CSS + HTML + ~150 funções com variáveis globais)
 1. **Feita (30/11/2026)**: CSS em `css/app.css` e JS em `js/app.js` (script comum, igualzinho ao de antes), `sw.js` v4 com rede primeiro para o código. Testes: 2, 4 e 5 idênticos; 3 varia sozinho (ruído aleatório), < 1 cent; 6 igual à tabela; 7 e 8 ok; offline com o Repertório ok; capturas iguais.
 2. **Feita (30/11/2026)**: núcleo em módulos ES (`<script type="module">`), sem tocar na tela: `estado.js` (st, constantes, INS), `dsp.js` (FFT, frames, YIN, WAV), `ritmo.js` (beatsOf, latConta), `harmonia.js` (moldes, Viterbi, tom, solo), `melodia.js` (IA, limpeza, notas), `analise.js` (junta tudo). `analise()` só calcula `st.A`; na tela, `analyse()` = `analise()` + `render()`. `BPS` (estado da IA) foi para `estado.js`; `melodiaIA` (baixa scripts, escreve mensagens) ficou na tela. Recorte feito pelo AST (acorn, só no scratchpad, fora do projeto) e imports conferidos por uma análise de **escopo** (a primeira conta, sem escopo, deixou faltar `Q`, `N` e `analise`, porque havia variáveis locais com esses nomes). Módulo é `strict mode`: conferido antes que o código já parseava como módulo, sem atribuição a nome não declarado nem função declarada dentro de `if`. Testes: 2, 4 e 5 idênticos; 6 (inclusive `ORG=1`) idêntico à versão anterior; 7 e 8 ok; offline e atualização v4 → v5 ok. Teste novo `testes/teste9.mjs`: importa o núcleo **direto** no Node (sem stubs), 5 timbres C–Am–F–G, YIN, WAV e `latConta` (3 s). Os testes 2–5 usam `testes/carrega.js`, que junta núcleo + tela num script só (tira `import`/`export`).
 3. Interface: `pauta.js`, `sintese.js`, `gravar.js`, `guardar.js`, `looper.js`, `afinador.js`, `ui.js`.
-- Depois disso dá para ligar uma **Content-Security-Policy** (`script-src 'self'`), que bloqueia script injetado (XSS). Conferir na hora: o looper carrega o AudioWorklet por Blob URL (precisa de `blob:`) e se o TensorFlow.js roda sem `'unsafe-eval'`.
+- CSP ligada junto com a etapa 2 (ver "Segurança").
+
+## Segurança
+- **Content-Security-Policy** (30/11/2026), num `<meta>` no topo do `index.html` (o GitHub Pages não deixa mandar cabeçalho): `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; style-src-elem 'self'; img-src 'self'; object-src 'none'; base-uri 'none'`. Só roda script de arquivo do próprio site: se um texto (nome de música, título de gravação, algo vindo do link do Repertório) virar HTML por engano, `<script>`, `onclick`/`onerror` injetados **não executam** (XSS). Estilo: atributos `style=` liberados (a pauta usa `fill:var(--acc)` e `--i`); `style-src-elem 'self'` bloqueia tag style injetada. A ordem é de propósito: navegador antigo sem `style-src-elem` cai no `style-src` com `'unsafe-inline'` e a pauta não quebra (o contrário, `style-src 'self'` + `style-src-attr`, quebraria). Meta não aceita `frame-ancestors` (só cabeçalho).
+- Sem `'unsafe-eval'` nem `'wasm-unsafe-eval'`: o TensorFlow.js não usa `eval`/`new Function`. Ele traz o Long.js, que tenta compilar um WebAssembly minúsculo dentro de `try/catch` (só acelera inteiros de 64 bits) e cai no JavaScript: a CSP bloqueia isso e a Melodia sai igual. Esse bloqueio é o único esperado (`testes/csp.js`, lista `ESPERADOS`).
+- Para isso o AudioWorklet do looper saiu do Blob URL para `js/lp-worklet.js`.
+- **Testes**: `testes/csp.js` registra toda violação de CSP (um binding do DevTools, que sobrevive às recargas) nos testes 6, 7 e 8, que acusam qualquer bloqueio inesperado. Conferido que o detector pega: `<style>` e `<img onerror>` injetados numa cópia foram bloqueados e acusados.
+- Ao mudar algo que carrega recurso (CDN, imagem `data:`, worker, iframe), a CSP vai bloquear: ajustar a política de propósito, nunca afrouxar `script-src`.
 
 ## Convenções
 - Interface e textos em português do Brasil.

@@ -455,10 +455,7 @@ $('sv').addEventListener('close',()=>{if($('sv').returnValue!='ok')return;const 
 // Tudo no relógio do áudio. O AudioWorklet carimba cada bloco do microfone com currentFrame (o quadro exato do contexto).
 // O som que sai no quadro f volta pelo microfone no quadro f+L (L = atraso de ida e volta: alto-falante + microfone).
 // Quem toca junto com o loop toca no que OUVE, então a camada de uma volta que começou no quadro T é o trecho [T+L, T+L+volta).
-const LPW=`class R extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(4096);this.n=0;this.f=0}
-process(i){const c=i[0]&&i[0][0];if(!c)return true;if(this.n+c.length>this.b.length){this.port.postMessage({f:this.f,d:this.b.slice(0,this.n)});this.n=0}
-if(!this.n)this.f=currentFrame;this.b.set(c,this.n);this.n+=c.length;if(this.n>=2048){this.port.postMessage({f:this.f,d:this.b.slice(0,this.n)});this.n=0}return true}}
-registerProcessor('lp-rec',R)`;
+// O processador do AudioWorklet fica em js/lp-worklet.js
 const LP={n:4,layers:[],click:true,T0:null,take:null,cal:false,ch:[],lat:null,src:''};
 try{const o=JSON.parse(localStorage.getItem('partitura.lat')||'null');if(o&&typeof o=='object'&&Number.isFinite(o.ms)&&o.ms>=0&&o.ms<=600)LP.saved={ms:Math.round(o.ms),src:['medido','calibrado'].includes(o.src)?o.src:'ajustado'}}catch(e){}
 const lpL=()=>LP.lat/1000,lpLoopS=()=>LP.len/LP.sr,lpBeatS=()=>LP.len/LP.sr/LP.nb,lpMsg=t=>{$('lpM').textContent=t};
@@ -484,7 +481,7 @@ async function lpMic(){if(LP.ctx)return true;
  try{ms=await pedeMic()}catch(e){lpMsg('Microfone bloqueado. Libere nas permissões do navegador.');return false}
  if(!$('lp').open){ms.getTracks().forEach(t=>t.stop());return false}
  const ctx=new AudioContext({latencyHint:'interactive'});await ctx.resume();
- const url=URL.createObjectURL(new Blob([LPW],{type:'text/javascript'}));try{await ctx.audioWorklet.addModule(url)}catch(e){ms.getTracks().forEach(t=>t.stop());ctx.close();lpMsg('Não consegui ligar a gravação do looper neste navegador.');return false}finally{URL.revokeObjectURL(url)}
+ try{await ctx.audioWorklet.addModule('js/lp-worklet.js')}catch(e){ms.getTracks().forEach(t=>t.stop());ctx.close();lpMsg('Não consegui ligar a gravação do looper neste navegador.');return false}
  if(LP.layers.length&&ctx.sampleRate!==LP.lsr){LP.layers=[];lpMsg('O aparelho de som mudou; as camadas antigas foram apagadas.')}else lpMsg('');
  const out=ctx.createGain();out.connect(ctx.destination);const mix=ctx.createGain();mix.connect(out);
  const wk=new AudioWorkletNode(ctx,'lp-rec',{numberOfInputs:1,numberOfOutputs:1,channelCount:1,channelCountMode:'explicit'}),z=ctx.createGain();z.gain.value=0;

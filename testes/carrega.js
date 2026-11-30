@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path');
 const NUCLEO = ['estado', 'harmonia', 'dsp', 'ritmo', 'melodia', 'analise']; // ordem das dependências
 module.exports = (html) => {
-  const dentro = fs.readFileSync(html, 'utf8').match(/<script>([\s\S]*)<\/script>/);
+  const dentro = fs.readFileSync(html, 'utf8').match(/<script>(\n\{[\s\S]*)<\/script>/); // formato antigo: <script> e { na linha de baixo
   if (dentro) return dentro[1];
   const js = (f) => path.join(path.dirname(html), 'js', f);
   const tira = (s) => s.replace(/\r\n/g, '\n').replace(/^import [^\n]*\n/gm, '').replace(/^export /gm, '');

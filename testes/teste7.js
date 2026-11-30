@@ -54,7 +54,7 @@ const PAGINA=async function(D){const P=window.__P,LP=P.LP,$=id=>document.getElem
 (async()=>{await new Promise(r=>srv.listen(8765,'127.0.0.1',r));const t=await(await fetch(`http://127.0.0.1:${port}/json/new?about:blank`,{method:'PUT'})).json();const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.addEventListener('open',r));
  let id=0;const pend={},errs=[];ws.addEventListener('message',m=>{const d=JSON.parse(m.data);if(d.id&&pend[d.id]){pend[d.id](d);delete pend[d.id]}if(d.method=='Runtime.exceptionThrown')errs.push(d.params.exceptionDetails.exception?.description)});
  const cmd=(method,params={})=>new Promise(r=>{const i=++id;pend[i]=r;ws.send(JSON.stringify({id:i,method,params}))});
- await cmd('Runtime.enable');await cmd('Page.enable');await cmd('Page.navigate',{url:'http://127.0.0.1:8765/partitura-violao/'});await sleep(2500);
+ await cmd('Runtime.enable');await cmd('Page.enable');const csp=await require('./csp.js')(ws,cmd);await cmd('Page.navigate',{url:'http://127.0.0.1:8765/partitura-violao/'});await sleep(2500);
  const r=await cmd('Runtime.evaluate',{expression:`(${PAGINA.toString()})(${ATRASO})`,awaitPromise:true,returnByValue:true});
  const v=r.result?.result?.value;if(r.result?.exceptionDetails)console.log("EXCEÇÃO",r.result.exceptionDetails.exception?.description);console.log('atraso simulado',Math.round(ATRASO*1000),'ms');try{for(const[k,x]of Object.entries(JSON.parse(v)))console.log(k.padEnd(16),Array.isArray(x)?x.join(' '):x)}catch{console.log(v||JSON.stringify(r).slice(0,1500))}
- if(errs.length)console.log('ERROS',errs);ws.close();srv.close();srv.closeAllConnections();process.exit(0)})().catch(e=>{console.error('ERRO',e);process.exit(1)});
+ if(errs.length)console.log('ERROS',errs);csp.relata();ws.close();srv.close();srv.closeAllConnections();process.exit(0)})().catch(e=>{console.error('ERRO',e);process.exit(1)});

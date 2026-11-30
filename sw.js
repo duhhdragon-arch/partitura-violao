@@ -18,7 +18,8 @@ const PREFIXO = 'partitura-';
 const CACHE = PREFIXO + 'v5';
 const ARQUIVOS = [
   './', './css/app.css', './js/app.js', './js/estado.js', './js/harmonia.js', './js/dsp.js',
-  './js/ritmo.js', './js/melodia.js', './js/analise.js', './manifest.json', './icon.svg', './fonts.css',
+  './js/ritmo.js', './js/melodia.js', './js/analise.js', './js/lp-worklet.js',
+  './manifest.json', './icon.svg', './fonts.css',
   './fonts/archivo-latin.woff2', './fonts/archivo-latin-ext.woff2',
   './fonts/inter-latin.woff2', './fonts/inter-latin-ext.woff2',
   './fonts/noto-music-music.woff2',
