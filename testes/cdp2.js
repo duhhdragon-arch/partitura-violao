@@ -17,9 +17,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ws.addEventListener('message', (m) => { const d = JSON.parse(m.data); if (d.id && pend[d.id]) { pend[d.id](d); delete pend[d.id]; } });
   const cmd = (method, params = {}) => new Promise((r) => { const i = ++id; pend[i] = r; ws.send(JSON.stringify({ id: i, method, params })); });
   const ev = async (e) => (await cmd('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true })).result?.result?.value;
+  // Desde as abas (29/11/2026) o elemento pode estar numa aba escondida: abre a aba dele antes de fotografar
   const shot = async (nome, sel) => {
     let clip;
-    if (sel) { const r = JSON.parse(await ev(`(()=>{const e=document.querySelector('${sel}');e.scrollIntoView();const b=e.getBoundingClientRect();return JSON.stringify({x:b.x,y:b.y+scrollY,width:b.width,height:b.height})})()`)); clip = { ...r, scale: 1 }; }
+    if (sel) { const r = JSON.parse(await ev(`(()=>{const e=document.querySelector('${sel}');const p=e.closest('[role=tabpanel]');if(p&&p.hidden)document.getElementById(p.getAttribute('aria-labelledby')).click();e.scrollIntoView({behavior:'instant'});return new Promise(ok=>setTimeout(ok,700)).then(()=>{const b=e.getBoundingClientRect();return JSON.stringify({x:b.x,y:b.y+scrollY,width:b.width,height:b.height})})})()`)); clip = { ...r, scale: 1 }; }
     const s = await cmd('Page.captureScreenshot', { format: 'png', ...(clip ? { clip, captureBeyondViewport: true } : {}) });
     fs.writeFileSync(path.join(out, nome), Buffer.from(s.result.data, 'base64'));
   };

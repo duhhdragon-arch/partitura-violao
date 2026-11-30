@@ -12,7 +12,22 @@ App web que escuta **violão ou teclado** (microfone ao vivo ou arquivo de áudi
 |---|---|
 | `index.html` | Só o HTML da página (desde 30/11/2026; antes tinha também o CSS e o JS) |
 | `css/app.css` | Todo o visual |
-| `js/app.js` | A tela (módulo ES, sem build): botões, gravação, pauta, looper, afinador… Importa o núcleo |
+| `js/app.js` | Entrada (módulo ES, sem build): tela principal (abas, Ouvir, Cifra/Melodia, transpor, correção de acorde, instrumento, Melodia com IA) e inicialização |
+| `js/dom.js` `sintese.js` `pauta.js` `gravar.js` `guardar.js` `afinador.js` `looper.js` | **Tela por assunto**: `# CLAUDE.md: Partitura (teclado e violão para partitura)
+
+## O que é
+App web que escuta **violão ou teclado** (microfone ao vivo ou arquivo de áudio/vídeo) e escreve a **cifra numa pauta**: andamento (bpm), tom, compassos e acordes. Tem um modo **Melodia** que escreve as notas, inclusive várias ao mesmo tempo (as duas mãos do piano, acorde no fim da frase), com um leitor de notas por IA (Basic Pitch) rodando no próprio navegador. Feito a pedido do meu tio, que quer tocar e já ver a partitura/cifra montada. Teclado (piano, órgão, strings, pad) adicionado em 25/11/2026 a pedido dele: são os timbres que ele mais usa. **Desde 26/11/2026 o foco é o teclado/piano**: ele abre por padrão e vem primeiro no seletor. O violão continua como opção (funciona, o tio aprovou, e o afinador e os diagramas são dele). O nome do repositório (`partitura-violao`) **não muda**, porque o tio já usa esse link.
+
+- Repositório: `duhhdragon-arch/partitura-violao` (público)
+- Site (GitHub Pages, branch `main`, pasta raiz): https://duhhdragon-arch.github.io/partitura-violao/
+- Protótipo também publicado como artefato no Claude: https://claude.ai/artifact/6HwMXfRTGfLsEsAHSqcKb7 (lá o microfone é bloqueado, só funciona enviar arquivo)
+
+## Arquivos
+| Arquivo | Função |
+|---|---|
+| `index.html` | Só o HTML da página (desde 30/11/2026; antes tinha também o CSS e o JS) |
+| `css/app.css` | Todo o visual |
+/`pop`; sons gerados (Karplus-Strong, wavetable, clique, demo); desenho da folha e quadro de acordes; gravar (entrada, microfone, contagem, metrônomo, ao vivo); compartilhar, Gravações e Repertório; afinador; looper |
 | `js/estado.js` `harmonia.js` `dsp.js` `ritmo.js` `melodia.js` `analise.js` | **Núcleo** (módulos ES, sem tela): estado e constantes, teoria/acordes, sinal (FFT, quadros, YIN, WAV, latConta), batidas, limpeza das notas da IA, análise completa. Ver "Divisão em módulos" |
 | `manifest.json` | PWA ("adicionar à tela inicial"), nome curto "Partitura" |
 | `icon.svg` | Ícone do app (pauta + nota + "C") |
@@ -120,7 +135,7 @@ Para **treino**, sem partitura. Botão `🔁 Looper` abre o `<dialog id="lp">`. 
 - O registro só acontece em contexto seguro (HTTPS ou localhost).
 - Código do app (`index.html`, `css/`, `js/`): **rede primeiro**, com limite de 4 s, `cache:'no-cache'` (confere com o servidor por ETag em vez de usar o cache HTTP de 10 min do GitHub Pages) e cópia em cache como reserva. Por isso não é preciso mudar `CACHE` a cada atualização do app. Se só a página fosse rede primeiro, o celular podia juntar um `index.html` novo com um `js/app.js` velho.
 - Atualização testada (30/11/2026, perfil com o sw v3 recebendo a versão dividida): na 1ª visita ainda abre a página velha inteira (cache HTTP), sem misturar versões; da 2ª em diante, tudo novo, inclusive offline. Script fora do repositório.
-- Fontes, ícone e manifest: **cache primeiro**. Mudar `CACHE` (`partitura-vN`, hoje **v5**) quando a lista `ARQUIVOS` mudar **e sempre que algo em `bp/` mudar**.
+- Fontes, ícone e manifest: **cache primeiro**. Mudar `CACHE` (`partitura-vN`, hoje **v6**) quando a lista `ARQUIVOS` mudar **e sempre que algo em `bp/` mudar**.
 - `bp/` não está em `ARQUIVOS` (2 MB): é guardado na primeira vez que a Melodia abre e depois vem só do cache (cache primeiro, ignorando `?v=`). **Aconteceu no teste**: o navegador usou um `basic-pitch.js` velho do cache e a Melodia saiu errada. Por isso: trocar `CACHE` a cada mudança em `bp/`, e o código não depende de campos novos existirem (`q.o===0`, não `!q.o`).
 - Melodia offline: funciona depois da primeira vez com internet.
 - **Mesmo origin do Repertório Palco** (`duhhdragon-arch.github.io`): o CacheStorage é por origin, não por pasta. Cada app só apaga caches com o próprio prefixo (`partitura-` / `repertorio-`). Antes, o Repertório apagava tudo que não fosse dele; foi corrigido junto (v4). O mesmo vale para o `localStorage`: os dois apps enxergam as chaves um do outro, por isso as chaves têm prefixo (`partitura.*`, `repertorio_palco_*`).
@@ -213,7 +228,7 @@ Rodar da pasta do projeto. Os testes 2 a 5 carregam núcleo + `js/app.js` por `t
 - `node testes/teste8.js <pasta que contém partitura-violao/> <porta> [pasta das capturas]`: Cancelar, Gravações (recarregar a página volta a última, com a correção de acorde; limite 8; apagar) e Compartilhar caindo para baixar. Precisa de **perfil novo** do Chrome (começa conferindo que abre na demo). Também cobre a Entrada de som (lista com nomes, escolha guardada, entrada sumida volta para a padrão). Tudo ok em 28/11/2026. Os testes Node (2, 3, 4) cortam o fim do `js/app.js` por regex a partir de `setIns(st.ins);`: ao mudar a inicialização, ajustar esse regex.
 - Gravação real pela página (27/11/2026, script fora do repositório): servir a pasta, `fetch` do arquivo, decodificar, `P.run(x)`, `P.setMode('melodia')`, esperar `st.BP` e listar `st.BP` + `st.A.bars[].notes`. Conferir as alturas com picos de FFT (8192 pontos) nos mesmos instantes.
 - Chrome headless para os testes: **sempre com `--mute-audio`** (sem isso o som de teste sai no fone/caixa do autor; aconteceu em 26/11/2026). `chrome --headless=new --mute-audio --remote-debugging-port=9333 --user-data-dir=<perfil> --use-fake-ui-for-media-stream --use-fake-device-for-media-stream --autoplay-policy=no-user-gesture-required`.
-- `cdp.js` (offline/service worker), `cdp2.js` (quadro de acordes e afinador), `cdp3.js` (metrônomo): precisam de um Chrome headless com `--remote-debugging-port` e microfone falso (`--use-fake-ui-for-media-stream --use-fake-device-for-media-stream`). Uso: `node testes/cdp3.js <pasta que contém partitura-violao/> <pasta das capturas> <porta>`.
+- `cdp.js` (offline/service worker), `cdp2.js` (quadro de acordes e afinador), `cdp3.js` (metrônomo; quebrados desde as abas porque fotografavam elemento de aba escondida, consertados em 30/11/2026: abrem a aba antes): precisam de um Chrome headless com `--remote-debugging-port` e microfone falso (`--use-fake-ui-for-media-stream --use-fake-device-for-media-stream`). Uso: `node testes/cdp3.js <pasta que contém partitura-violao/> <pasta das capturas> <porta>`.
 
 ## Histórico (feedback do tio e versões)
 Tudo em 25/11/2026.
@@ -271,7 +286,7 @@ Tudo em 25/11/2026.
 O `index.html` tinha 137 KB (CSS + HTML + ~150 funções com variáveis globais). Plano em 3 etapas, cada uma num commit e com os testes 2 a 8 dando **o mesmo resultado** antes de seguir; `id`s e `__P` não mudam.
 1. **Feita (30/11/2026)**: CSS em `css/app.css` e JS em `js/app.js` (script comum, igualzinho ao de antes), `sw.js` v4 com rede primeiro para o código. Testes: 2, 4 e 5 idênticos; 3 varia sozinho (ruído aleatório), < 1 cent; 6 igual à tabela; 7 e 8 ok; offline com o Repertório ok; capturas iguais.
 2. **Feita (30/11/2026)**: núcleo em módulos ES (`<script type="module">`), sem tocar na tela: `estado.js` (st, constantes, INS), `dsp.js` (FFT, frames, YIN, WAV), `ritmo.js` (beatsOf, latConta), `harmonia.js` (moldes, Viterbi, tom, solo), `melodia.js` (IA, limpeza, notas), `analise.js` (junta tudo). `analise()` só calcula `st.A`; na tela, `analyse()` = `analise()` + `render()`. `BPS` (estado da IA) foi para `estado.js`; `melodiaIA` (baixa scripts, escreve mensagens) ficou na tela. Recorte feito pelo AST (acorn, só no scratchpad, fora do projeto) e imports conferidos por uma análise de **escopo** (a primeira conta, sem escopo, deixou faltar `Q`, `N` e `analise`, porque havia variáveis locais com esses nomes). Módulo é `strict mode`: conferido antes que o código já parseava como módulo, sem atribuição a nome não declarado nem função declarada dentro de `if`. Testes: 2, 4 e 5 idênticos; 6 (inclusive `ORG=1`) idêntico à versão anterior; 7 e 8 ok; offline e atualização v4 → v5 ok. Teste novo `testes/teste9.mjs`: importa o núcleo **direto** no Node (sem stubs), 5 timbres C–Am–F–G, YIN, WAV e `latConta` (3 s). Os testes 2–5 usam `testes/carrega.js`, que junta núcleo + tela num script só (tira `import`/`export`).
-3. Interface: `pauta.js`, `sintese.js`, `gravar.js`, `guardar.js`, `looper.js`, `afinador.js`, `ui.js`.
+3. **Feita (30/11/2026)**: tela em módulos por assunto (`dom`, `sintese`, `pauta`, `gravar`, `guardar`, `afinador`, `looper`); `app.js` ficou como entrada (145 linhas) em vez de virar `ui.js`. Cada módulo leva junto os botões que liga. Recorte por faixa de linha pelo AST, e quatro conferências: (a) nomes livres por escopo; (b) **atribuição a import** (import é só leitura: o gancho `setSeed` reatribuía `seed`, agora é uma função exportada do `sintese.js`); (c) **ordem de execução** simulada (DFS dos módulos) sem `const`/`let` usado antes da hora (TDZ) nos imports circulares (ex.: `guardar` usa `aba()` do `app`, que importa `guardar`; função declarada pode, `const` não); (d) módulo que **ninguém importa não carrega**: o `afinador.js` só liga botões e ficaria de fora, por isso `import './afinador.js'` no `app.js`. Testes: 2–5 idênticos; 6 (com `ORG=1`), 7 e 8 iguais; cdp2/cdp3/offline/atualização v5 → v6 ok; captura da folha idêntica. `testes/carrega.js` junta tudo na ordem de execução (lista `ORDEM`): **módulo novo precisa entrar nela**.
 - CSP ligada junto com a etapa 2 (ver "Segurança").
 
 ## Segurança
@@ -279,6 +294,7 @@ O `index.html` tinha 137 KB (CSS + HTML + ~150 funções com variáveis globais)
 - Sem `'unsafe-eval'` nem `'wasm-unsafe-eval'`: o TensorFlow.js não usa `eval`/`new Function`. Ele traz o Long.js, que tenta compilar um WebAssembly minúsculo dentro de `try/catch` (só acelera inteiros de 64 bits) e cai no JavaScript: a CSP bloqueia isso e a Melodia sai igual. Esse bloqueio é o único esperado (`testes/csp.js`, lista `ESPERADOS`).
 - Para isso o AudioWorklet do looper saiu do Blob URL para `js/lp-worklet.js`.
 - **Testes**: `testes/csp.js` registra toda violação de CSP (um binding do DevTools, que sobrevive às recargas) nos testes 6, 7 e 8, que acusam qualquer bloqueio inesperado. Conferido que o detector pega: `<style>` e `<img onerror>` injetados numa cópia foram bloqueados e acusados.
+- Arquivo novo em `js/`: pôr em `ARQUIVOS` do `sw.js` (o offline) e em `ORDEM` do `testes/carrega.js`.
 - Ao mudar algo que carrega recurso (CDN, imagem `data:`, worker, iframe), a CSP vai bloquear: ajustar a política de propósito, nunca afrouxar `script-src`.
 
 ## Convenções

@@ -1,0 +1,75 @@
+// Guardar e levar: compartilhar WAV, Gravações (IndexedDB) e "Salvar no Repertório".
+import {SR,okIns,st,prof} from './estado.js';
+import {flatKey,nm,chName} from './harmonia.js';
+import {wav} from './dsp.js';
+import {$} from './dom.js';
+import {R,clampB} from './gravar.js';
+import {run,setSub,showDemo,stop,setIns,aba} from './app.js';
+
+// Nome do arquivo só com letras sem acento, números, ponto, _ e - (alguns apps recusam nome com acento ou ":")
+export const nomeArq=t=>(t.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w .-]+/g,'').trim().replace(/\s+/g,'-').slice(0,60)||'gravacao')+'.wav';
+// Feedback do tio (28/11/2026): "tentei compartilhar, não compartilhou". Se o compartilhar falhar, baixa o arquivo e diz o porquê.
+// Manda um arquivo pelo compartilhar do celular; se não der, baixa. msg: onde escrever o resultado (página ou looper).
+export async function enviaArq(arq,msg){const nome=arq.name;
+ const baixar=m=>{const a=document.createElement('a'),u=URL.createObjectURL(arq);a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);msg(m)};
+ if(navigator.canShare&&navigator.canShare({files:[arq]})){try{await navigator.share({files:[arq]});msg('Áudio enviado para o app escolhido.')}
+  catch(e){if(e.name!='AbortError')baixar(`O celular não deixou compartilhar (${e.name}). Baixei o arquivo ${nome} (fica em Downloads): no WhatsApp, mande como Documento.`)}return}
+ baixar(`Áudio baixado: ${nome} (fica em Downloads). No WhatsApp, mande como Documento.`)}
+$('shr').addEventListener('click',()=>{if(!st.buf||st.demo)return;
+ const nome=nomeArq($('ttl').textContent);enviaArq(new File([wav(st.buf,SR)],nome,{type:'audio/wav'}),m=>{$('msg').textContent=m})});
+// ---- Gravações guardadas no aparelho (IndexedDB). Feedback do tio (28/11/2026): voltando do WhatsApp, a página recarregou
+// e a gravação sumiu; e apertar Gravar → Parar sem querer trocava a anterior. Agora as últimas GV_MAX ficam guardadas aqui.
+// Nada sai do aparelho. Duas "tabelas": meta (lista leve) e som (Int16 escalado pelo pico, para voltar igual e a análise sair igual).
+export const GV_MAX=8;let gvDB=null;
+export function gvOpen(){if(!gvDB){gvDB=new Promise((ok,no)=>{if(!window.indexedDB)return no(new Error('sem IndexedDB'));const q=indexedDB.open('partitura',1);
+ q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore('meta',{keyPath:'id',autoIncrement:true});d.createObjectStore('som')};
+ q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});gvDB.catch(()=>{gvDB=null})}return gvDB}
+export const gvReq=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+export const gvFim=t=>new Promise((ok,no)=>{t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)});
+export async function gvList(){const d=await gvOpen();return(await gvReq(d.transaction('meta').objectStore('meta').getAll())).sort((a,b)=>b.quando-a.quando)}
+export async function gvDel(id){const d=await gvOpen(),t=d.transaction(['meta','som'],'readwrite');t.objectStore('meta').delete(id);t.objectStore('som').delete(id);await gvFim(t)}
+// Guarda o áudio novo (a conversão para Int16 é feita já, antes de run() normalizar o x) e apaga os mais antigos
+export function gvNovo(x,mic){let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));pk=pk||1;const a=new Int16Array(x.length);for(let i=0;i<x.length;i++)a[i]=Math.round(x[i]/pk*32767);
+ const m={ttl:$('ttl').textContent,pre:st.pre,grid:st.grid,ins:st.ins,bpb:st.bpb,lagMul:1,ch:null,ed:0,mic,pk,n:x.length,quando:Date.now()};
+ st.gidP=(async()=>{try{const d=await gvOpen(),t=d.transaction(['meta','som'],'readwrite'),q=t.objectStore('meta').add(m);q.onsuccess=()=>t.objectStore('som').put(a.buffer,q.result);
+  await gvFim(t);const L=await gvList();for(const o of L.slice(GV_MAX))await gvDel(o.id);return q.result}catch(e){console.warn('Gravações:',e);return 0}})();return st.gidP}
+// Atualiza instrumento, compasso, ½×/2× e correções da gravação que está na tela
+export async function gvMeta(){const id=await st.gidP;if(!id||!st.A)return;try{const d=await gvOpen(),t=d.transaction('meta','readwrite'),s=t.objectStore('meta'),g=s.get(id);
+ g.onsuccess=()=>{const m=g.result;if(!m)return;Object.assign(m,{ins:st.ins,bpb:st.bpb,lagMul:st.lagMul,ch:st.edits?st.A.bars.map(b=>b.ch):null,ed:st.edits||0});s.put(m)};await gvFim(t)}catch(e){}}
+export async function gvAbrir(id,auto){try{const d=await gvOpen(),t=d.transaction(['meta','som']),qm=t.objectStore('meta').get(id),qs=t.objectStore('som').get(id),m=await gvReq(qm),ab=await gvReq(qs);
+ if(!m||!(ab instanceof ArrayBuffer))throw new Error('não achei');const a=new Int16Array(ab),k=(+m.pk||1)/32767,x=new Float32Array(a.length);for(let i=0;i<a.length;i++)x[i]=a[i]*k;
+ stop();st.buf=null;if(okIns(m.ins))setIns(m.ins);st.bpb=m.bpb==3?3:4;$('m4').setAttribute('aria-pressed',st.bpb==4);$('m3').setAttribute('aria-pressed',st.bpb==3);
+ $('ttl').textContent=String(m.ttl||'Gravação');st.demo=false;st.gravado=!!m.mic;st.grid=m.grid&&+m.grid.bpm?{bpm:clampB(m.grid.bpm),met:!!m.grid.met,lat:Math.min(.7,Math.max(0,+m.grid.lat||0)),med:!!m.grid.med}:null;setSub(String(m.pre||''));st.gidP=Promise.resolve(id);
+ run(x,{lagMul:+m.lagMul,ch:m.ch,ed:m.ed,msg:auto?`Abri a sua última gravação (${gvData(m.quando)}). As anteriores e o exemplo ficam em "🗂 Gravações".`:'Gravação aberta.'});return true}
+ catch(e){if(!auto)$('msg').textContent='Não consegui abrir essa gravação.';return false}}
+export const gvData=q=>new Date(q).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',',' às');
+export async function gvMostra(){const el=$('gvL');let L=[];try{L=await gvList()}catch(e){el.innerHTML='<p class="gvE">Este navegador não deixou guardar gravações (modo anônimo?).</p>';return}
+ const cur=await st.gidP;el.textContent='';if(!L.length){el.innerHTML='<p class="gvE">Nenhuma gravação guardada ainda. Grave ou abra um arquivo: ele aparece aqui.</p>';return}
+ for(const m of L){const s=Math.round(m.n/SR),row=document.createElement('div'),o=document.createElement('button'),x=document.createElement('button'),b=document.createElement('b'),sm=document.createElement('small');
+  row.className='gvI';o.type='button';o.className='gvO';o.setAttribute('aria-current',m.id===cur);b.textContent=m.ttl;sm.textContent=`${gvData(m.quando)} · ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}${m.mic?'':' · arquivo'}${m.ed?' · corrigida':''}`;o.append(b,sm);
+  o.addEventListener('click',()=>{$('gv').close();aba('folha');gvAbrir(m.id)});
+  x.type='button';x.textContent='✕';x.title='Apagar esta gravação';x.setAttribute('aria-label','Apagar '+m.ttl);
+  x.addEventListener('click',async()=>{if(!confirm(`Apagar "${m.ttl}" (${gvData(m.quando)}) deste aparelho?`))return;await gvDel(m.id).catch(()=>{});if(m.id===cur)st.gidP=null;gvMostra()});
+  row.append(o,x);el.append(row)}}
+$('gvBtn').addEventListener('click',()=>{if(R.on)return;gvMostra();$('gv').showModal()});
+$('gvDemo').addEventListener('click',()=>{$('gv').close();stop();aba('folha');showDemo()});
+// ---- Salvar no Repertório Palco: a música vai no próprio link (#importar=...), em base64url.
+// O fragmento (#) não é enviado a servidor nenhum. O Repertório valida tudo e pergunta antes de salvar.
+export const REP=location.pathname.includes('/partitura-violao/')?new URL('../repertorio-palco/',location.href).href:'https://duhhdragon-arch.github.io/repertorio-palco/';
+export const b64u=s=>{const by=new TextEncoder().encode(s);let bin='';for(let i=0;i<by.length;i+=8192)bin+=String.fromCharCode.apply(null,by.subarray(i,i+8192));return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+// Cifra no formato do Repertório: 4 compassos por linha, marca de tempo [m:ss] a cada 8; "%" = repete o compasso anterior
+export function cifraRep(){const A=st.A,fl=flatKey(A.key),L=[],mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+ for(let i=0;i<A.bars.length;i+=4){if(i%8==0){if(i)L.push('');L.push(`[${mmss(Math.max(0,A.bars[i].t0))}]`)}
+  L.push('| '+A.bars.slice(i,i+4).map(b=>b.ch.length?(b.ch.filter(c=>c.t).map(c=>chName(c.t,fl)).join(' ')||' '):'%').join(' | ')+' |')}
+ return L.join('\n')}
+export function pacote(titulo,artista){const A=st.A,fl=flatKey(A.key),d=new Date().toLocaleDateString('pt-BR'),I=prof();
+ return{v:1,app:'partitura',titulo,artista,tom:nm(A.key.r,fl)+(A.key.mi?'m':''),bpm:String(A.bpm),cifra:cifraRep(),
+  notas:`Cifra tirada no Partitura (${I.clef=='g8'?'violão':'teclado, '+I.n.toLowerCase()}) em ${d}. Compasso ${st.bpb}/4.${st.edits?' Com acordes corrigidos à mão.':''} Conferir de ouvido.`}}
+$('save').addEventListener('click',()=>{if(!st.A)return;const t=$('ttl').textContent;
+ $('svNome').value=/^(Exemplo|Gravação de)/.test(t)?'':t.slice(0,200);$('svArt').value='';
+ const A=st.A,fl=flatKey(A.key);$('svI').textContent=`Tom ${nm(A.key.r,fl)}${A.key.mi?'m':''} · ${A.bpm} bpm · ${A.bars.length} compassos. O Repertório abre numa aba nova e pergunta antes de salvar.`;
+ $('sv').returnValue='';$('sv').showModal();$('svNome').focus()});
+$('sv').addEventListener('close',()=>{if($('sv').returnValue!='ok')return;const nome=$('svNome').value.trim();if(!nome)return;
+ const url=REP+'#importar='+b64u(JSON.stringify(pacote(nome,$('svArt').value.trim())));
+ if(url.length>60000){$('msg').textContent='Música longa demais para mandar pelo link. Use "Copiar cifra" e cole no Repertório.';return}
+ window.open(url,'_blank','noopener');$('msg').textContent='Abri o Repertório numa aba nova. Confirme lá para salvar.'});

@@ -1,0 +1,112 @@
+// Gravar: entrada de som, microfone, contagem/metrônomo, painel ao vivo e atraso medido na contagem.
+import {SR,N,HOP,PRE,st} from './estado.js';
+import {SH,Q,TPL} from './harmonia.js';
+import {frames,latConta,rs} from './dsp.js';
+import {$,pop} from './dom.js';
+import {clickAt} from './sintese.js';
+import {gvNovo} from './guardar.js';
+import {run,setSub,stop,aba} from './app.js';
+
+// ---- Entrada de som (28/11/2026): o tio ligou o teclado no celular pelo cabo USB (OTG) e "parece que não grava".
+// O app usava sempre a entrada que o sistema escolhe, sem dizer qual. Agora dá para escolher, a gravação mostra por onde
+// o som está entrando e avisa se não chega som nenhum.
+// Privacidade: o navegador só mostra os nomes das entradas depois que a pessoa libera o microfone. O id da entrada
+// escolhida fica só neste aparelho (localStorage), como as outras preferências.
+export let IN_ID='';try{const v=localStorage.getItem('partitura.in');if(typeof v=='string'&&v.length<=256)IN_ID=v}catch(e){}
+export const inSalva=()=>{try{localStorage.setItem('partitura.in',IN_ID)}catch(e){}};
+export const audioCfg=()=>({echoCancellation:false,noiseSuppression:false,autoGainControl:false,...(IN_ID?{deviceId:{exact:IN_ID}}:{})});
+// Pede o microfone na entrada escolhida. Se ela sumiu (cabo desligado), volta para a padrão e avisa.
+export async function pedeMic(){let ms;try{ms=await navigator.mediaDevices.getUserMedia({audio:audioCfg()})}
+ catch(e){if(!IN_ID||!['OverconstrainedError','NotFoundError','NotReadableError'].includes(e.name))throw e;IN_ID='';inSalva();
+  ms=await navigator.mediaDevices.getUserMedia({audio:audioCfg()});$('msg').textContent='A entrada escolhida não está ligada agora. Usando a padrão do aparelho.'}
+ inLista();return ms}
+export async function inLista(){const s=$('inSel');if(typeof navigator=='undefined'||!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices){const g=s.closest&&s.closest('.g');if(g)g.hidden=true;return}
+ let L=[];try{L=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind=='audioinput'&&d.deviceId&&!['default','communications'].includes(d.deviceId))}catch(e){}
+ s.textContent='';const op=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;s.append(o)};
+ op('','Padrão do aparelho');L.forEach((d,i)=>op(d.deviceId,d.label||`Entrada ${i+1} (libere o microfone para ver o nome)`));
+ if(IN_ID&&!L.some(d=>d.deviceId===IN_ID))op(IN_ID,'Entrada escolhida (desligada agora)');s.value=IN_ID}
+$('inSel').addEventListener('change',e=>{IN_ID=e.target.value;inSalva();$('msg').textContent=IN_ID?'Entrada escolhida: '+e.target.selectedOptions[0].textContent+'. Grave um trecho para conferir.':'Usando a entrada padrão do aparelho.'});
+if(typeof navigator!='undefined'&&navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',inLista);
+inLista();
+export let R={on:false};
+export async function recStart(){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('msg').textContent='Este navegador não deixa usar o microfone. Abra pelo site (https) no Chrome ou Safari.';return}
+ let ms;try{ms=await pedeMic()}catch(e){$('msg').textContent='Microfone bloqueado. Libere o acesso nas permissões do navegador (dentro do Claude ele não funciona: use o site).';return}
+ stop();const ctx=new AudioContext();await ctx.resume();const src=ctx.createMediaStreamSource(ms),sp=ctx.createScriptProcessor(4096,1,1),mute=ctx.createGain();mute.gain.value=0;
+ // Contagem: agenda os cliques no relógio do áudio (preciso) e só guarda o som a partir de PRE s antes do fim da contagem
+ const met=st.cnt.on&&st.cnt.met,bpm=st.cnt.on?st.cnt.bpm:0,spb=bpm?60/bpm:0,t1=ctx.currentTime+.2,cEnd=bpm?t1+st.bpb*spb:0;
+ if(bpm)for(let i=0;i<st.bpb;i++){clickAt(ctx,t1+i*spb,i==0);setTimeout(()=>{if(R.on&&R.cut){$('lvC').textContent=i+1;pop($('lvC'))}},Math.max(0,(t1+i*spb-ctx.currentTime)*1000))}
+ const lat=(ctx.outputLatency||0)+(ctx.baseLatency||0)+((ms.getAudioTracks()[0]?.getSettings?.().latency)||0);
+ R={on:true,lat,ctx,ms,sp,src,chunks:[],len:0,rate:ctx.sampleRate,hist:[],last:'',t0:performance.now()+Math.max(0,cEnd-ctx.currentTime)*1000,cut:bpm?cEnd-PRE:0,grid:bpm,met,
+  pc:[],pcl:0,cl:bpm?{t1,spb,cut:cEnd-PRE}:null};
+ // Metrônomo: agendador com folga (o setInterval só acorda; quem marca a hora exata é o relógio do áudio)
+ if(met){let k=st.bpb;R.mt=setInterval(()=>{while(t1+k*spb<ctx.currentTime+.15){clickAt(ctx,t1+k*spb,k%st.bpb==0,.7);k++}},40)}
+ // Bolinhas dos tempos: acompanham a contagem e, com metrônomo, a gravação inteira
+ const bx=$('lvB');bx.innerHTML='<i></i>'.repeat(st.bpb);bx.hidden=!bpm;
+ if(bpm){const dots=[...bx.children];const pulse=()=>{if(!R.on)return;const i=Math.floor((ctx.currentTime-t1)/spb);
+  if(!met&&i>=st.bpb){bx.hidden=true;return}dots.forEach((d,j)=>d.classList.toggle('on',i>=0&&j==i%st.bpb));R.raf=requestAnimationFrame(pulse)};pulse()}
+ sp.onaudioprocess=e=>{if(!R.on)return;let d=new Float32Array(e.inputBuffer.getChannelData(0));
+  // O som da contagem não entra na gravação, mas fica guardado à parte (R.pc) para medir o atraso (latConta)
+  if(R.cut){const tE=ctx.currentTime,tS=tE-d.length/R.rate;if(tE<=R.cut){R.pc.push(d);R.pcl+=d.length;return}
+   if(tS<R.cut){const k=Math.floor((R.cut-tS)*R.rate);R.pc.push(d.slice(0,k));R.pcl+=k;d=d.slice(k)}R.cut=0;$('lvH').textContent='';$('lvC').textContent='…'}
+  R.chunks.push(d);R.len+=d.length;if(R.len>R.rate*240)recStop()};
+ src.connect(sp);sp.connect(mute);mute.connect(ctx.destination);
+ $('recL').textContent='Parar';$('rec').classList.add('on');$('recX').hidden=false;$('live').hidden=false;$('lvC').textContent=bpm?'':'…';$('lvH').textContent=bpm?'contagem: comece a tocar no próximo 1':'';
+ $('msg').textContent=bpm?`Contando ${st.bpb} tempos a ${bpm} bpm. Comece a tocar logo depois.${met?' O metrônomo continua até você parar.':''}`:'Ouvindo. Toque a música e aperte Parar no fim.';
+ R.lb=(ms.getAudioTracks()[0]?.label||'').trim();if(R.lb)$('msg').textContent+=` Som entrando por: ${R.lb}.`;
+ R.an=ctx.createAnalyser();R.an.fftSize=1024;src.connect(R.an);vu();$('tbG').classList.add('rec');
+ R.iv=setInterval(liveTick,350)}
+// Medidor ao vivo (29/11/2026): uma barrinha por quadro com o pico do som que está chegando (escala em dB, de −54 a 0).
+// Mostra na hora se o microfone ou o cabo está mandando som (28/11: com o cabo OTG "parece que não grava").
+// Cinza durante a contagem (ainda não guarda), vermelho perto de saturar.
+export function vu(){const cv=$('lvW');if(!cv.getContext)return;const g=cv.getContext('2d'),an=R.an,buf=new Float32Array(an.fftSize),dpr=devicePixelRatio||1,cor=getComputedStyle($('lvC')).color;
+ const W=cv.width=Math.round(cv.clientWidth*dpr),H=cv.height=Math.round(cv.clientHeight*dpr),bw=3*dpr,n=Math.ceil(W/bw),h=new Float32Array(n);let k=0;
+ const draw=()=>{if(!R.on)return;an.getFloatTimeDomainData(buf);let p=0;for(const v of buf)p=Math.max(p,Math.abs(v));h[k++%n]=p;g.clearRect(0,0,W,H);
+  for(let i=0;i<n;i++){const v=h[(k+i)%n],db=v>0?20*Math.log10(v):-99,a=Math.max(dpr,Math.max(0,db+54)/54*H);g.fillStyle=v>.89?'#ff5146':R.cut?'rgba(255,255,255,.3)':cor;g.fillRect(i*bw,(H-a)/2,bw-dpr,a)}
+  R.vr=requestAnimationFrame(draw)};draw()}
+export function tail(sec){const need=Math.round(sec*R.rate),out=new Float32Array(Math.min(need,R.len));let k=out.length;for(let i=R.chunks.length-1;i>=0&&k>0;i--){const c=R.chunks[i],n=Math.min(k,c.length);out.set(c.subarray(c.length-n),k-n);k-=n}return out}
+export function liveTick(){if(R.cut)return;const s=Math.max(0,Math.floor((performance.now()-R.t0)/1000));$('lvT').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+ const x=rs(tail(.6),R.rate);if(x.length<N+HOP)return;let e=0;for(const v of x)e+=v*v;
+ // Não chega som nenhum (cabo ligado mas a entrada errada, ou o teclado não manda áudio pelo USB): avisa uma vez
+ R.pk=Math.max(R.pk||0,Math.sqrt(e/x.length));if(s>=4&&R.pk<.002&&!R.mudo){R.mudo=1;$('msg').textContent=`Não está chegando som${R.lb?' por "'+R.lb+'"':''}. Confira o cabo ou troque a "Entrada de som" e grave de novo.`}
+ if(Math.sqrt(e/x.length)<.004){$('lvC').textContent='…';return}
+ const F=frames(x),c=new Float32Array(12);F.chroma.forEach(q=>{for(let k=0;k<12;k++)c[k]+=q[k]});const m=Math.max(...c)||1,cn=c.map(v=>v/m),nn=Math.hypot(...cn)||1;
+ let bi=0,bv=-9;TPL.forEach((t,i)=>{let s2=0;for(let k=0;k<12;k++)s2+=t.v[k]*cn[k];s2=s2/nn+t.b;if(s2>bv){bv=s2;bi=i}});
+ const t=TPL[bi],name=SH[t.r]+Q[t.qi].s;if(name===R.cand)R.cnt++;else{R.cand=name;R.cnt=1}
+ if(R.cnt>=2&&name!==R.last){R.last=name;R.hist.push(name);$('lvC').textContent=name;pop($('lvC'));$('lvH').textContent=R.hist.slice(-12).join('  ')}}
+// Desliga microfone, metrônomo e painel ao vivo (vale para Parar e para Cancelar)
+export function recEnd(){R.on=false;clearInterval(R.iv);clearInterval(R.mt);cancelAnimationFrame(R.raf);cancelAnimationFrame(R.vr);$('tbG').classList.remove('rec');$('lvB').hidden=true;R.ms.getTracks().forEach(t=>t.stop());try{R.sp.disconnect();R.src.disconnect()}catch(e){}
+ $('recL').textContent='Gravar';$('rec').classList.remove('on');$('recX').hidden=true;$('live').hidden=true}
+// Cancelar (pedido do tio, 28/11/2026): começou a gravar e se arrependeu. Nada é guardado e a folha da tela fica como estava.
+export function recCancel(){if(!R.on)return;recEnd();R.ctx.close();$('msg').textContent='Gravação cancelada. A folha continua como estava.'}
+export async function recStop(){if(!R.on)return;recEnd();
+ if(R.len<R.rate*2){R.ctx.close();$('msg').textContent='Gravação curta demais. Toque pelo menos alguns compassos.';return}
+ aba('folha');const all=new Float32Array(R.len);let o=0;for(const c of R.chunks){all.set(c,o);o+=c.length}
+ // Atraso medido nos cliques da contagem (mais o começo da gravação, se o atraso passar do fim da contagem)
+ let med=null;if(R.cl&&R.pcl>0)try{const r=R.rate,P=R.pcl,x=new Float32Array(P+Math.min(all.length,Math.round(.9*r)));let k=0;for(const c of R.pc){x.set(c,k);k+=c.length}x.set(all.subarray(0,x.length-P),P);
+  const cl=[];for(let i=0;i<st.bpb;i++){const s=Math.round(P+(R.cl.t1+i*R.cl.spb-R.cl.cut)*r);if(s>=0)cl.push({i:s,f:i==0?2637:2093})}med=latConta(x,r,cl)}catch(e){}
+ $('ttl').textContent='Gravação de '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});st.demo=false;st.gravado=true;st.grid=R.grid?{bpm:R.grid,met:R.met,lat:med??R.lat,med:med!==null}:null;setSub(R.grid?`gravado com ${R.met?'metrônomo':'contagem'} a ${R.grid} bpm · ${med!==null?`atraso do som ${Math.round(med*1000)} ms · `:''}`:'gravado pelo microfone · ');
+ let x;try{const b=new AudioBuffer({length:all.length,sampleRate:R.rate,numberOfChannels:1});b.copyToChannel(all,0);const oc=new OfflineAudioContext(1,Math.ceil(b.duration*SR),SR),s=oc.createBufferSource();s.buffer=b;s.connect(oc.destination);s.start();x=(await oc.startRendering()).getChannelData(0)}catch(e){x=rs(all,R.rate)}
+ gvNovo(x,true);run(x);R.ctx.close()}
+// ---- Contagem: liga/desliga, bpm (40–200) e "bater ritmo". Fica salva no aparelho; o valor salvo é validado antes de usar.
+export const clampB=v=>{v=Math.round(+v);return Number.isFinite(v)?Math.min(200,Math.max(40,v)):80};
+st.cnt={on:true,bpm:80,met:false};try{const o=JSON.parse(localStorage.getItem('partitura.cnt')||'null');if(o&&typeof o=='object')st.cnt={on:o.on!==false,bpm:clampB(o.bpm),met:o.met===true}}catch(e){}
+export function cntSync(){$('cOn').setAttribute('aria-pressed',st.cnt.on);$('cMet').setAttribute('aria-pressed',st.cnt.on&&st.cnt.met);$('cBpm').value=st.cnt.bpm;try{localStorage.setItem('partitura.cnt',JSON.stringify(st.cnt))}catch(e){}}
+$('cOn').addEventListener('click',()=>{st.cnt.on=!st.cnt.on;cntSync()});
+// Metrônomo usa o bpm da contagem; ligar o metrônomo liga a contagem junto
+$('cMet').addEventListener('click',()=>{const v=!(st.cnt.on&&st.cnt.met);st.cnt.met=v;if(v)st.cnt.on=true;cntSync()});
+$('cDn').addEventListener('click',()=>{st.cnt.bpm=clampB(st.cnt.bpm-1);cntSync()});$('cUp').addEventListener('click',()=>{st.cnt.bpm=clampB(st.cnt.bpm+1);cntSync()});
+$('cBpm').addEventListener('change',e=>{st.cnt.bpm=clampB(e.target.value);cntSync()});
+// Bater ritmo (feedback do tio, 26/11/2026: "sem função"). pointerdown em vez de click: sem o atraso do click e sem o zoom
+// de toque duplo do celular, que engolia toques rápidos. Cada toque faz um clique e pisca; o resultado aparece no próprio botão.
+export let taps=[],tapT=0;const tapB=$('cTap');
+export function tap(){const t=performance.now();if(taps.length&&t-taps[taps.length-1]>2000)taps=[];taps.push(t);taps=taps.slice(-8);
+ try{st.ctx=st.ctx||new AudioContext();st.ctx.resume();clickAt(st.ctx,st.ctx.currentTime,taps.length==1,.7)}catch(e){}
+ tapB.classList.remove('flash');void tapB.offsetWidth;tapB.classList.add('flash');
+ if(taps.length>1){const iv=taps.slice(1).map((v,i)=>v-taps[i]).sort((a,b)=>a-b),d=iv[iv.length>>1]; // mediana: um toque torto não estraga a conta
+  st.cnt.bpm=clampB(60000/d);st.cnt.on=true;cntSync();tapB.textContent=`${st.cnt.bpm} bpm`;$('msg').textContent=`Andamento da contagem: ${st.cnt.bpm} bpm (${taps.length} toques).`}
+ else tapB.textContent='Continue…';
+ clearTimeout(tapT);tapT=setTimeout(()=>{tapB.textContent='Bater ritmo';taps=[]},2000)}
+tapB.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();tap()});
+tapB.addEventListener('click',e=>{if(e.detail===0)tap()}); // teclado (Enter/Espaço) gera click com detail 0
+cntSync();
