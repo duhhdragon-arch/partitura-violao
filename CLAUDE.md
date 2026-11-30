@@ -10,7 +10,9 @@ App web que escuta **violão ou teclado** (microfone ao vivo ou arquivo de áudi
 ## Arquivos
 | Arquivo | Função |
 |---|---|
-| `index.html` | App inteiro: HTML + CSS + JS num arquivo só, sem dependências nem build |
+| `index.html` | Só o HTML da página (desde 30/11/2026; antes tinha também o CSS e o JS) |
+| `css/app.css` | Todo o visual |
+| `js/app.js` | Todo o código do app (script comum, sem build). Ver "Divisão em módulos" |
 | `manifest.json` | PWA ("adicionar à tela inicial"), nome curto "Partitura" |
 | `icon.svg` | Ícone do app (pauta + nota + "C") |
 | `README.md` | Descrição curta do repositório |
@@ -114,8 +116,9 @@ Para **treino**, sem partitura. Botão `🔁 Looper` abre o `<dialog id="lp">`. 
 
 ## Offline (`sw.js`)
 - O registro só acontece em contexto seguro (HTTPS ou localhost).
-- Página: **rede primeiro**, com limite de 4 s e cópia em cache como reserva. Por isso não é preciso mudar `CACHE` a cada atualização do `index.html`.
-- Fontes, ícone e manifest: **cache primeiro**. Mudar `CACHE` (`partitura-vN`, hoje **v3**) quando a lista `ARQUIVOS` mudar **e sempre que algo em `bp/` mudar**.
+- Código do app (`index.html`, `css/`, `js/`): **rede primeiro**, com limite de 4 s, `cache:'no-cache'` (confere com o servidor por ETag em vez de usar o cache HTTP de 10 min do GitHub Pages) e cópia em cache como reserva. Por isso não é preciso mudar `CACHE` a cada atualização do app. Se só a página fosse rede primeiro, o celular podia juntar um `index.html` novo com um `js/app.js` velho.
+- Atualização testada (30/11/2026, perfil com o sw v3 recebendo a versão dividida): na 1ª visita ainda abre a página velha inteira (cache HTTP), sem misturar versões; da 2ª em diante, tudo novo, inclusive offline. Script fora do repositório.
+- Fontes, ícone e manifest: **cache primeiro**. Mudar `CACHE` (`partitura-vN`, hoje **v4**) quando a lista `ARQUIVOS` mudar **e sempre que algo em `bp/` mudar**.
 - `bp/` não está em `ARQUIVOS` (2 MB): é guardado na primeira vez que a Melodia abre e depois vem só do cache (cache primeiro, ignorando `?v=`). **Aconteceu no teste**: o navegador usou um `basic-pitch.js` velho do cache e a Melodia saiu errada. Por isso: trocar `CACHE` a cada mudança em `bp/`, e o código não depende de campos novos existirem (`q.o===0`, não `!q.o`).
 - Melodia offline: funciona depois da primeira vez com internet.
 - **Mesmo origin do Repertório Palco** (`duhhdragon-arch.github.io`): o CacheStorage é por origin, não por pasta. Cada app só apaga caches com o próprio prefixo (`partitura-` / `repertorio-`). Antes, o Repertório apagava tudo que não fosse dele; foi corrigido junto (v4). O mesmo vale para o `localStorage`: os dois apps enxergam as chaves um do outro, por isso as chaves têm prefixo (`partitura.*`, `repertorio_palco_*`).
@@ -197,12 +200,12 @@ Testado em Node com stubs de DOM:
 - Regressão depois da Melodia com IA: `teste2` igual, `teste4` 600/600, `teste3` igual (afinador intocado).
 
 ### Scripts de teste (`testes/`)
-Rodar da pasta do projeto. Todos carregam o `<script>` do `index.html` com `(0,eval)` e stubs mínimos de DOM.
+Rodar da pasta do projeto. Todos carregam o `js/app.js` (ou o `<script>` de um `index.html` antigo) com `(0,eval)` e stubs mínimos de DOM.
 - `node testes/teste2.js index.html saida.txt`: regressão (demos dos 5 timbres, contagem, correção, pacote do Repertório).
 - `node testes/teste3.js index.html`: afinador YIN, 48 formas de violão, Karplus-Strong.
 - `node testes/teste4.js index.html [violao,piano,orgao,strings,pad]`: andamento variável (precisa dar 600/600).
 - `node testes/teste5.js index.html` e depois `node index.html.tmp.js index.html` (apagar o .tmp.js depois): metrônomo vazando no microfone. Para testar latência, no .tmp.js somar `LAT` ao `lead` dos acordes e dos cliques e pôr `lat:EST` no `st.grid`.
-- `node testes/teste6.js <pasta que contém partitura-violao/> <porta>`: Melodia, método antigo × IA (`ORG=1`: órgão, strings e pad) (precisa de WebGL, então Chrome headless; não roda no Node). `DET=1` mostra caso a caso. Copiar `index.html`, `sw.js` e `bp/` para a pasta de teste e lembrar que o service worker guarda o `bp/` em cache: ao mudar `bp/`, usar perfil novo do Chrome ou trocar `CACHE`.
+- `node testes/teste6.js <pasta que contém partitura-violao/> <porta>`: Melodia, método antigo × IA (`ORG=1`: órgão, strings e pad) (precisa de WebGL, então Chrome headless; não roda no Node). `DET=1` mostra caso a caso. Copiar `index.html`, `sw.js`, `css/`, `js/` e `bp/` para a pasta de teste e lembrar que o service worker guarda o `bp/` em cache: ao mudar `bp/`, usar perfil novo do Chrome ou trocar `CACHE`.
 - `node testes/teste7.js <pasta que contém partitura-violao/> <porta> [atraso ms]`: looper (calibração, alinhamento, clique vazado).
 - `node testes/teste8.js <pasta que contém partitura-violao/> <porta> [pasta das capturas]`: Cancelar, Gravações (recarregar a página volta a última, com a correção de acorde; limite 8; apagar) e Compartilhar caindo para baixar. Precisa de **perfil novo** do Chrome (começa conferindo que abre na demo). Também cobre a Entrada de som (lista com nomes, escolha guardada, entrada sumida volta para a padrão). Tudo ok em 28/11/2026. Os testes Node (2, 3, 4) cortam o fim do script por regex a partir de `setIns(st.ins);`: ao mudar a inicialização, ajustar esse regex.
 - Gravação real pela página (27/11/2026, script fora do repositório): servir a pasta, `fetch` do arquivo, decodificar, `P.run(x)`, `P.setMode('melodia')`, esperar `st.BP` e listar `st.BP` + `st.A.bars[].notes`. Conferir as alturas com picos de FFT (8192 pontos) nos mesmos instantes.
@@ -261,10 +264,17 @@ Tudo em 25/11/2026.
 11. **Entrada MIDI por cabo (ideia guardada em 26/11/2026, para depois)**: o teclado do tio tem (Bluetooth só recebe áudio; USB TO HOST com MIDI e áudio 2×2) e o celular é Android. Com cabo USB-B ↔ USB-C (OTG) no Chrome: Web MIDI → Melodia e cifra pelas teclas exatas, e áudio limpo e com pouco atraso para o looper. Antes de programar, ele testa o cabo em https://midi.city. Só ler MIDI, nunca enviar (sem sysex).
 10. Capotraste no violão ("Capo 2: formas de G") e mais tipos de acorde (sus4, 9, baixo invertido), que o louvor usa muito (sugeridos ao autor em 25/11/2026).
 
+## Divisão em módulos (30/11/2026, combinado com o autor)
+O `index.html` tinha 137 KB (CSS + HTML + ~150 funções com variáveis globais). Plano em 3 etapas, cada uma num commit e com os testes 2 a 8 dando **o mesmo resultado** antes de seguir; `id`s e `__P` não mudam.
+1. **Feita (30/11/2026)**: CSS em `css/app.css` e JS em `js/app.js` (script comum, igualzinho ao de antes), `sw.js` v4 com rede primeiro para o código. Testes: 2, 4 e 5 idênticos; 3 varia sozinho (ruído aleatório), < 1 cent; 6 igual à tabela; 7 e 8 ok; offline com o Repertório ok; capturas iguais.
+2. Núcleo em módulos ES (`<script type="module">`), sem tocar na tela: `estado.js` (st, constantes, INS), `dsp.js` (FFT, frames, YIN, WAV), `ritmo.js` (beatsOf, latConta), `harmonia.js` (moldes, Viterbi, tom, solo), `melodia.js` (IA, limpeza, notas), `analise.js` (junta tudo). Os testes Node passam a importar esses módulos, sem stubs de DOM nem o regex do fim do script. Cuidado: módulo é `strict mode` e as declarações deixam de ser globais (o código já está dentro de `{ }`, então isso quase não muda).
+3. Interface: `pauta.js`, `sintese.js`, `gravar.js`, `guardar.js`, `looper.js`, `afinador.js`, `ui.js`.
+- Depois disso dá para ligar uma **Content-Security-Policy** (`script-src 'self'`), que bloqueia script injetado (XSS). Conferir na hora: o looper carrega o AudioWorklet por Blob URL (precisa de `blob:`) e se o TensorFlow.js roda sem `'unsafe-eval'`.
+
 ## Convenções
 - Interface e textos em português do Brasil.
 - **Repositório público** (decisão de 28/11/2026: continua público, é aprendizado; sem venda por enquanto). Este arquivo **não cita** nomes de pessoas, marcas ou modelos dos aparelhos da família, nem dados de contato: escrever "o autor", "o tio", "o teclado", "o celular". Esses detalhes ficam na memória local do Claude, fora do Git. Gravações ficam em `audio/` (no `.gitignore`). Licença: `LICENSE`, todos os direitos reservados, com as exceções de `bp/` (Apache 2.0) e `fonts/` (OFL).
-- Manter tudo num `index.html` autocontido enquanto der. Sem frameworks nem build.
+- Sem frameworks nem build: o GitHub Pages serve os arquivos como estão. Desde 30/11/2026 (ok do autor) o app não é mais um arquivo só; ver "Divisão em módulos".
 - Valores numéricos de ajuste ficam como constantes no topo do script ou documentados aqui.
 - **Código de terceiros** (`bp/`): versão fixa, baixado do npm com verificação de integridade, hash anotado aqui, licença junto e crédito no rodapé. Para atualizar: baixar a versão nova numa pasta isolada, ler o que mudou, conferir licença, atualizar a tabela de hashes e trocar `CACHE`. Não carregar de CDN (privacidade e cadeia de suprimentos).
-- Editar `index.html` com scripts Node de substituição exata (`R(antigo, novo)` que falha se não achar). Cuidado: `git stash`/checkout converte o arquivo para CRLF (autocrlf) e as substituições com `\n` deixam de achar; normalizar para LF antes.
+- Editar `index.html`/`js/app.js` com scripts Node de substituição exata (`R(antigo, novo)` que falha se não achar). Cuidado: `git stash`/checkout converte o arquivo para CRLF (autocrlf) e as substituições com `\n` deixam de achar; normalizar para LF antes.

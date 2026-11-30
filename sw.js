@@ -1,9 +1,12 @@
 // Service worker do Partitura: deixa o app abrir sem internet (igreja, ensaio, lugar sem sinal).
 //
 // Estratégia:
-// - Página (index.html): "rede primeiro". Com internet, sempre pega a versão nova; sem internet
-//   (ou se a rede demorar mais de 4 s), usa a cópia guardada. Por isso não é preciso mudar o
-//   CACHE a cada atualização do index.html.
+// - Código do app (index.html, css/, js/): "rede primeiro". Com internet, sempre pega a versão nova;
+//   sem internet (ou se a rede demorar mais de 4 s), usa a cópia guardada. Por isso não é preciso
+//   mudar o CACHE a cada atualização do app. Desde 30/11/2026 o app tem vários arquivos: se só a
+//   página fosse "rede primeiro", o celular podia juntar um index.html novo com um js/app.js velho
+//   e quebrar. Pede com cache:'no-cache' para o navegador conferir com o servidor (ETag) em vez de
+//   usar a cópia do cache HTTP (o GitHub Pages deixa guardar por 10 min).
 // - Fontes, ícone e manifest: "cache primeiro" (quase nunca mudam).
 //
 // ATENÇÃO: o Repertório Palco está no MESMO origin (duhhdragon-arch.github.io) e o CacheStorage é
@@ -12,9 +15,9 @@
 // o leitor de notas (bp/) é guardado na primeira vez que a Melodia abre e depois vem só do cache
 // ("cache primeiro", ignorando ?v=), então sem trocar CACHE o aparelho continua com a versão velha.
 const PREFIXO = 'partitura-';
-const CACHE = PREFIXO + 'v3';
+const CACHE = PREFIXO + 'v4';
 const ARQUIVOS = [
-  './', './manifest.json', './icon.svg', './fonts.css',
+  './', './css/app.css', './js/app.js', './manifest.json', './icon.svg', './fonts.css',
   './fonts/archivo-latin.woff2', './fonts/archivo-latin-ext.woff2',
   './fonts/inter-latin.woff2', './fonts/inter-latin-ext.woff2',
   './fonts/noto-music-music.woff2',
@@ -33,20 +36,29 @@ self.addEventListener('activate', (e) => {
 
 const comPrazo = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('lento')), ms))]);
 
+// Rede primeiro, guardando a cópia em `chave` (sem ?v= e afins)
+const redePrimeiro = (url, chave) => (async () => {
+  const c = await caches.open(CACHE);
+  const rede = fetch(url, { cache: 'no-cache', credentials: 'same-origin' })
+    .then((r) => { if (r.ok) c.put(chave, r.clone()); return r; });
+  try { return await comPrazo(rede, 4000); } catch {
+    return (await c.match(chave)) || rede; // sem cópia guardada: espera a rede mesmo
+  }
+})();
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   // Só cuida do que é deste app: GET, mesmo origin e dentro da pasta dele
   if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope)) return;
-  const pagina = req.mode === 'navigate' || /\/(index\.html)?$/.test(new URL(req.url).pathname);
+  const u = new URL(req.url);
+  const rel = u.pathname.slice(new URL(self.registration.scope).pathname.length);
 
-  if (pagina) {
-    e.respondWith((async () => {
-      const c = await caches.open(CACHE);
-      const rede = fetch(req).then((r) => { if (r.ok) c.put('./', r.clone()); return r; });
-      try { return await comPrazo(rede, 4000); } catch {
-        return (await c.match('./')) || rede; // sem cópia guardada: espera a rede mesmo
-      }
-    })());
+  if (req.mode === 'navigate' || rel === '' || rel === 'index.html') {
+    e.respondWith(redePrimeiro(req.url, './'));
+    return;
+  }
+  if (/^(css|js)\//.test(rel)) {
+    e.respondWith(redePrimeiro(u.origin + u.pathname, './' + rel));
     return;
   }
 
