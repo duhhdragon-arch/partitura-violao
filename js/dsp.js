@@ -28,17 +28,36 @@ export function frames(x){
 // melodia inteira meio tempo para o lado. Na contagem só tocam os cliques, em horas que o app conhece, e ninguém está
 // tocando ainda. x: áudio (taxa sr) desde o início do trecho guardado; cl: [{i (amostra em que o clique foi tocado), f (Hz)}].
 // Demodula (I/Q, janela de 3 ms) e procura de 0 a 0,7 s o atraso em que os cliques aparecem juntos; o 1º (2637 Hz, os
-// outros 2093) é único e tira a dúvida de um tempo inteiro. Precisa de 2 cliques 8× acima do ruído; com fone de ouvido o
-// microfone não ouve o clique e volta null (fica a estimativa do navegador).
+// outros 2093) é único e tira a dúvida de um tempo inteiro. Com fone de ouvido o microfone não ouve o clique e volta
+// null (fica a estimativa do navegador). Regra de ouro: nunca um atraso errado; na dúvida, null (testes/teste10.mjs).
+// Só conta como clique (30/11/2026, a 1ª versão "mediu" 486–617 ms no bipe de onda quadrada do microfone falso do Chrome):
+// - forte: 8× acima do ruído (mediana) naquela frequência;
+// - ESTREITO: numa janela de 20 ms (separa ±50 Hz) a frequência do clique tem 3× mais que as vizinhas (±150 e ±300 Hz).
+//   Clique é seno puro; pulso, batida, ruído e onda quadrada espalham energia (até o harmônico de um bipe de 440 Hz em
+//   2200 Hz, perto dos 2093, cai numa vizinha);
+// - com SUBIDA: de 25 a 8 ms antes estava quieto (< 1/4 do pico). Nota segurada já estava soando;
+// - e pelo menos 3 cliques (no 3/4, os 3) concordando a menos de 20 ms. A validação entra na própria busca, para um bipe
+//   que coincide com o tempo não roubar o lugar dos cliques de verdade.
+export const LAT_ESTREITO=3,LAT_MIN=3;
 export function latConta(x,sr,cl){const W=Math.max(8,Math.round(.003*sr)),n=x.length,E={};
  for(const f of new Set(cl.map(c=>c.f))){const w=2*Math.PI*f/sr,e=new Float32Array(n);let si=0,sq=0;
   for(let i=0;i<n;i++){si+=x[i]*Math.cos(w*i);sq+=x[i]*Math.sin(w*i);if(i>=W){si-=x[i-W]*Math.cos(w*(i-W));sq-=x[i-W]*Math.sin(w*(i-W))}e[i]=Math.hypot(si,sq)/W}
   E[f]={e,fl:Float32Array.from(e).sort()[n>>1]||1e-9}}
- const at=(c,d)=>{const{e,fl}=E[c.f],a=c.i+d;if(a<0||a+W>=n)return 0;let m=0;for(let k=a;k<a+2*W;k++)m=Math.max(m,e[k]);return m/fl};
- let bd=-1,bs=-1;for(let d=0;d<=.7*sr;d+=Math.round(sr/1000)){let s=0;for(const c of cl)s+=Math.min(30,at(c,d));if(s>bs){bs=s;bd=d}}
- const ds=[];for(const c of cl){if(at(c,bd)<8)continue;const{e}=E[c.f];let p=c.i+bd,pk=0;for(let k=p;k<p+2*W&&k<n;k++)if(e[k]>pk){pk=e[k];p=k}
-  while(p>0&&e[p-1]>=pk/2)p--;ds.push((p-c.i)/sr-.0015)}
- if(ds.length<2)return null;ds.sort((a,b)=>a-b);const md=ds[ds.length>>1];return ds.filter(v=>Math.abs(v-md)<.02).length>=2?Math.max(0,md):null}
+ const L=Math.round(.02*sr),han=new Float32Array(L).map((_,k)=>.5-.5*Math.cos(2*Math.PI*k/L));
+ const mag=(p,f)=>{const w=2*Math.PI*f/sr;let si=0,sq=0;for(let k=0;k<L;k++){const v=x[p+k]*han[k];si+=v*Math.cos(w*k);sq+=v*Math.sin(w*k)}return Math.hypot(si,sq)};
+ // onda do clique que começa perto de a: pico em [a,a+2W], volta até meia altura; null se não parece clique
+ const cache=new Map();
+ const onset=(c,a)=>{const{e}=E[c.f];let p=a,pk=0;for(let k=a;k<a+2*W&&k<n;k++)if(e[k]>pk){pk=e[k];p=k}
+  while(p>0&&e[p-1]>=pk/2)p--;const key=c.f+':'+p;if(cache.has(key))return cache.get(key);let ok=p+L<n;
+  if(ok){const b0=p-Math.round(.025*sr),b1=p-Math.round(.008*sr);let m=0,k0=Math.max(0,b0);for(let k=k0;k<b1;k++)m=Math.max(m,e[k]);if(b1<=k0||m>=pk/4)ok=false}
+  if(ok){const m0=mag(p,c.f);for(const o of[-300,-150,150,300])if(m0<LAT_ESTREITO*mag(p,c.f+o)){ok=false;break}}
+  const r=ok?p:null;cache.set(key,r);return r};
+ const at=(c,d)=>{const{e,fl}=E[c.f],a=c.i+d;if(a<0||a+W>=n)return 0;let m=0;for(let k=a;k<a+2*W;k++)m=Math.max(m,e[k]);m/=fl;return m>=8&&onset(c,a)!==null?m:0};
+ let bd=-1,bs=0;for(let d=0;d<=.7*sr;d+=Math.round(sr/1000)){let s=0;for(const c of cl)s+=Math.min(30,at(c,d));if(s>bs){bs=s;bd=d}}
+ if(bd<0)return null;
+ const ds=[];for(const c of cl){if(!at(c,bd))continue;const p=onset(c,c.i+bd);if(p!==null)ds.push((p-c.i)/sr-.0015)}
+ const need=Math.min(LAT_MIN,cl.length);if(ds.length<need)return null;
+ ds.sort((a,b)=>a-b);const md=ds[ds.length>>1];return ds.filter(v=>Math.abs(v-md)<.02).length>=need?Math.max(0,md):null}
 
 export function rs(x,from){if(from==SR)return x;const r=from/SR,n=Math.floor(x.length/r),y=new Float32Array(n);for(let i=0;i<n;i++){const p=i*r,a=Math.floor(p),f=p-a;y[i]=(x[a]||0)*(1-f)+(x[a+1]||0)*f}return y}
 
