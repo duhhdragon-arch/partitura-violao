@@ -19,17 +19,36 @@ export const lpL=()=>LP.lat/1000,lpLoopS=()=>LP.len/LP.sr,lpBeatS=()=>LP.len/LP.
 export function notch(x,f,sr,Q){const w=2*Math.PI*f/sr,al=Math.sin(w)/(2*Q),c=Math.cos(w),a0=1+al,b0=1/a0,b1=-2*c/a0,a2=(1-al)/a0;
  let x1=0,x2=0,y1=0,y2=0;for(let i=0;i<x.length;i++){const v=x[i],y=b0*v+b1*x1+b0*x2-b1*y1-a2*y2;x2=x1;x1=v;y2=y1;y1=y;x[i]=y}}
 // Início de um clique de 2637 Hz: demodula (I/Q), janela de 2 ms e volta do pico até metade dele. -1 se não achou com folga sobre o ruído.
-export function lpOnset(x,sr){const w=2*Math.PI*2637/sr,W=Math.max(8,Math.round(.002*sr)),n=x.length,I=new Float32Array(n),Qd=new Float32Array(n),e=new Float32Array(n);
+export function lpOnset(x,sr,f=2637,jan=.002){const w=2*Math.PI*f/sr,W=Math.max(8,Math.round(jan*sr)),n=x.length,I=new Float32Array(n),Qd=new Float32Array(n),e=new Float32Array(n);
  for(let i=0;i<n;i++){I[i]=x[i]*Math.cos(w*i);Qd[i]=x[i]*Math.sin(w*i)}let si=0,sq=0,pk=0,pi=0;
  for(let i=0;i<n;i++){si+=I[i];sq+=Qd[i];if(i>=W){si-=I[i-W];sq-=Qd[i-W]}e[i]=Math.hypot(si,sq);if(e[i]>pk){pk=e[i];pi=i}}
  const fl=Float32Array.from(e).sort()[n>>1];if(pk<1e-5||pk<fl*8)return -1;let i=pi;while(i>0&&e[i-1]>=pk/2)i--;return i}
-// Clique que vazou no microfone: um notch estreito tira só ~7 dB (o clique é curto, o som dele se espalha). Então usa um notch
-// largo e forte (~-35 dB), mas SÓ em volta da hora de cada clique (o app sabe quando cada um tocou), e o resto fica intacto.
-export function lpTiraClique(raw,f0){const sr=LP.sr,fx=raw.slice();for(let p=0;p<2;p++){notch(fx,2093,sr,3);notch(fx,2637,sr,3)}
- const bs=lpBeatS(),L=lpL(),a=Math.round(.03*sr),b=Math.round(.11*sr),cf=Math.round(.005*sr),
-  k0=Math.floor((f0/sr-L-LP.T0)/bs)-1,k1=Math.ceil(((f0+raw.length)/sr-L-LP.T0)/bs)+1;
- for(let k=k0;k<=k1;k++){const c=Math.round((LP.T0+k*bs+L)*sr)-f0;
-  for(let i=Math.max(0,c-a);i<Math.min(raw.length,c+b);i++){const w=Math.min(1,Math.min(i-(c-a),c+b-i)/cf);raw[i]=raw[i]*(1-w)+fx[i]*w}}}
+// Clique que vazou no microfone (alto-falante). Até 01/12/2026 era um notch largo (~1,7 a 2,9 kHz, -35 dB) em volta da hora
+// de CADA clique, vazado ou não: no pad (som contínuo) isso abria um buraco no agudo a cada tempo e soava como o acorde
+// batido de novo (exportação do tio, 01/12/2026). Agora: (1) só mexe onde o clique aparece mesmo na gravação (com fone,
+// nada); (2) o clique é um seno de frequência e envelope conhecidos, então acha a hora exata e SUBTRAI a parte do som que
+// tem aquele formato (mínimos quadrados: ganho e fase, que é o que o alto-falante muda num seno); (3) o que sobra (eco da
+// sala) sai com um notch estreito (Q 30, ~90 Hz) só por 0,15 s. O resto do som fica intacto.
+export const CK_Q=30;
+export function lpTiraClique(raw,f0){const sr=LP.sr,bs=lpBeatS(),L=lpL(),bb=LP.bpb||4,n=Math.round(.08*sr),fx={},
+  k0=Math.floor((f0/sr-L-LP.T0)/bs)-LP.bpb-1,k1=Math.ceil(((f0+raw.length)/sr-L-LP.T0)/bs)+1,achou=[];
+ for(let k=k0;k<=k1;k++){const acc=((k%bb)+bb)%bb==0,f=acc?2637:2093,A=(acc?.6:.4)*(k<0?.9:.6),w=2*Math.PI*f/sr,
+   c=Math.round((LP.T0+k*bs+L)*sr)-f0,a=Math.max(0,c-Math.round(.15*sr)),z=Math.min(raw.length,c+Math.round(.25*sr));
+  if(z-a<Math.round(.2*sr))continue;const o=lpOnset(raw.subarray(a,z),sr,f,.01);if(o<0)continue;
+  // molde do clique (o mesmo de clickAt): sobe em 5 ms e cai até 0,001 em 60 ms
+  const ec=new Float32Array(n),es=new Float32Array(n);
+  for(let i=0;i<n;i++){const t=i/sr,e=t<.005?t/.005:Math.pow(.001/A,(t-.005)/.055);ec[i]=e*Math.cos(w*i);es[i]=e*Math.sin(w*i)}
+  let best=-1,bp=0,ba=0,bq=0,bm=0;
+  for(let p=Math.max(0,a+o-Math.round(.012*sr));p<=Math.min(raw.length-Math.round(.01*sr),a+o+Math.round(.008*sr));p++){
+   const m=Math.min(n,raw.length-p);let x=0,y=0,cc=0,ss=0,cs=0; // no fim do trecho o clique pode estar cortado: usa só o pedaço que cabe
+   for(let i=0;i<m;i++){const v=raw[p+i],c1=ec[i],s1=es[i];x+=v*c1;y+=v*s1;cc+=c1*c1;ss+=s1*s1;cs+=c1*s1}
+   const det=cc*ss-cs*cs;if(det<=0)continue;const ga=(x*ss-y*cs)/det,gb=(y*cc-x*cs)/det,ex=ga*x+gb*y;if(ex>best){best=ex;bp=p;ba=ga;bq=gb;bm=m}}
+  if(best<=0)continue;for(let i=0;i<bm;i++)raw[bp+i]-=ba*ec[i]+bq*es[i];achou.push([bp,f])}
+ // o notch vem depois de TODAS as subtrações (senão a cópia filtrada ainda teria os cliques seguintes)
+ const cf=Math.round(.005*sr);for(const[bp,f]of achou){if(!fx[f]){fx[f]=raw.slice();notch(fx[f],f,sr,CK_Q)}
+  const u=Math.max(0,bp-Math.round(.002*sr)),v=Math.min(raw.length,bp+Math.round(.15*sr));
+  for(let i=u;i<v;i++){const m=Math.min(1,Math.min(i-u,v-i)/cf);raw[i]=raw[i]*(1-m)+fx[f][i]*m}}
+ return achou.length}
 export function lpGrab(f0,n){const y=new Float32Array(n);for(const c of LP.ch){const a=c.f-f0;if(a>=n||a+c.d.length<=0)continue;const s=Math.max(0,-a),e=Math.min(c.d.length,n-a);y.set(c.d.subarray(s,e),a+s)}return y}
 export async function lpMic(){if(LP.ctx)return true;
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.AudioWorkletNode){lpMsg('Este navegador não tem o que o looper precisa. Use o Chrome ou o Safari atualizados, pelo site.');return false}
@@ -86,7 +105,10 @@ export function lpFinish(){const tk=LP.take;LP.take=null;const sr=LP.sr,M=Math.r
  let p=0;for(let i=M;i<raw.length-M;i++)p=Math.max(p,Math.abs(raw[i]));
  if(p<.003){lpMsg('Não ouvi nada nessa volta. Chegue o aparelho mais perto do instrumento.');if(!LP.layers.length)lpHalt();lpUI();return}
  const ly={raw,off0:b0-f0,on:true};ly.buf=lpBuf(ly);LP.layers.push(ly);lpMix();if(LP.T0!=null)lpStart(ly,LP.ctx.currentTime+.03);
- lpMsg(LP.layers.length==1?'Loop gravado. Toque por cima à vontade, ou grave uma camada.':`Camada ${LP.layers.length} gravada.`);lpUI()}
+ // Pedido do tio (01/12/2026): o metrônomo serve para gravar o 1º loop; depois o próprio loop marca o tempo. Então o clique
+ // desliga sozinho (o botão ♩ Clique liga de novo). Com ele desligado, nada vaza nas camadas e não há o que tirar.
+ const des=LP.layers.length==1&&LP.click;if(des)LP.click=false;
+ lpMsg(LP.layers.length==1?'Loop gravado. '+(des?'O clique desligou: agora o próprio loop marca o tempo (♩ Clique liga de novo). ':'')+'Toque por cima à vontade, ou grave uma camada.':`Camada ${LP.layers.length} gravada.`);lpUI()}
 export function lpPlay(){if(!LP.ctx)return;if(LP.T0!=null){lpHalt();lpUI();return}if(!LP.layers.length)return;LP.T0=LP.ctx.currentTime+.1;LP.k=0;LP.layers.forEach(l=>lpStart(l,LP.T0));lpUI()}
 export function lpSetLat(ms,src){LP.lat=Math.max(0,Math.min(600,Math.round(ms)));LP.src=src;LP.saved={ms:LP.lat,src};try{localStorage.setItem('partitura.lat',JSON.stringify(LP.saved))}catch(e){}
  if(LP.ctx){const at=LP.ctx.currentTime+.05;LP.layers.forEach(l=>{l.buf=lpBuf(l);if(LP.T0!=null)lpStart(l,at)})}lpUI()}
@@ -143,8 +165,8 @@ export function lpClose(){clearInterval(LP.iv);lpHalt();LP.cal=false;if(LP.ms)LP
 $('lpBtn').addEventListener('click',async()=>{if(R.on){$('msg').textContent='Pare a gravação antes de abrir o looper.';return}stop();lpMsg('');$('lpD').open=!(LP.saved&&LP.saved.src=='calibrado');$('lp').showModal();lpUI();await lpMic();lpUI()});
 $('lp').addEventListener('close',lpClose);
 $('lpRec').addEventListener('click',lpRec);$('lpPlay').addEventListener('click',lpPlay);$('lpCal').addEventListener('click',lpCal);$('lpCalT').addEventListener('click',lpCalT);
-$('lpUndo').addEventListener('click',()=>{const l=LP.layers.pop();if(l&&l.src)try{l.src.stop()}catch(e){}if(!LP.layers.length)lpHalt();lpMix();lpMsg('Última camada apagada.');lpUI()});
-$('lpClr').addEventListener('click',()=>{if(!confirm('Apagar o loop e todas as camadas?'))return;lpHalt();LP.layers=[];lpMsg('');lpUI()});
+$('lpUndo').addEventListener('click',()=>{const l=LP.layers.pop();if(l&&l.src)try{l.src.stop()}catch(e){}if(!LP.layers.length){lpHalt();LP.click=true}lpMix();lpMsg('Última camada apagada.');lpUI()});
+$('lpClr').addEventListener('click',()=>{if(!confirm('Apagar o loop e todas as camadas?'))return;lpHalt();LP.layers=[];LP.click=true;lpMsg('');lpUI()});
 $('lpClk').addEventListener('click',()=>{LP.click=!LP.click;lpUI()});
 $('lpN').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(b&&!b.disabled){LP.n=+b.dataset.n;lpUI()}});
 $('lpDn').addEventListener('click',()=>{st.cnt.bpm=clampB(st.cnt.bpm-1);cntSync();lpUI()});$('lpUp').addEventListener('click',()=>{st.cnt.bpm=clampB(st.cnt.bpm+1);cntSync();lpUI()});

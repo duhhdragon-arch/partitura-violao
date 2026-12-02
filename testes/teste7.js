@@ -23,10 +23,13 @@ const PAGINA=async function(D){const P=window.__P,LP=P.LP,$=id=>document.getElem
  // 2) loop de 2 compassos a 120 bpm: notas Lá 440 em cada tempo
  LP.n=2;st=P.st;st.cnt.bpm=120;st.bpb=4;$('lpRec').click();for(let i=0;i<50&&LP.T0==null;i++)await esp(20);
  const T0=LP.T0,bs=.5;for(let i=0;i<8;i++)nota(T0+i*bs,440);
+ // "pad" contínuo em 2350 Hz (entre os dois cliques) o loop inteiro: tirar o clique não pode abrir buraco nele a cada tempo (01/12/2026)
+ {const c=LP.ctx,o=c.createOscillator(),g=c.createGain();o.frequency.value=2350;g.gain.value=.05;o.connect(g);g.connect(window.__mic);o.start(T0-.2);o.stop(T0+4.6)}
  while(!LP.layers.length&&LP.take)await esp(100);out.camadas1=LP.layers.length;if(!LP.layers.length)return JSON.stringify({...out,erro:'loop não gravado',msg:$('lpM').textContent});
  out.loopSeg=(LP.len/LP.sr).toFixed(4);out.loopErrosMs=erros(LP.layers[0].buf,440,[0,1,2,3,4,5,6,7].map(i=>i*bs));
  // clique que vazou no microfone: energia em 2637/2093 Hz no loop, comparada com a nota
- {const x=LP.layers[0].buf.getChannelData(0),sr=LP.sr,mx=a=>{let m=0;for(const v of a)if(v>m)m=v;return m},eN=mx(env(x,440,sr)),eC=mx(env(x,2637,sr)),eC2=mx(env(x,2093,sr));out.cliqueVsNotaDb=Math.round(20*Math.log10(Math.max(eC,eC2)/eN))}
+ {const x=LP.layers[0].buf.getChannelData(0),sr=LP.sr,mx=a=>{let m=0;for(const v of a)if(v>m)m=v;return m},eN=mx(env(x,440,sr)),eC=mx(env(x,2637,sr)),eC2=mx(env(x,2093,sr));out.cliqueVsNotaDb=Math.round(20*Math.log10(Math.max(eC,eC2)/eN))
+  const ep=env(x,2350,sr);let lo=1e9,hi=0;for(let i=Math.round(.3*sr);i<x.length-Math.round(.4*sr);i++){lo=Math.min(lo,ep[i]);hi=Math.max(hi,ep[i])}out.padVariaDb=(20*Math.log10(lo/hi)).toFixed(1);out.cliqueDepois=LP.click}
  // 3) camada 2 com o loop tocando: Mi 660 nos contratempos
  await esp(300);$("lpRec").click();for(let i=0;i<50&&!LP.take;i++)await esp(20);const Tb=LP.take.Tb;for(let i=0;i<8;i++)nota(Tb+(i+.5)*bs,660);
  while(LP.take)await esp(100);out.camadas2=LP.layers.length;out.camada2ErrosMs=erros(LP.layers[1].buf,660,[0,1,2,3,4,5,6,7].map(i=>(i+.5)*bs));
