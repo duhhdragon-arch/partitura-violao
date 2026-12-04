@@ -49,6 +49,13 @@ const PAGINA=async function(D){const P=window.__P,LP=P.LP,$=id=>document.getElem
   $('lpL').querySelector('button').click();const r2=P.lpExporta();
   const so2=LP.layers[1].buf.getChannelData(0);let d2=0;for(let i=0;i<n;i+=7)d2=Math.max(d2,Math.abs(r2.y[i]-so2[i]*.9));out.exportaSemCamada1=d2<1e-5;
   $('lpL').querySelector('button').click()}
+ // 4c) camada nova herda o ajuste da anterior (04/12/2026): adianta a camada 2 em 40 ms, grava a 3 (Lá 880 nos tempos)
+ //     e ela tem que sair com o mesmo deslocamento da 2 já adiantada; depois desfaz a 3 para o passo 5 seguir igual
+ {$("lpAs").value="1";$("lpAs").dispatchEvent(new Event("change"));$("lpAd").click();$("lpAd").click();const e2=erros(LP.layers[1].buf,660,[0,1,2,3].map(i=>(i+.5)*bs));
+  await esp(300);$("lpRec").click();for(let i=0;i<50&&!LP.take;i++)await esp(20);const Tb3=LP.take.Tb;for(let i=0;i<8;i++)nota(Tb3+i*bs,880);
+  while(LP.take)await esp(100);const l3=LP.layers[2];
+  out.camada3Herda=`adj=${l3&&l3.adj} | camada2 ${e2.join(" ")} | camada3 ${l3?erros(l3.buf,880,[0,1,2,3].map(i=>i*bs)).join(" "):"-"} | ${$("lpM").textContent}`;
+  $('lpUndo').click();$("lpAs").value="1";$("lpAs").dispatchEvent(new Event("change"));$("lpAt").click();$("lpAt").click()}
  // 5) mudo, desfazer, apagar, fechar
  $('lpL').querySelector('button').click();out.mudo=LP.layers[0].on===false;
  $('lpUndo').click();out.depoisDesfazer=LP.layers.length;window.confirm=()=>true;$('lpClr').click();out.depoisApagar=LP.layers.length+' tocando='+(LP.T0!=null);

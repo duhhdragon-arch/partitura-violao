@@ -104,11 +104,15 @@ export function lpFinish(){const tk=LP.take;LP.take=null;const sr=LP.sr,M=Math.r
  const raw=lpGrab(f0,LP.len+tl+2*M);lpTiraClique(raw,f0);
  let p=0;for(let i=M;i<raw.length-M;i++)p=Math.max(p,Math.abs(raw[i]));
  if(p<.003){lpMsg('Não ouvi nada nessa volta. Chegue o aparelho mais perto do instrumento.');if(!LP.layers.length)lpHalt();lpUI();return}
- const ly={raw,off0:b0-f0,on:true};ly.buf=lpBuf(ly);LP.layers.push(ly);lpMix();if(LP.T0!=null)lpStart(ly,LP.ctx.currentTime+.03);
+ // Camada nova já vem com o ajuste da anterior (tio, 04/12/2026: 8 camadas de voz, todas atrasando e acertadas uma a uma).
+ // Se sobra um atraso, ele se repete em toda camada, e quem canta segue a camada anterior: o erro ia se somando. A camada 1
+ // (o loop base) não conta: o ajuste dela é em relação ao clique, não ao atraso de quem grava por cima.
+ const ant=LP.layers.length>1?LP.layers[LP.layers.length-1].adj||0:0;
+ const ly={raw,off0:b0-f0,on:true,adj:ant};ly.buf=lpBuf(ly);LP.layers.push(ly);lpMix();if(LP.T0!=null)lpStart(ly,LP.ctx.currentTime+.03);
  // Pedido do tio (01/12/2026): o metrônomo serve para gravar o 1º loop; depois o próprio loop marca o tempo. Então o clique
  // desliga sozinho (o botão ♩ Clique liga de novo). Com ele desligado, nada vaza nas camadas e não há o que tirar.
  const des=LP.layers.length==1&&LP.click;if(des)LP.click=false;
- lpMsg(LP.layers.length==1?'Loop gravado. '+(des?'O clique desligou: agora o próprio loop marca o tempo (♩ Clique liga de novo). ':'')+'Toque por cima à vontade, ou grave uma camada.':`Camada ${LP.layers.length} gravada.`);lpUI()}
+ lpMsg(LP.layers.length==1?'Loop gravado. '+(des?'O clique desligou: agora o próprio loop marca o tempo (♩ Clique liga de novo). ':'')+'Toque por cima à vontade, ou grave uma camada.':`Camada ${LP.layers.length} gravada`+(ant?`, já ${ant>0?'adiantada':'atrasada'} ${Math.abs(ant)} ms como a anterior (Adiantar/Atrasar acertam).`:'.'));lpUI()}
 export function lpPlay(){if(!LP.ctx)return;if(LP.T0!=null){lpHalt();lpUI();return}if(!LP.layers.length)return;LP.T0=LP.ctx.currentTime+.1;LP.k=0;LP.layers.forEach(l=>lpStart(l,LP.T0));lpUI()}
 export function lpSetLat(ms,src){LP.lat=Math.max(0,Math.min(600,Math.round(ms)));LP.src=src;LP.saved={ms:LP.lat,src};try{localStorage.setItem('partitura.lat',JSON.stringify(LP.saved))}catch(e){}
  if(LP.ctx){const at=LP.ctx.currentTime+.05;LP.layers.forEach(l=>{l.buf=lpBuf(l);if(LP.T0!=null)lpStart(l,at)})}lpUI()}
