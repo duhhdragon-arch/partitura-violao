@@ -82,7 +82,7 @@
   <div class="cnt"><div class="seg"><button id="tDn" aria-label="Mais lento">−</button><input id="tBpm" type="number" inputmode="numeric" min="40" max="200" value="80" aria-label="Andamento do metrônomo em bpm"><span class="u">bpm</span><button id="tUp" aria-label="Mais rápido">+</button></div>
   <button id="tTap" title="Bata no ritmo da música algumas vezes">Bater ritmo</button></div>
   <div class="tmr"><button id="tOuv" class="pri big" aria-pressed="false">▶︎ Tocar</button><span class="bts" id="tBt" aria-hidden="true"></span></div></div>
- <div class="card"><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-2a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v2a4 4 0 0 1-4 4H4"/></svg></span><h2>Looper</h2><p>Grave 1, 2, 4 ou 8 compassos e eles ficam repetindo para você treinar por cima. Dá para gravar outras camadas e exportar o resultado como áudio.</p><button id="lpBtn" class="pri big" title="Grava alguns compassos e repete, para treinar por cima">Abrir o looper</button></div>
+ <div class="card"><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-2a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v2a4 4 0 0 1-4 4H4"/></svg></span><h2>Looper</h2><p>Grave 1, 2, 4 ou 8 compassos que ficam repetindo, ou uma gravação contínua até você parar. Dá para gravar outras camadas por cima e exportar o resultado como áudio.</p><button id="lpBtn" class="pri big" title="Grava alguns compassos e repete, para treinar por cima">Abrir o looper</button></div>
  <div class="card"><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-6"/><path d="M12 6v1.5M6.3 8.8l1 1M17.7 8.8l-1 1"/></svg></span><h2>Afinador</h2><p>Toque uma corda (ou nota) de cada vez, perto do microfone. Mostra quanto falta para subir ou descer. Referência: Lá = 440 Hz.</p><button id="tunBtn" class="big" title="Afinador pelo microfone">Abrir o afinador</button></div>
 </div>
 </section>
@@ -131,7 +131,7 @@
 </form></dialog>
 <dialog id="lp" aria-labelledby="lpT"><form method="dialog">
  <h3 id="lpT">Looper</h3>
- <p class="svI">Grave alguns compassos e eles ficam repetindo para você treinar por cima. Dá para gravar outras camadas em cima.</p>
+ <p class="svI">Grave e treine por cima, em camadas. Escolha o modo abaixo.</p>
  <!-- Feedback (28/11/2026): o tio não achou o "Calibrar tocando", que ficava recolhido no fim da janela. Agora fica em cima,
       aberto enquanto ninguém calibrou tocando, e fala em fone de ouvido. -->
  <details class="lpd" id="lpD"><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><path d="M3 14h3v6H4a1 1 0 0 1-1-1zM21 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>Com fone de ouvido? Calibre o atraso antes. Atraso: <b id="lpLat">–</b></summary>
@@ -139,9 +139,11 @@
   <div class="acts"><button type="button" class="pri" id="lpCalT"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><path d="M3 14h3v6H4a1 1 0 0 1-1-1zM21 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>Calibrar tocando</button><button type="button" id="lpCal">Medir atraso</button><div class="seg"><button type="button" id="lpLd">−5 ms</button><button type="button" id="lpLu">+5 ms</button></div></div>
  </details>
  <div class="lprow">
-  <div class="g"><span class="lbl">Compassos</span><div class="seg" id="lpN" role="group" aria-label="Tamanho do loop"><button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="4">4</button><button type="button" data-n="8">8</button></div></div>
+  <div class="g"><span class="lbl">Modo</span><div class="seg" id="lpMo" role="group" aria-label="Modo de gravação"><button type="button" data-m="loop">Loop</button><button type="button" data-m="cont">Contínua</button></div></div>
+  <div class="g" id="lpNg"><span class="lbl">Compassos</span><div class="seg" id="lpN" role="group" aria-label="Tamanho do loop"><button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="4">4</button><button type="button" data-n="8">8</button></div></div>
   <div class="g"><span class="lbl">Andamento</span><div class="cnt"><div class="seg"><button type="button" id="lpDn" aria-label="Mais lento">−</button><b id="lpBpm">80</b><span class="u">bpm</span><button type="button" id="lpUp" aria-label="Mais rápido">+</button></div></div></div>
  </div>
+ <p class="svI" id="lpMoD"></p>
  <div class="lpv" id="lpV" role="status"><div class="lpst"><b id="lpS">Pronto para gravar</b><span class="bts" id="lpB" aria-hidden="true"></span></div><span class="lpbar"><i id="lpP"></i></span></div>
  <div class="acts"><button type="button" class="pri" id="lpRec">● Gravar loop</button><button type="button" id="lpPlay" disabled>▶︎ Tocar</button><button type="button" id="lpUndo" disabled>↶ Desfazer</button></div>
  <span class="lbl">Camadas <small>(volume de cada uma; toque no número para silenciar)</small></span>

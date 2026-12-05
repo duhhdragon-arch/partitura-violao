@@ -6,7 +6,10 @@ import {$} from './dom.js';
 import {aba} from './app.js';
 
 const ic=p=>`<svg viewBox="0 0 120 72" aria-hidden="true">${p}</svg>`;
-export const NOV={id:'2026-12-05c',passos:[
+export const NOV={id:'2026-12-05d',passos:[
+ {t:'Gravação contínua, com camadas',d:'No looper, escolha “Contínua” em Modo: a gravação vai até você tocar em Parar (até 5 minutos), sem repetir. Depois, “Gravar camada” toca do começo e você grava por cima, quantas camadas quiser. Faders, apagar camada, projetos e exportar funcionam igual.',
+  img:ic('<g stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".4"><path d="M10 22h100M10 38h100M10 54h100"/></g><path d="M10 22h86M10 38h70" stroke="var(--acc)" stroke-width="7" stroke-linecap="round"/><circle cx="104" cy="54" r="6" fill="#d92b1e"/>'),
+  ir:'Abrir o looper',fn:()=>{aba('treino');$('lpBtn').click()}},
  {t:'Metrônomo na aba Treino',d:'Agora o metrônomo também fica no Treino: − e + mudam o andamento, “Bater ritmo” descobre o tempo batendo no botão e “Tocar” liga o clique. É o mesmo andamento da gravação e do looper: não precisa mais voltar na primeira aba.',
   img:ic('<path d="M44 66h32L68 8H52z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M60 50l16-30" stroke="var(--acc)" stroke-width="4" stroke-linecap="round"/><circle cx="76" cy="20" r="5" fill="var(--acc)"/><path d="M50 50h20" stroke="currentColor" stroke-width="3"/>'),
   ir:'Mostrar no Treino',fn:()=>{aba('treino');document.getElementById('tOuv').focus()}},

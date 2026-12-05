@@ -6,15 +6,15 @@
 import {$} from './dom.js';
 import {gvOpen,gvReq,gvFim,gvData,nomeArq} from './guardar.js';
 import {clampB} from './gravar.js';
-import {LP,lpBuf,lpMix,lpUI,lpMsg,lpHalt,lpReamostra,LP_VMAX} from './looper.js';
+import {LP,lpBuf,lpMix,lpUI,lpMsg,lpHalt,lpReamostra,LP_VMAX,LP_CONT_MAX} from './looper.js';
 
 // Int16 do bruto, calculado uma vez por camada (o bruto não muda depois de gravado; reamostrar zera o cache)
 const lpI16=l=>{if(!l.i16){let pk=0;for(const v of l.raw)pk=Math.max(pk,Math.abs(v));pk=pk||1;const a=new Int16Array(l.raw.length);
  for(let i=0;i<a.length;i++)a[i]=Math.round(l.raw[i]/pk*32767);l.i16=a;l.pk=pk}return l.i16};
 // lat: o atraso com que o loop foi ouvido. Ao abrir com outro atraso (outro fone), a camada é deslocada para soar igual.
-const lpPacote=()=>({v:1,bpm:LP.bpm,bpb:LP.bpb,n:LP.n,sr:LP.lsr,lat:LP.lat,
+const lpPacote=()=>({v:1,modo:LP.modo,len:LP.len,bpm:LP.bpm,bpb:LP.bpb,n:LP.n,sr:LP.lsr,lat:LP.lat,
  layers:LP.layers.map(l=>({d:lpI16(l).buffer,pk:l.pk,off0:l.off0,adj:l.adj||0,vol:l.vol??1,on:!!l.on}))});
-const lpResumo=(id,nome)=>({id,nome,quando:Date.now(),bpm:LP.bpm,n:LP.n,c:LP.layers.length,s:Math.round(LP.len/LP.lsr),
+const lpResumo=(id,nome)=>({id,nome,quando:Date.now(),modo:LP.modo,bpm:LP.bpm,n:LP.n,c:LP.layers.length,s:Math.round(LP.len/LP.lsr),
  proj:id==='atual'&&LP.proj?{id:LP.proj.id,nome:LP.proj.nome}:null});
 export async function lpGuarda(id,nome){const d=await gvOpen(),t=d.transaction(['lpMeta','lpSom'],'readwrite');
  t.objectStore('lpMeta').put(lpResumo(id,nome));t.objectStore('lpSom').put(lpPacote(),id);await gvFim(t)}
@@ -34,12 +34,13 @@ document.addEventListener?.('visibilitychange',()=>{if(document.hidden&&lpAuT)lp
 
 // O que vem do banco é conferido antes de usar (arquivo corrompido ou de uma versão futura não pode travar o looper)
 function lpValida(p){if(!p||typeof p!='object'||!Array.isArray(p.layers))return null;
- const bpm=clampB(p.bpm),bpb=p.bpb==3?3:4,n=[1,2,4,8].includes(p.n)?p.n:0,sr=+p.sr,lat=+p.lat;
+ const modo=p.modo=='cont'?'cont':'loop',bpm=clampB(p.bpm),bpb=p.bpb==3?3:4,n=[1,2,4,8].includes(p.n)?p.n:modo=='cont'?4:0,sr=+p.sr,lat=+p.lat;
  if(!n||!(sr>=8000&&sr<=192000)||!(lat>=0&&lat<=600)||!p.layers.length||p.layers.length>64)return null;
- const min=Math.round(n*bpb*60/bpm*sr)+Math.round(.3*sr);
+ const len=modo=='cont'?(Number.isInteger(p.len)&&p.len>=.5*sr&&p.len<=(LP_CONT_MAX+1)*sr?p.len:0):Math.round(n*bpb*60/bpm*sr);if(!len)return null;
+ const min=len+Math.round(.3*sr);
  const L=p.layers.map(c=>c&&c.d instanceof ArrayBuffer&&c.d.byteLength%2==0&&c.d.byteLength/2>=min&&+c.pk>0&&Number.isInteger(c.off0)?
   {d:c.d,pk:+c.pk,off0:c.off0,adj:Math.max(-240,Math.min(240,Math.round(+c.adj||0))),vol:Number.isFinite(+c.vol)?Math.max(0,Math.min(LP_VMAX,+c.vol)):1,on:c.on!==false}:null);
- return L.every(Boolean)?{bpm,bpb,n,sr,lat,layers:L}:null}
+ return L.every(Boolean)?{modo,len,bpm,bpb,n,sr,lat,layers:L}:null}
 
 // Abre um loop guardado no looper (precisa do áudio ligado: a taxa e o atraso de agora). auto: o último, ao abrir o looper.
 export async function lpRestaura(id,auto){if(!LP.ctx)return false;let m,p;
@@ -48,17 +49,17 @@ export async function lpRestaura(id,auto){if(!LP.ctx)return false;let m,p;
  const L=lpValida(p);if(!m||!L){if(!auto)lpMsg('Esse loop não abriu (está danificado).');return false}
  if(!LP.ctx||LP.take||LP.cal)return false;lpHalt();
  const sr=LP.ctx.sampleRate,r=sr/L.sr,dl=Math.round((L.lat-LP.lat)/1000*sr);
- Object.assign(LP,{bpm:L.bpm,bpb:L.bpb,n:L.n,nb:L.n*L.bpb,lsr:sr,len:Math.round(L.n*L.bpb*60/L.bpm*sr),click:false});
+ const cont=L.modo=='cont';Object.assign(LP,{modo:L.modo,bpm:L.bpm,bpb:L.bpb,n:L.n,nb:cont?L.bpb:L.n*L.bpb,lsr:sr,len:cont?Math.round(L.len*r):Math.round(L.n*L.bpb*60/L.bpm*sr),click:false});
  LP.layers=L.layers.map(c=>{const a=new Int16Array(c.d),k=c.pk/32767;let raw=new Float32Array(a.length);for(let i=0;i<a.length;i++)raw[i]=a[i]*k;
   const ly={raw,off0:c.off0,adj:c.adj,vol:c.vol,on:c.on};if(r!==1){ly.raw=lpReamostra(raw,r);ly.off0=Math.round(c.off0*r)}else{ly.i16=a;ly.pk=c.pk}
   ly.off0+=dl;ly.buf=lpBuf(ly);return ly});
  const pj=id==='atual'?m.proj:{id,nome:m.nome};LP.proj=pj&&typeof pj.nome=='string'&&typeof pj.id=='string'?{id:pj.id,nome:pj.nome.slice(0,60)}:null;
  lpMix();lpUI();const c=LP.layers.length,cam=c+(c==1?' camada':' camadas');
- lpMsg(auto?`Voltou o último loop (${cam}, ${LP.bpm} bpm${LP.proj?', projeto “'+LP.proj.nome+'”':''}). Toque ▶ para ouvir; “Apagar tudo” começa do zero.`:`Projeto “${LP.proj.nome}” aberto: ${cam}, ${LP.bpm} bpm.`);
+ lpMsg(auto?`Voltou ${cont?"a última gravação":"o último loop"} (${cam}, ${LP.bpm} bpm${LP.proj?', projeto “'+LP.proj.nome+'”':''}). Toque ▶ para ouvir; “Apagar tudo” começa do zero.`:`Projeto “${LP.proj.nome}” aberto: ${cam}, ${LP.bpm} bpm.`);
  if(!auto)lpAuto();return true}
 
 // Nome do arquivo exportado: o do projeto, se tiver
-export const lpNome=()=>LP.proj?nomeArq(LP.proj.nome):`Loop-${LP.bpm}bpm-${LP.n}compassos-${LP.layers.filter(l=>l.on).length}camadas.wav`;
+export const lpNome=()=>LP.proj?nomeArq(LP.proj.nome):LP.modo=='cont'?`Gravacao-${LP.bpm}bpm-${LP.layers.filter(l=>l.on).length}camadas.wav`:`Loop-${LP.bpm}bpm-${LP.n}compassos-${LP.layers.filter(l=>l.on).length}camadas.wav`;
 
 // ---- Janela "Projetos": salvar o loop atual com nome, abrir e apagar os guardados
 const lpOcup=()=>!!(LP.take||LP.cal);
@@ -69,7 +70,7 @@ async function pjMostra(){const el=$('lpPjL'),has=LP.layers.length>0;$('lpPjS').
  for(const m of L){const row=document.createElement('div'),o=document.createElement('button'),x=document.createElement('button'),b=document.createElement('b'),sm=document.createElement('small');
   row.className='gvI';o.type='button';o.className='gvO';o.setAttribute('aria-current',!!LP.proj&&LP.proj.id===m.id);
   b.textContent=String(m.nome); // nome digitado: sempre como texto, nunca como HTML
-  sm.textContent=`${gvData(m.quando)} · ${+m.bpm} bpm · ${+m.n} compassos · ${+m.c} ${m.c==1?'camada':'camadas'}`;o.append(b,sm);
+  sm.textContent=`${gvData(m.quando)} · ${+m.bpm} bpm · ${m.modo=='cont'?'contínua, '+Math.floor(m.s/60)+':'+String(m.s%60).padStart(2,'0'):+m.n+' compassos'} · ${+m.c} ${m.c==1?'camada':'camadas'}`;o.append(b,sm);
   o.addEventListener('click',async()=>{if(lpOcup())return;if(LP.layers.length&&!(LP.proj&&LP.proj.id===m.id)&&!confirm(`Abrir “${m.nome}”? O loop que está no looper agora sai (se quiser, salve antes).`))return;
    $('lpPj').close();await lpRestaura(m.id,false)});
   x.type='button';x.textContent='✕';x.title='Apagar este projeto';x.setAttribute('aria-label','Apagar '+m.nome);

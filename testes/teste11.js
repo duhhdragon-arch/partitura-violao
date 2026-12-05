@@ -20,6 +20,7 @@ const COMUM=`const P=window.__P,LP=P.LP,$=id=>document.getElementById(id),esp=ms
  const idb=async()=>{const S=await import('./js/lpsalva.js');return{atual:await(async()=>{const d=await (await import('./js/guardar.js')).gvOpen();return new Promise(r=>{const q=d.transaction('lpMeta').objectStore('lpMeta').get('atual');q.onsuccess=()=>r(q.result||null)})})(),lista:await S.lpLista()}};`;
 const FASE1=async function(D){/*COMUM*/
  await abre();if(!LP.ctx)return JSON.stringify({erro:'sem contexto',msg:$('lpM').textContent});
+ LP.modo='loop'; // o teste13 deixa o modo contínua guardado no perfil
  out.semLoopGuardado=LP.layers.length===0;out.sr=LP.sr;
  P.LP.lat=null;const {lpSetLat}=await import('./js/looper.js');lpSetLat(Math.round(D*1000),'calibrado'); // atraso exato (a calibração tem teste próprio)
  LP.n=2;P.st.cnt.bpm=120;P.st.bpb=4;$('lpRec').click();for(let i=0;i<50&&LP.T0==null;i++)await esp(20);
