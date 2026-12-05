@@ -321,6 +321,7 @@ O `index.html` tinha 137 KB (CSS + HTML + ~150 funções com variáveis globais)
 
 ## Convenções
 - Interface e textos em português do Brasil.
+- **Toda publicação com mudança visível atualiza as Novidades** (`js/novidades.js`: novo `NOV.id` e um passo por melhoria, com desenho, como fazer e "Mostrar onde fica"). Regra pedida pelo autor em 05/12/2026. Mudança invisível (teste, código interno) não precisa.
 - **Repositório público** (decisão de 28/11/2026: continua público, é aprendizado; sem venda por enquanto). Este arquivo **não cita** nomes de pessoas, marcas ou modelos dos aparelhos da família, nem dados de contato: escrever "o autor", "o tio", "o teclado", "o celular". Esses detalhes ficam na memória local do Claude, fora do Git. Gravações ficam em `audio/` (no `.gitignore`). Licença: `LICENSE`, todos os direitos reservados, com as exceções de `bp/` (Apache 2.0) e `fonts/` (OFL).
 - Sem frameworks nem build: o GitHub Pages serve os arquivos como estão. Desde 30/11/2026 (ok do autor) o app não é mais um arquivo só; ver "Divisão em módulos".
 - Valores numéricos de ajuste ficam como constantes no topo do script ou documentados aqui.
