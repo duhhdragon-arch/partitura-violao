@@ -8,7 +8,7 @@ export function clickAt(ctx,t,acc,v=1,dest){const o=ctx.createOscillator(),g=ctx
 export let seed=1;const rnd=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296;
 export const setSeed=v=>{seed=v}; // só para o gancho de teste (__P): import não pode ser reatribuído de fora
 // Demo: C – Am – F – G, 96 bpm, no timbre escolhido
-export function demo(){seed=20261125;const I=st.ins,bpm=96,b=60/bpm,bars=8;
+export function demo(){seed=20261125;if(st.ins=='voz')return demoVoz();const I=TB[st.ins]||st.ins=='violao'?st.ins:'piano',bpm=96,b=60/bpm,bars=8;
  const x=new Float32Array(Math.ceil((bars*4*b+1.5)*SR)),st0=Math.round(.15*SR);
  if(I=='violao'){const prog=[[48,52,55,60,64],[45,52,57,60,64],[41,48,53,57,60,65],[43,47,50,55,59,67]];
   for(let i=0;i<bars;i++){const v=prog[i%4];for(let k=0;k<4;k++){const t0=st0+Math.round((i*4+k)*b*SR),dn=k%2==0,ns=dn?v:[...v].reverse().slice(0,4);ns.forEach((m,j)=>pluck(x,t0+j*Math.round(.012*SR),m,Math.round(b*SR*1.05),dn?.25:.14))}}}
@@ -19,6 +19,14 @@ export function demo(){seed=20261125;const I=st.ins,bpm=96,b=60/bpm,bars=8;
    else v.forEach(m=>kb(x,t(0),m,4*B,.08,I))}}
  let mx=0;for(const v of x)mx=Math.max(mx,Math.abs(v));if(mx>0){const g=.5/mx;for(let i=0;i<x.length;i++)x[i]*=g}
  return x}
+// Demo da voz: uma melodia simples (composta aqui), cantada por uma "voz" sintética: harmônicos que caem, vibrato de 5,5 Hz
+// e ataque de 60 ms. Notas e durações em tempos, a 96 bpm.
+export function demoVoz(){seed=20261125;const b=60/96,M=[[60,1],[62,1],[64,1],[65,1],[67,2],[67,2],[69,1],[67,1],[65,1],[64,1],[62,4],[64,1],[65,1],[67,1],[69,1],[67,2],[64,2],[62,1],[64,1],[62,1],[59,1],[60,4]];
+ const tot=M.reduce((s,n)=>s+n[1],0),x=new Float32Array(Math.ceil((tot*b+1.5)*SR));let t=.15;
+ for(const[m,d]of M){const f0=440*2**((m-69)/12),a=Math.round(t*SR),n=Math.round((d*b-.04)*SR);let ph=0;
+  for(let i=0;i<n&&a+i<x.length;i++){const s=i/SR,f=f0*(1+.006*Math.sin(2*Math.PI*5.5*s)*Math.min(1,s/.3)),env=Math.min(1,s/.06)*Math.min(1,(n-i)/(.08*SR));ph+=2*Math.PI*f/SR;
+   let v=0;for(let h=1;h<=8;h++)v+=Math.sin(h*ph)/(h*h*.6+.4);x[a+i]+=.25*env*v}t+=d*b}
+ let mx=0;for(const v of x)mx=Math.max(mx,Math.abs(v));if(mx>0){const g=.5/mx;for(let i=0;i<x.length;i++)x[i]*=g}return x}
 // Síntese aditiva simples dos timbres de teclado. H: amplitude por harmônico; a/r: ataque/soltura (s); dec: decaimento (piano); v: vozes desafinadas (chorus)
 export const TB={piano:{H:[1,.5,.3,.2,.12,.08,.05,.03],a:.004,r:.08,dec:1,v:[0]},
  orgao:{H:[1,.7,.5,.4,0,.2,0,.2],a:.015,r:.04,dec:0,v:[0]},

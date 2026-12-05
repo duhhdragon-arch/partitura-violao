@@ -11,7 +11,9 @@ export function limpaIA(){
  // grave (oitava, 12ª, duas oitavas… acima dela, mais curtos que ela) e repetições da nota que ainda soa.
  // Nota fraca só fica se não for harmônico e se for forte o bastante (0,5) ou começar junto com uma nota forte
  // durando quase tanto quanto ela (nota de acorde tocada mais baixinho).
- const lo=I.clef=='g8'?I.lo:21,hi=I.clef=='g8'?I.hi:108;
+ // Voz (05/12/2026): só a faixa cantável (E2–C6). Voz aguda sintetizada: o G4 saía como G6 (+24), um harmônico forte; e o
+ // G4 de verdade, mais fraco que ele, caía no filtro de "fantasma abaixo". Cortando a faixa antes, o harmônico some.
+ const fx0=I.clef=='g8'||st.ins=='voz',lo=fx0?I.lo:21,hi=fx0?I.hi:108;
  // As batidas estão em quadros do envelope de ataques, que fica ATQ quadros adiantado: t segundos = quadro t*FPS-ATQ
  // (sem isso as notas caíam ~150 ms atrasadas e às vezes meio tempo depois).
  const fq=t=>t*FPS-ATQ,fx=st.F.flux;

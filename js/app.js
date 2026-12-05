@@ -1,6 +1,6 @@
 // Entrada do app: a tela principal (abas, Ouvir, Cifra/Melodia, transpor, correção de acorde, instrumento) e a
 // inicialização. O resto está nos módulos importados abaixo; o núcleo da análise não toca na tela.
-import {SR,okIns,st,prof,BPS} from './estado.js';
+import {SR,okIns,st,prof,BPS,trEsc} from './estado.js';
 import {SH,FL,Q,flatKey} from './harmonia.js';
 import {frames,latConta} from './dsp.js';
 import {analise} from './analise.js';
@@ -16,8 +16,15 @@ export {PK,run,setSub,stop,aba,vaiFolha,showDemo,setIns}; // usados pelos outros
 
 // O núcleo só calcula (st.A); a tela desenha. As notas corrigidas à mão (st.ntSalvo) voltam por cima de toda análise
 // nova (a IA terminando de ler, reabrir a gravação), enquanto o número de compassos for o mesmo.
-function analyse(){analise();const S=st.ntSalvo;st.nedits=0;
+function analyse(){analiseAuto();const S=st.ntSalvo;st.nedits=0;
  if(S&&S.nt.length==st.A.bars.length){st.A.bars.forEach((b,i)=>{b.notes=S.nt[i].map(o=>({...o,ms:[...o.ms]}))});st.nedits=S.n}render()}
+// Automático: os números do Órgão servem para quase tudo. Com contagem (andamento conhecido, sem metrônomo seguindo os
+// cliques), analisa também como Piano e fica com quem achou o andamento mais perto do contado (com 1 bpm de folga para o
+// Órgão). Medido em 672 compassos de síntese (5 curvas de andamento, troca de acorde a cada 1 ou 2 tempos): Órgão sozinho
+// 623, com esta escolha 646, o melhor possível 654. st.autoLeu: 'sustentado' | 'ataque' (só informa).
+function analiseAuto(){st.autoLeu=null;if(st.ins!='auto'||!st.grid||st.grid.met||!st.grid.bpm){analise();return}
+ analise();const a=st.A;st.ins='piano';try{analise()}finally{st.ins='auto'}const b=st.A,g=st.grid.bpm;
+ if(Math.abs(b.bpm-g)<Math.abs(a.bpm-g)-1)st.autoLeu='ataque';else{st.A=a;st.autoLeu='sustentado'}}
 // Notas guardadas (IndexedDB) são conferidas antes de usar
 const FIGS=[.5,1,1.5,2,3,4];
 function ntValida(nt,n){if(!Array.isArray(nt)||!nt.every(Array.isArray))return null;
@@ -61,10 +68,10 @@ function run(x,o){st.buf=x;st.ntSalvo=o?ntValida(o.nt,o.ned):null;$("shr").disab
   if(o&&Array.isArray(o.ch)&&o.ch.length==st.A.bars.length&&o.ch.every(Array.isArray)){st.A.bars.forEach((b,i)=>{b.ch=o.ch[i]});st.edits=Math.max(1,o.ed|0);render()}
   $('msg').textContent=o&&o.msg||'Pronto. Confira ouvindo: o compasso que está tocando fica destacado.';escreve();melodiaIA()},30)}
 
-const subNote=()=>prof().clef=='g8'?'violão soa uma oitava abaixo do escrito':prof().n.toLowerCase()+' · teclado soa como está escrito';
+const subNote=()=>prof().clef=='g8'?'violão soa uma oitava abaixo do escrito':st.ins=='voz'?'voz · voz grave é escrita uma oitava acima':st.ins=='auto'?'teclado, timbre automático · soa como está escrito':prof().n.toLowerCase()+' · teclado soa como está escrito';
 function setSub(pre){st.pre=pre;$('sub').textContent=pre+subNote()}
 
-function showDemo(){$('ttl').textContent='Exemplo: C – Am – F – G'+(st.ins=='violao'?'':' · '+prof().n);st.demo=true;st.gravado=false;st.grid=null;st.gidP=null;setSub('gravação de demonstração gerada aqui mesmo · ');run(demo())}
+function showDemo(){$('ttl').textContent=st.ins=='voz'?'Exemplo: melodia cantada':'Exemplo: C – Am – F – G'+(st.ins=='violao'?'':' · '+(st.ins=='auto'?'Piano':prof().n));st.demo=true;st.gravado=false;st.grid=null;st.gidP=null;setSub('gravação de demonstração gerada aqui mesmo · ');run(demo())}
 
 function stop(){if(st.src){try{st.src.stop()}catch(e){}st.src=null}cancelAnimationFrame(st.raf);$('play').textContent='▶︎ Ouvir';document.querySelectorAll('.hl.on').forEach(r=>r.classList.remove('on'));cursor(-1)}
 function play(){if(st.src){stop();return}try{st.ctx=st.ctx||new AudioContext();st.ctx.resume();const b=st.ctx.createBuffer(1,st.buf.length,SR);b.copyToChannel(st.buf,0);const s=st.ctx.createBufferSource();s.buffer=b;s.connect(st.ctx.destination);s.start();st.src=s;st.t0=st.ctx.currentTime;s.onended=()=>{if(st.src===s)stop()};$('play').textContent='❚❚ Parar';tick()}catch(e){$('msg').textContent='O navegador não deixou tocar o áudio aqui.'}}
@@ -93,14 +100,16 @@ $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.write
 const ro=new ResizeObserver(()=>render());ro.observe($('score'));
 document.fonts&&document.fonts.ready.then(render);
 // Troca de instrumento: refaz a demo, ou reanalisa a gravação atual com o novo perfil. A escolha fica salva no aparelho.
-function setIns(k){if(!okIns(k)||(st.buf&&!st.demo&&k!=st.ins&&!keepEdits()))return;st.ins=k;if(k!='violao')st.lastKb=k;try{localStorage.setItem('partitura.ins',k)}catch(e){}
- const kbd=k!='violao';document.documentElement.dataset.ins=kbd?'kbd':'vio';$('iV').setAttribute('aria-pressed',!kbd);$('iT').setAttribute('aria-pressed',kbd);$('tim').hidden=!kbd;
+function setIns(k){if(!okIns(k)||(st.buf&&!st.demo&&k!=st.ins&&!keepEdits()))return;st.ins=k;if(k!='violao'&&k!='voz')st.lastKb=k;try{localStorage.setItem('partitura.ins',k)}catch(e){}
+ const kbd=k!='violao'&&k!='voz';document.documentElement.dataset.ins=kbd?'kbd':k=='voz'?'voz':'vio';$('iV').setAttribute('aria-pressed',k=='violao');$('iT').setAttribute('aria-pressed',kbd);$('iVz').setAttribute('aria-pressed',k=='voz');$('tim').hidden=!kbd;
+ // Voz: só faz sentido escrever as notas (não há acorde para cifrar)
+ if(k=='voz'&&st.mode!='melodia'){st.mode='melodia';modoUI();try{localStorage.setItem('partitura.mode','melodia')}catch(e){}}
  document.querySelectorAll('#tim button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==k));
  if(!st.buf)return;if(st.demo){showDemo();return}
  stop();setSub(st.pre);$('msg').textContent='Analisando…';setTimeout(()=>{st.F=frames(st.buf);analyse();gvMeta();$('msg').textContent='Pronto. Reanalisado como '+prof().n+'.'},30)}
-$('iV').addEventListener('click',()=>setIns('violao'));$('iT').addEventListener('click',()=>setIns(st.lastKb));
+$('iV').addEventListener('click',()=>setIns('violao'));$('iT').addEventListener('click',()=>setIns(st.lastKb));$('iVz').addEventListener('click',()=>setIns('voz'));
 document.querySelectorAll('#tim button').forEach(b=>b.addEventListener('click',()=>setIns(b.dataset.t)));
-if(st.ins!='violao')st.lastKb=st.ins;
+if(st.ins!='violao'&&st.ins!='voz')st.lastKb=st.ins;
 
 // ---- Correção de acorde: toque num tempo da folha, escolha nota e tipo, ouça e aplique.
 // PK.r é a nota como aparece na tela (já transposta); ao salvar, desconta a transposição.
@@ -135,7 +144,7 @@ function openNota(b,n){const nt=st.A&&st.A.bars[b]&&st.A.bars[b].notes[n];if(!nt
  if(BPS.busy){$('msg').textContent='Espere o leitor de notas terminar para corrigir.';return}
  NK.b=b;NK.n=n;NK.ms=[...(nt.ms||[nt.m])];NK.m0=[...NK.ms];NK.h=NK.ms.length-1;
  $('nkT').textContent=`Compasso ${b+1} · tempo ${Math.floor(nt.pos)+1}${nt.pos%1?' e meio':''}`;nkSync();$('nk').returnValue='';$('nk').showModal()}
-function nkSync(){const fl=flatKey(st.A.key),m=NK.ms[NK.h],w=m+st.tr+prof().tr,ac=NK.ms.length>1;
+function nkSync(){const fl=flatKey(st.A.key),m=NK.ms[NK.h],w=m+st.tr+trEsc(),ac=NK.ms.length>1;
  $('nkHw').hidden=!ac;$('nkH').innerHTML=ac?NK.ms.map((x,i)=>`<button type="button" data-h="${i}" aria-pressed="${i==NK.h}">${nomeNota(x,fl)}</button>`).join(''):''; // só nomes fixos
  $('nkN').textContent=nomeNota(m,fl);$('nkS').textContent=(fl?SOLB:SOLF)[((w%12)+12)%12];
  $('nkDel').textContent=ac?'Apagar esta nota':'Apagar nota';

@@ -1,5 +1,5 @@
 // Desenho da folha (SVG): pauta, notas, cursor do Ouvir, folha "se escrevendo" e o quadro "Acordes desta música".
-import {SR,st,prof,BPS} from './estado.js';
+import {SR,st,prof,BPS,trEsc} from './estado.js';
 import {SH,FL,Q,flatKey,nm,chName} from './harmonia.js';
 import {$} from './dom.js';
 import {TB,kb,pluck} from './sintese.js';
@@ -9,7 +9,9 @@ export function render(){
  const A=st.A;if(!A)return;const fl=flatKey(A.key);
  $('kKey').textContent=nm(A.key.r,fl)+(A.key.mi?' menor':' maior');$('kBpm').textContent=A.bpm+' bpm';$('kBars').textContent=A.bars.length+(A.bars.length==1?' compasso':' compassos');$('kTr').textContent=(st.tr>0?'+':'')+st.tr;$('kTrW').hidden=!st.tr;
  $('pinfo').textContent=`Tom ${nm(A.key.r,fl)}${A.key.mi?' menor':' maior'} · ${A.bpm} bpm · ${st.bpb}/4 · ${prof().n}${st.tr?` · transposto ${st.tr>0?'+':''}${st.tr}`:''}`;
- const I=prof(),box=$('score'),W=st.printW||Math.max(300,box.clientWidth),per=W<560?2:4,G=8,top=64;
+ // Voz: grave (mediana das notas abaixo do G3) é escrita uma oitava acima, com o 8 embaixo da clave (como o violão)
+ if(st.ins=='voz'){const ms=A.bars.flatMap(b=>b.notes.map(n=>n.m)).sort((a,c)=>a-c);st.vozGrave=ms.length?ms[ms.length>>1]<55:false}
+ const I={...prof(),tr:trEsc(),clef:st.ins=='voz'?(st.vozGrave?'g8':'g'):prof().clef},box=$('score'),W=st.printW||Math.max(300,box.clientWidth),per=W<560?2:4,G=8,top=64;
  // Pautas do sistema: violão = sol com 8; teclado = sol (cifra) ou sol + fá (melodia). b = passo diatônico da linha de baixo
  const grand=I.clef=='grand'&&st.mode=='melodia';
  const SV=grand?[{y:top,c:'g',b:30},{y:top+4*G+48,c:'f',b:18}]:[{y:top,c:I.clef=='g8'?'g8':'g',b:30}];
@@ -43,7 +45,7 @@ export function render(){
  if(st.mode=='melodia'&&!A.bars.some(b=>b.notes.length)&&!BPS.busy&&(st.BP||BPS.fail))$('msg').textContent='Nenhuma nota encontrada.'}
 // base = passo diatônico da linha de baixo da pauta (sol: E4 = 30; fá: G2 = 18); tr = semitons para escrever
 // Nome de nota com oitava, como aparece escrita (ex.: A4). m = altura real; soma a transposição e a do instrumento.
-export const nomeNota=(m,fl)=>{const w=m+st.tr+prof().tr;return(fl?FL:SH)[((w%12)+12)%12]+(Math.floor(w/12)-1)};
+export const nomeNota=(m,fl)=>{const w=m+st.tr+trEsc();return(fl?FL:SH)[((w%12)+12)%12]+(Math.floor(w/12)-1)};
 export const nomesNota=(ms,fl)=>ms.map(m=>nomeNota(m,fl)).join(' ');
 export function note(x,nt,fl,top,G,base=30,tr=12){
  const L=fl?[0,1,1,2,2,3,4,4,5,5,6,6]:[0,0,1,1,2,3,3,4,4,5,5,6],bot=top+4*G,Y=k=>bot-(k-base)*G/2;

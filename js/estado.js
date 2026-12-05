@@ -25,7 +25,13 @@ export const INS={
  piano:{n:'Piano',clef:'grand',tr:0,lo:36,hi:96,wC:.4,pen:.12},
  orgao:{n:'Órgão',clef:'grand',tr:0,lo:36,hi:96,wC:1.2,pen:.15},
  strings:{n:'Strings',clef:'grand',tr:0,lo:36,hi:96,wC:2,pen:.18},
- pad:{n:'Pad',clef:'grand',tr:0,lo:36,hi:96,wC:2,pen:.18}};
+ pad:{n:'Pad',clef:'grand',tr:0,lo:36,hi:96,wC:2,pen:.18},
+ // Automático (05/12/2026, Fabrício: "não precisar escolher o timbre"): os números do Órgão, que nos testes acertam quase
+ // tudo (teste12: 600/600; troca a cada 2 tempos só falha em strings/pad). Com contagem, a tela também tenta o Piano e
+ // fica com quem achou o andamento mais perto do contado (analiseAuto, app.js). Sem o filtro de "tubos" do órgão.
+ auto:{n:'Teclado (automático)',clef:'grand',tr:0,lo:36,hi:96,wC:1.2,pen:.15},
+ // Voz (05/12/2026): uma nota por vez, só Melodia, uma pauta. Grave (mediana abaixo do G3) é escrita uma oitava acima, com 8.
+ voz:{n:'Voz',clef:'voz',tr:0,lo:40,hi:84,wC:0,pen:.12}};
 
 let saved=null;try{saved=localStorage.getItem('partitura.ins')}catch(e){}
 
@@ -33,9 +39,11 @@ export const okIns=k=>Object.prototype.hasOwnProperty.call(INS,k);
 
 let svMode=null;try{svMode=localStorage.getItem('partitura.mode')}catch(e){}
 
-export const st={mode:svMode=='melodia'?'melodia':'cifra',tr:0,bpb:4,buf:null,F:null,A:null,lagMul:1,ctx:null,src:null,t0:0,raf:0,ins:okIns(saved)?saved:'piano',BP:null,lastKb:'piano',demo:false,pre:''};
+export const st={mode:svMode=='melodia'?'melodia':'cifra',tr:0,bpb:4,buf:null,F:null,A:null,lagMul:1,ctx:null,src:null,t0:0,raf:0,ins:okIns(saved)?saved:'auto',BP:null,lastKb:'auto',demo:false,pre:''};
 
 export const prof=()=>INS[st.ins];
+// Como escrever (só a pauta): a voz grave sai uma oitava acima, com clave de sol com 8 (st.vozGrave, calculado no render)
+export const trEsc=()=>st.ins=='voz'&&st.vozGrave?12:prof().tr;
 
 // Leitor de notas com IA (melodiaIA, na tela): busy = lendo agora; fail = 'webgl' | 'rede' | false
 export const BPS={busy:false,fail:false};

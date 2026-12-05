@@ -6,7 +6,15 @@ import {$} from './dom.js';
 import {aba} from './app.js';
 
 const ic=p=>`<svg viewBox="0 0 120 72" aria-hidden="true">${p}</svg>`;
-export const NOV={id:'2026-12-05e',passos:[
+export const NOV={id:'2026-12-05f',passos:[
+ {t:'Teclado no automático',d:'No Teclado, o timbre agora começa em “Automático”: o app ouve a gravação e descobre sozinho se o som é de ataque (piano) ou sustentado (órgão, cordas, pad). Não precisa escolher nada. Se quiser, os timbres continuam lá para escolher na mão.',
+  img:ic('<rect x="10" y="20" width="100" height="40" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M26 20v24M42 20v24M58 20v24M74 20v24M90 20v24" stroke="currentColor" stroke-width="3"/><path d="M60 4l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="var(--acc)"/>'),
+  ir:'Mostrar onde fica',fn:()=>{aba('folha');$('iT').click();const t=$('tim');t&&t.scrollIntoView({block:'center'})}},
+ {t:'Agora dá para cantar',d:'Novo instrumento “Voz”: toque em Voz, grave cantando (uma nota por vez) e a melodia sai escrita na pauta. Voz grave aparece na clave de sol com um 8 embaixo, que quer dizer “soa uma oitava abaixo”, como se escreve para tenor.',
+  img:ic('<path d="M40 14a12 12 0 0 1 24 0v18a12 12 0 0 1-24 0z" fill="none" stroke="var(--acc)" stroke-width="3"/><path d="M32 30a20 20 0 0 0 40 0M52 50v14M42 64h20" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round"/><ellipse cx="92" cy="50" rx="7" ry="5" transform="rotate(-20 92 50)" fill="currentColor"/><path d="M98.5 49V20l10 6" fill="none" stroke="currentColor" stroke-width="2.5"/>'),
+  ir:'Escolher Voz',fn:()=>{aba('folha');$('iVz').click();window.scrollTo({top:0})}}]};
+// Versão anterior (05/12/2026, guardada aqui como exemplo para as próximas)
+export const NOV_0={id:'2026-12-05e',passos:[
  {t:'Abas novas: Partitura e Estúdio',d:'Gravar e Folha viraram uma aba só, “Partitura”: grave em cima e a partitura aparece logo embaixo. “Treino” agora se chama “Estúdio”: lá ficam o looper (loop ou contínua), o metrônomo e o afinador.',
   img:ic('<rect x="8" y="14" width="48" height="44" rx="8" fill="none" stroke="var(--acc)" stroke-width="3"/><path d="M22 46V26l16-4v20" fill="none" stroke="var(--acc)" stroke-width="3"/><rect x="64" y="14" width="48" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="3"/><path d="M76 28h24M76 38h24M76 48h16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'),
   ir:'Abrir o Estúdio',fn:()=>aba('treino')},
@@ -19,17 +27,6 @@ export const NOV={id:'2026-12-05e',passos:[
  {t:'Apagar qualquer camada',d:'No looper, embaixo de cada fader agora tem um ✕. Ele apaga só aquela camada, mesmo que não seja a última, e as outras continuam no tempo. O app pergunta antes de apagar.',
   img:ic('<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M24 8v40M60 8v40M96 8v40" opacity=".35"/></g><g fill="currentColor"><circle cx="24" cy="20" r="6"/><circle cx="96" cy="30" r="6"/></g><circle cx="60" cy="26" r="6" fill="currentColor" opacity=".35"/><path d="M52 56l16 12m0-12-16 12" stroke="var(--acc)" stroke-width="4" stroke-linecap="round"/>'),
   ir:'Abrir o looper',fn:()=>{aba('treino');$('lpBtn').click()}}]};
-// Versão anterior (05/12/2026, guardada aqui como exemplo para as próximas)
-export const NOV_0={id:'2026-12-05',passos:[
- {t:'Volume de cada camada',d:'No looper, cada camada ganhou um fader, como numa mesa de som. Arraste para cima ou para baixo (até 150%). Tocar no número da camada continua silenciando. A exportação sai com esses volumes.',
-  img:ic('<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M30 10v52M60 10v52M90 10v52" opacity=".35"/></g><g fill="var(--acc)"><circle cx="30" cy="24" r="7"/><circle cx="60" cy="44" r="7"/><circle cx="90" cy="16" r="7"/></g>'),
-  ir:'Abrir o looper',fn:()=>{aba('treino');$('lpBtn').click()}},
- {t:'O loop não se perde mais',d:'O último loop fica guardado no aparelho e volta sozinho quando você abre o looper, mesmo depois de fechar o app. Para guardar vários, toque em “Projetos” e dê um nome.',
-  img:ic('<path d="M14 18a6 6 0 0 1 6-6h22l8 8h50a6 6 0 0 1 6 6v30a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6z" fill="none" stroke="currentColor" stroke-width="3"/><path d="M44 42a16 16 0 1 0 6-12" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round"/><path d="M48 22l2 9-9 1" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'),
-  ir:'Abrir o looper',fn:()=>{aba('treino');$('lpBtn').click()}},
- {t:'Corrigir uma nota da Melodia',d:'Na Partitura, com “Melodia” ligada, toque na nota que saiu errada: suba ou desça ½ tom ou uma oitava, ouça e toque em Aplicar. Também dá para apagar. As corrigidas ficam coloridas e ficam guardadas com a gravação.',
-  img:ic('<g stroke="currentColor" stroke-width="2" opacity=".45"><path d="M6 20h108M6 30h108M6 40h108M6 50h108M6 60h108"/></g><ellipse cx="40" cy="45" rx="8" ry="5.5" transform="rotate(-20 40 45)" fill="currentColor"/><path d="M47.5 44V14" stroke="currentColor" stroke-width="2.5"/><ellipse cx="80" cy="30" rx="8" ry="5.5" transform="rotate(-20 80 30)" fill="var(--acc)"/><path d="M87.5 29V0" stroke="var(--acc)" stroke-width="2.5"/><path d="M62 52l10-12m0 0h-8m8 0v8" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'),
-  ir:'Mostrar na Partitura',fn:()=>{aba('folha');$('mM').click();const s=document.querySelector('#pFolha .sheet');s&&s.scrollIntoView({block:'start'})}}]};
 
 const CH='partitura.novidades',lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 // Já usava o app? (lido antes da inicialização do app.js, que grava o instrumento escolhido)

@@ -30,6 +30,8 @@ export function analise(){
  const S=TPL.length+1,P=prof().pen;let sc=em[0]?em[0].slice():[],bk=[];
  for(let i=1;i<em.length;i++){let bi=0;for(let s=1;s<S;s++)if(sc[s]>sc[bi])bi=s;const ns=[],nb=[];for(let s=0;s<S;s++){const sw=sc[bi]-P;if(sc[s]>=sw){ns.push(sc[s]+em[i][s]);nb.push(s)}else{ns.push(sw+em[i][s]);nb.push(bi)}}sc=ns;bk.push(nb)}
  const path=new Array(em.length);if(em.length){let s=0;for(let k=1;k<S;k++)if(sc[k]>sc[s])s=k;for(let i=em.length-1;i>=0;i--){path[i]=s;if(i>0)s=bk[i-1][s]}}
+ // fit: o quanto os acordes escolhidos explicam o som (média, nos tempos com som). Serve ao modo Automático.
+ let fs=0,fc=0;path.forEach((s,i)=>{if(s<TPL.length){fs+=em[i][s];fc++}});const fit=fc?fs/fc:0;
  const cnt=new Float32Array(TPL.length);path.forEach(s=>{if(s<TPL.length)cnt[s]++});
  const ci=(r,mi)=>{let s=0;for(let q=0;q<4;q++)s+=cnt[q*12+((r%12)+12)%12]*((q%2==1)==mi?1:0);return s};
  let key={r:0,mi:false},kb=-1;for(let r=0;r<12;r++){const dia=ci(r,false)+ci(r+2,true)+ci(r+4,true)+ci(r+5,false)+ci(r+7,false)+ci(r+9,true);
@@ -59,4 +61,4 @@ export function analise(){
   if(v<3)continue;let m=-1,bc=0;for(const q in h)if(h[q]>bc){bc=h[q];m=+q}if(bc<v*.4)continue;
   const s=Math.round(beatPos(a)*2)/2-b0,d=Math.max(.5,Math.round((beatPos(e)-beatPos(a))*2)/2),bi=Math.floor(s/st.bpb);
   if(bars[bi]){const pos=s-bi*st.bpb,nt=bars[bi].notes;if(!nt.length||nt[nt.length-1].pos!=pos)nt.push({pos,dur:Math.min(d,st.bpb-pos),m})}}}
- st.A={bars,bpm,key};st.edits=0}
+ st.A={bars,bpm,key,fit};st.edits=0}
