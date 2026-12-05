@@ -5,7 +5,7 @@ import {frames,latConta,rs} from './dsp.js';
 import {$,pop} from './dom.js';
 import {clickAt} from './sintese.js';
 import {gvNovo} from './guardar.js';
-import {run,setSub,stop,aba} from './app.js';
+import {run,setSub,stop,aba,vaiFolha} from './app.js';
 
 // ---- Entrada de som (28/11/2026): o tio ligou o teclado no celular pelo cabo USB (OTG) e "parece que não grava".
 // O app usava sempre a entrada que o sistema escolhe, sem dizer qual. Agora dá para escolher, a gravação mostra por onde
@@ -55,7 +55,7 @@ export async function recStart(){
  $('recL').textContent='Parar';$('rec').classList.add('on');$('recX').hidden=false;$('live').hidden=false;$('lvC').textContent=bpm?'':'…';$('lvH').textContent=bpm?'contagem: comece a tocar no próximo 1':'';
  $('msg').textContent=bpm?`Contando ${st.bpb} tempos a ${bpm} bpm. Comece a tocar logo depois.${met?' O metrônomo continua até você parar.':''}`:'Ouvindo. Toque a música e aperte Parar no fim.';
  R.lb=(ms.getAudioTracks()[0]?.label||'').trim();if(R.lb)$('msg').textContent+=` Som entrando por: ${R.lb}.`;
- R.an=ctx.createAnalyser();R.an.fftSize=1024;src.connect(R.an);vu();$('tbG').classList.add('rec');
+ R.an=ctx.createAnalyser();R.an.fftSize=1024;src.connect(R.an);vu();$('tbF').classList.add('rec');
  R.iv=setInterval(liveTick,350)}
 // Medidor ao vivo (29/11/2026): uma barrinha por quadro com o pico do som que está chegando (escala em dB, de −54 a 0).
 // Mostra na hora se o microfone ou o cabo está mandando som (28/11: com o cabo OTG "parece que não grava").
@@ -76,13 +76,13 @@ export function liveTick(){if(R.cut)return;const s=Math.max(0,Math.floor((perfor
  const t=TPL[bi],name=SH[t.r]+Q[t.qi].s;if(name===R.cand)R.cnt++;else{R.cand=name;R.cnt=1}
  if(R.cnt>=2&&name!==R.last){R.last=name;R.hist.push(name);$('lvC').textContent=name;pop($('lvC'));$('lvH').textContent=R.hist.slice(-12).join('  ')}}
 // Desliga microfone, metrônomo e painel ao vivo (vale para Parar e para Cancelar)
-export function recEnd(){R.on=false;clearInterval(R.iv);clearInterval(R.mt);cancelAnimationFrame(R.raf);cancelAnimationFrame(R.vr);$('tbG').classList.remove('rec');$('lvB').hidden=true;R.ms.getTracks().forEach(t=>t.stop());try{R.sp.disconnect();R.src.disconnect()}catch(e){}
+export function recEnd(){R.on=false;clearInterval(R.iv);clearInterval(R.mt);cancelAnimationFrame(R.raf);cancelAnimationFrame(R.vr);$('tbF').classList.remove('rec');$('lvB').hidden=true;R.ms.getTracks().forEach(t=>t.stop());try{R.sp.disconnect();R.src.disconnect()}catch(e){}
  $('recL').textContent='Gravar';$('rec').classList.remove('on');$('recX').hidden=true;$('live').hidden=true}
 // Cancelar (pedido do tio, 28/11/2026): começou a gravar e se arrependeu. Nada é guardado e a folha da tela fica como estava.
 export function recCancel(){if(!R.on)return;recEnd();R.ctx.close();$('msg').textContent='Gravação cancelada. A folha continua como estava.'}
 export async function recStop(){if(!R.on)return;recEnd();
  if(R.len<R.rate*2){R.ctx.close();$('msg').textContent='Gravação curta demais. Toque pelo menos alguns compassos.';return}
- aba('folha');const all=new Float32Array(R.len);let o=0;for(const c of R.chunks){all.set(c,o);o+=c.length}
+ vaiFolha();const all=new Float32Array(R.len);let o=0;for(const c of R.chunks){all.set(c,o);o+=c.length}
  // Atraso medido nos cliques da contagem (mais o começo da gravação, se o atraso passar do fim da contagem)
  let med=null;if(R.cl&&R.pcl>0)try{const r=R.rate,P=R.pcl,x=new Float32Array(P+Math.min(all.length,Math.round(.9*r)));let k=0;for(const c of R.pc){x.set(c,k);k+=c.length}x.set(all.subarray(0,x.length-P),P);
   const cl=[];for(let i=0;i<st.bpb;i++){const s=Math.round(P+(R.cl.t1+i*R.cl.spb-R.cl.cut)*r);if(s>=0)cl.push({i:s,f:i==0?2637:2093})}med=latConta(x,r,cl)}catch(e){}
@@ -125,7 +125,7 @@ for(const b of[$('cTap'),$('tTap')]){b.addEventListener('pointerdown',e=>{if(e.b
 // gravar (aí entra a contagem normal), ao trocar de aba ou quando a página vai para o fundo (o relógio do navegador fica
 // lento lá e o clique sairia torto).
 // PV.aba: a aba onde foi ligado (trocar para outra aba para o clique). Os dois botões mostram o mesmo estado.
-export const PV={on:false,iv:0,next:0,k:0,ts:[],volta:false,aba:'gravar'};
+export const PV={on:false,iv:0,next:0,k:0,ts:[],volta:false,aba:'folha'};
 const pvUI=()=>{for(const[id,txt]of[['cOuv','▶︎ Ouvir o andamento'],['tOuv','▶︎ Tocar']]){const b=$(id);b.setAttribute('aria-pressed',PV.on);b.textContent=PV.on?'■ Parar':txt}
  $('cOuv').textContent=PV.on?'■ Parar o metrônomo':'▶︎ Ouvir o andamento'};
 function pvTick(){const c=st.ctx;if(!PV.on||!c)return;
@@ -134,7 +134,7 @@ function pvTick(){const c=st.ctx;if(!PV.on||!c)return;
    const d=$('tBt');if(d&&d.children.length!==st.bpb)d.innerHTML='<i></i>'.repeat(st.bpb);if(d)[...d.children].forEach((x,j)=>x.classList.toggle('on',j===PV.kv));PV.kv=(PV.kv+1)%st.bpb},Math.max(0,(t-c.currentTime)*1000)));PV.ts=PV.ts.slice(-8);
   PV.k++;PV.next=t+60/st.cnt.bpm}}
 export function pvStart(){if(PV.on||R.on)return;try{st.ctx=st.ctx||new AudioContext();st.ctx.resume()}catch(e){return}
- PV.on=true;PV.k=0;PV.kv=0;PV.aba=st.aba||'gravar';PV.next=st.ctx.currentTime+.08;PV.iv=setInterval(pvTick,40);pvTick();pvUI()}
+ PV.on=true;PV.k=0;PV.kv=0;PV.aba=st.aba||'folha';PV.next=st.ctx.currentTime+.08;PV.iv=setInterval(pvTick,40);pvTick();pvUI()}
 export function pvStop(){PV.volta=false;if(!PV.on)return;PV.on=false;clearInterval(PV.iv);PV.ts.forEach(clearTimeout);PV.ts=[];pvUI();const d=$('tBt');if(d)[...d.children].forEach(x=>x.classList.remove('on'))}
 $('cOuv').addEventListener('click',()=>PV.on?pvStop():pvStart());$('tOuv').addEventListener('click',()=>PV.on?pvStop():pvStart());
 if(typeof document!='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.hidden)pvStop()});

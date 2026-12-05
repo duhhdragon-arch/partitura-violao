@@ -14,20 +14,20 @@
 <!-- Abas (29/11/2026): a tela inicial tinha uns 25 controles de uma vez. Agora fica separada pelo momento de uso.
      Os botões têm os mesmos id de antes: só mudaram de lugar. No celular a barra vai para baixo, perto do dedão. -->
 <nav class="tabs" role="tablist" aria-label="Partes do app">
- <button role="tab" id="tbG" data-aba="gravar" aria-controls="pGravar" aria-selected="true"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span><span>Gravar</span></button>
- <button role="tab" id="tbF" data-aba="folha" aria-controls="pFolha" aria-selected="false" tabindex="-1"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></span><span>Folha</span></button>
- <button role="tab" id="tbT" data-aba="treino" aria-controls="pTreino" aria-selected="false" tabindex="-1"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-2a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v2a4 4 0 0 1-4 4H4"/></svg></span><span>Treino</span></button>
+ <button role="tab" id="tbF" data-aba="folha" aria-controls="pFolha" aria-selected="true"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></span><span>Partitura</span></button>
+ <button role="tab" id="tbT" data-aba="treino" aria-controls="pTreino" aria-selected="false" tabindex="-1"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-2a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v2a4 4 0 0 1-4 4H4"/></svg></span><span>Estúdio</span></button>
  <button role="tab" id="tbS" data-aba="sobre" aria-controls="pSobre" aria-selected="false" tabindex="-1"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></span><span>Sobre</span></button>
 </nav>
 </div></header>
 <main class="band app"><div class="wrap">
 <div id="msg" role="status"></div>
-<section class="aba" id="pGravar" role="tabpanel" aria-labelledby="tbG">
+<!-- Abas (05/12/2026, Fabrício): Gravar e Folha viraram uma aba só, "Partitura" (gravar gera a partitura); Treino virou
+     "Estúdio" (looper, metrônomo, afinador). Os id dos botões continuam os mesmos. -->
+<section class="aba" id="pFolha" role="tabpanel" aria-labelledby="tbF">
 <div class="panel">
  <div class="row">
   <div class="g"><span class="lbl">Instrumento</span><div class="seg acc" role="group" aria-label="Instrumento"><button id="iT" aria-pressed="true">Teclado</button><button id="iV" aria-pressed="false">Violão</button></div></div>
   <div class="g" id="tim" hidden><span class="lbl">Timbre</span><div class="seg" role="group" aria-label="Timbre do teclado"><button data-t="piano" aria-pressed="false">Piano</button><button data-t="orgao" aria-pressed="false">Órgão</button><button data-t="strings" aria-pressed="false">Strings</button><button data-t="pad" aria-pressed="false">Pad</button></div></div>
-  <div class="g"><span class="lbl">Escrever</span><div class="seg" role="group" aria-label="O que escrever"><button id="gC" aria-pressed="true" title="Acordes em cima das barras de ritmo">Cifra</button><button id="gM" aria-pressed="false" title="As notas tocadas, na pauta">Melodia</button></div></div>
  </div>
  <div class="recz">
   <button class="pri big" id="rec"><span class="rd"></span><span id="recL">Gravar</span></button>
@@ -49,9 +49,6 @@
   <button class="big" id="gvBtn" title="As últimas gravações ficam guardadas neste aparelho"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Gravações</button>
  </div>
 </div>
-<button type="button" class="now" id="now"><span class="lbl">Na folha agora</span><b id="nowT">–</b><small id="nowS"></small><span class="nowGo">Ver folha →</span></button>
-</section>
-<section class="aba" id="pFolha" role="tabpanel" aria-labelledby="tbF" hidden>
 <div class="panel">
  <div class="row">
   <button class="pri big" id="play" disabled>▶︎ Ouvir</button>

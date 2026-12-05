@@ -8,7 +8,6 @@ import {PK} from './app.js';
 export function render(){
  const A=st.A;if(!A)return;const fl=flatKey(A.key);
  $('kKey').textContent=nm(A.key.r,fl)+(A.key.mi?' menor':' maior');$('kBpm').textContent=A.bpm+' bpm';$('kBars').textContent=A.bars.length+(A.bars.length==1?' compasso':' compassos');$('kTr').textContent=(st.tr>0?'+':'')+st.tr;$('kTrW').hidden=!st.tr;
- $('nowT').textContent=$('ttl').textContent;$('nowS').textContent=`Tom ${nm(A.key.r,fl)}${A.key.mi?' menor':' maior'} · ${A.bpm} bpm · ${A.bars.length} compassos`;
  $('pinfo').textContent=`Tom ${nm(A.key.r,fl)}${A.key.mi?' menor':' maior'} · ${A.bpm} bpm · ${st.bpb}/4 · ${prof().n}${st.tr?` · transposto ${st.tr>0?'+':''}${st.tr}`:''}`;
  const I=prof(),box=$('score'),W=st.printW||Math.max(300,box.clientWidth),per=W<560?2:4,G=8,top=64;
  // Pautas do sistema: violão = sol com 8; teclado = sol (cifra) ou sol + fá (melodia). b = passo diatônico da linha de baixo

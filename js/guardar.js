@@ -4,7 +4,7 @@ import {flatKey,nm,chName} from './harmonia.js';
 import {wav} from './dsp.js';
 import {$} from './dom.js';
 import {R,clampB} from './gravar.js';
-import {run,setSub,showDemo,stop,setIns,aba} from './app.js';
+import {run,setSub,showDemo,stop,setIns,aba,vaiFolha} from './app.js';
 
 // Nome do arquivo só com letras sem acento, números, ponto, _ e - (alguns apps recusam nome com acento ou ":")
 export const nomeArq=t=>(t.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w .-]+/g,'').trim().replace(/\s+/g,'-').slice(0,60)||'gravacao')+'.wav';
@@ -50,12 +50,12 @@ export async function gvMostra(){const el=$('gvL');let L=[];try{L=await gvList()
  const cur=await st.gidP;el.textContent='';if(!L.length){el.innerHTML='<p class="gvE">Nenhuma gravação guardada ainda. Grave ou abra um arquivo: ele aparece aqui.</p>';return}
  for(const m of L){const s=Math.round(m.n/SR),row=document.createElement('div'),o=document.createElement('button'),x=document.createElement('button'),b=document.createElement('b'),sm=document.createElement('small');
   row.className='gvI';o.type='button';o.className='gvO';o.setAttribute('aria-current',m.id===cur);b.textContent=m.ttl;sm.textContent=`${gvData(m.quando)} · ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}${m.mic?'':' · arquivo'}${m.ed?' · corrigida':''}`;o.append(b,sm);
-  o.addEventListener('click',()=>{$('gv').close();aba('folha');gvAbrir(m.id)});
+  o.addEventListener('click',()=>{$('gv').close();vaiFolha();gvAbrir(m.id)});
   x.type='button';x.textContent='✕';x.title='Apagar esta gravação';x.setAttribute('aria-label','Apagar '+m.ttl);
   x.addEventListener('click',async()=>{if(!confirm(`Apagar "${m.ttl}" (${gvData(m.quando)}) deste aparelho?`))return;await gvDel(m.id).catch(()=>{});if(m.id===cur)st.gidP=null;gvMostra()});
   row.append(o,x);el.append(row)}}
 $('gvBtn').addEventListener('click',()=>{if(R.on)return;gvMostra();$('gv').showModal()});
-$('gvDemo').addEventListener('click',()=>{$('gv').close();stop();aba('folha');showDemo()});
+$('gvDemo').addEventListener('click',()=>{$('gv').close();stop();vaiFolha();showDemo()});
 // ---- Salvar no Repertório Palco: a música vai no próprio link (#importar=...), em base64url.
 // O fragmento (#) não é enviado a servidor nenhum. O Repertório valida tudo e pergunta antes de salvar.
 export const REP=location.pathname.includes('/partitura-violao/')?new URL('../repertorio-palco/',location.href).href:'https://duhhdragon-arch.github.io/repertorio-palco/';

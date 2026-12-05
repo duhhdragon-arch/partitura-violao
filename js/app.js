@@ -12,7 +12,7 @@ import {gvList,gvNovo,gvMeta,gvAbrir} from './guardar.js';
 import {LP,notch,lpOnset,lpExporta,CT,lpCalT} from './looper.js';
 import './afinador.js'; // só liga os botões do afinador (nada dele é usado aqui)
 import './novidades.js'; // mini tutorial do que mudou, uma vez por versão
-export {PK,run,setSub,stop,aba,showDemo,setIns}; // usados pelos outros módulos da tela
+export {PK,run,setSub,stop,aba,vaiFolha,showDemo,setIns}; // usados pelos outros módulos da tela
 
 // O núcleo só calcula (st.A); a tela desenha. As notas corrigidas à mão (st.ntSalvo) voltam por cima de toda análise
 // nova (a IA terminando de ler, reabrir a gravação), enquanto o número de compassos for o mesmo.
@@ -51,7 +51,7 @@ async function load(file){
  try{const ab=await file.arrayBuffer();const dec=await new OfflineAudioContext(1,1,SR).decodeAudioData(ab);
   const dur=Math.min(dec.duration,240);const oc=new OfflineAudioContext(1,Math.ceil(dur*SR),SR);const s=oc.createBufferSource();s.buffer=dec;s.connect(oc.destination);s.start();const r=await oc.startRendering();
   $('ttl').textContent=file.name.replace(/\.[^.]+$/,'');st.demo=false;st.gravado=false;st.grid=null;setSub(dec.duration>240?'primeiros 4 minutos · ':'');
-  const x=r.getChannelData(0);aba('folha');gvNovo(x,false);run(x)}catch(e){$('msg').textContent='Não consegui ler esse arquivo. Tente MP3, M4A, WAV ou um vídeo MP4.'}}
+  const x=r.getChannelData(0);vaiFolha();gvNovo(x,false);run(x)}catch(e){$('msg').textContent='Não consegui ler esse arquivo. Tente MP3, M4A, WAV ou um vídeo MP4.'}}
 
 // o (opcional, ao reabrir uma gravação guardada): {lagMul, ch (acordes por compasso, com as correções), ed, nt (notas), ned, msg}
 function run(x,o){st.buf=x;st.ntSalvo=o?ntValida(o.nt,o.ned):null;$("shr").disabled=!!st.demo;st.BP=null;st.tr=0;st.lagMul=1;$('msg').textContent='Analisando…';$('play').disabled=false;
@@ -78,9 +78,9 @@ $('f').addEventListener('click',e=>{if(st.gravado&&!confirm('Abrir um arquivo tr
 
 $('play').addEventListener('click',play);
 // Cifra/Melodia aparece na Folha e também na aba Gravar (tio, 29/11/2026: precisa escolher antes de gravar). A escolha fica no aparelho.
-const modoUI=()=>{for(const[c,m]of[['mC','mM'],['gC','gM']]){$(c).setAttribute('aria-pressed',st.mode=='cifra');$(m).setAttribute('aria-pressed',st.mode=='melodia')}};
+const modoUI=()=>{for(const[c,m]of[['mC','mM']]){$(c).setAttribute('aria-pressed',st.mode=='cifra');$(m).setAttribute('aria-pressed',st.mode=='melodia')}};
 const setMode=m=>{st.mode=m;if(m=='melodia'&&BPS.fail=='rede')BPS.fail=false;modoUI();try{localStorage.setItem('partitura.mode',m)}catch(e){}$('msg').textContent='';render();melodiaIA()};
-for(const[c,m]of[['mC','mM'],['gC','gM']]){$(c).addEventListener('click',()=>setMode('cifra'));$(m).addEventListener('click',()=>setMode('melodia'))}
+for(const[c,m]of[['mC','mM']]){$(c).addEventListener('click',()=>setMode('cifra'));$(m).addEventListener('click',()=>setMode('melodia'))}
 modoUI();
 $('tD').addEventListener('click',()=>{st.tr--;render()});$('tU').addEventListener('click',()=>{st.tr++;render()});
 // Refazer a análise apaga as correções manuais: pergunta antes
@@ -160,9 +160,9 @@ if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.
 if(location.hostname=='127.0.0.1')window.__P={st,run,analyse,setMode,setIns,kb,pluck,forma,BPS,setSeed,LP,lpOnset,notch,lpCalT,CT,gvNovo,gvList,lpExporta,latConta,clickAt};
 // ---- Abas (29/11/2026). Gravar · Folha · Treino · Sobre. A aba atual fica no sessionStorage: sobrevive quando o Android
 // recarrega a aba do navegador, mas não vaza para outras abas nem fica guardada depois de fechar.
-const ABAS=['gravar','folha','treino','sobre'];
+const ABAS=['folha','treino','sobre']; // folha = "Partitura" (gravar + folha), treino = "Estúdio"
 const ssGet=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},ssSet=(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}};
-function aba(n,foco){if(!ABAS.includes(n))n='gravar';let mudou=false;if(n!=PV.aba)pvStop();
+function aba(n,foco){if(!ABAS.includes(n))n='folha';let mudou=false;if(n!=PV.aba)pvStop();
  document.querySelectorAll('[role=tab]').forEach(t=>{const on=t.dataset.aba==n,p=$(t.getAttribute('aria-controls'));t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;
   if(p.hidden==on){p.hidden=!on;mudou=true}if(on&&foco)t.focus()});
  st.aba=n;ssSet('partitura.aba',n);if(mudou&&typeof scrollTo=='function'&&scrollY>0)scrollTo({top:0});if(n=='folha'&&st.wrP)escreve()}
@@ -172,8 +172,9 @@ function aba(n,foco){if(!ABAS.includes(n))n='gravar';let mudou=false;if(n!=PV.ab
 const abaMao=n=>{if(n!=st.aba&&!R.on&&!BPS.busy)$('msg').textContent='';aba(n)};
 document.querySelectorAll('[role=tab]').forEach((t,i,L)=>{t.addEventListener('click',()=>abaMao(t.dataset.aba));
  t.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key],j=e.key=='Home'?0:e.key=='End'?L.length-1:d?(i+d+L.length)%L.length:-1;if(j<0)return;e.preventDefault();if(L[j].dataset.aba!=st.aba&&!R.on&&!BPS.busy)$('msg').textContent='';aba(L[j].dataset.aba,true)})});
-$('now').addEventListener('click',()=>aba('folha'));
-aba(ssGet('partitura.aba')||'gravar');
+// Depois de gravar ou abrir um arquivo, desce até a folha (agora fica na mesma aba, embaixo dos controles de gravar)
+function vaiFolha(){aba('folha');const s=document.querySelector('#pFolha .sheet')||$('score');if(s&&s.scrollIntoView)setTimeout(()=>s.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}),60)}
+aba(ssGet('partitura.aba')||'folha');
 setIns(st.ins);
 // Ao abrir: volta a última gravação guardada (o Android costuma recarregar a aba quando se vai a outro app). Sem nenhuma, a demo.
 if(window.indexedDB)gvList().then(L=>L.length?gvAbrir(L[0].id,true):false).catch(()=>false).then(ok=>{if(!ok&&!st.buf)showDemo()});else showDemo();
