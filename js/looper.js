@@ -158,7 +158,7 @@ export function lpUI(){const has=LP.layers.length>0,busy=!!LP.take||LP.cal,lock=
  document.querySelectorAll('#lpN button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.n===LP.n);b.disabled=lock});$('lpDn').disabled=$('lpUp').disabled=lock;
  $('lpBpm').textContent=has?LP.bpm:st.cnt.bpm;$('lpClk').setAttribute('aria-pressed',LP.click);
  $('lpLat').textContent=LP.lat==null?'–':`${LP.lat} ms (${LP.src})`;
- $('lpL').innerHTML=has?LP.layers.map((l,i)=>{const v=Math.round((l.vol??1)*100);return`<div class="lpf"><output>${v}%</output><input type="range" data-i="${i}" min="0" max="${LP_VMAX*100}" step="5" value="${v}" aria-label="Volume da camada ${i+1}"><button type="button" data-i="${i}" aria-pressed="${l.on}" aria-label="Camada ${i+1}: ${l.on?'tocando, toque para silenciar':'silenciada, toque para ligar'}">${i+1} ${l.on?'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>':'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6m0-6-5 6"/></svg>'}</button></div>`}).join(''):'<small>nenhuma ainda</small>';
+ $('lpL').innerHTML=has?LP.layers.map((l,i)=>{const v=Math.round((l.vol??1)*100);return`<div class="lpf"><output>${v}%</output><input type="range" data-i="${i}" min="0" max="${LP_VMAX*100}" step="5" value="${v}" aria-label="Volume da camada ${i+1}"><button type="button" data-i="${i}" aria-pressed="${l.on}" aria-label="Camada ${i+1}: ${l.on?'tocando, toque para silenciar':'silenciada, toque para ligar'}">${i+1} ${l.on?'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>':'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6m0-6-5 6"/></svg>'}</button><button type="button" class="lpx" data-x="${i}" aria-label="Apagar a camada ${i+1}" title="Apagar esta camada"${busy?' disabled':''}>✕</button></div>`}).join(''):'<small>nenhuma ainda</small>';
  const as=$('lpAs');$('lpA').hidden=!has;if(has){if(as.options.length!=LP.layers.length){as.innerHTML=LP.layers.map((_,i)=>`<option value="${i}">${i+1}</option>`).join('');as.value=LP.layers.length-1}
   const a=LP.layers[+as.value]?.adj||0;$('lpAv').textContent=a?`${a>0?'adiantada':'atrasada'} ${Math.abs(a)} ms`:'no lugar';$('lpAd').disabled=a>=240||busy;$('lpAt').disabled=a<=-240||busy}}
 export function lpRaf(){if(!LP.ctx)return;const now=LP.ctx.currentTime,bpb=LP.bpb||st.bpb;let txt,beat=-1,prog=0,rec=false;
@@ -178,7 +178,12 @@ export function lpClose(){clearInterval(LP.iv);lpHalt();LP.cal=false;if(LP.ms)LP
 $('lpBtn').addEventListener('click',async()=>{if(R.on){$('msg').textContent='Pare a gravação antes de abrir o looper.';return}stop();lpMsg('');$('lpD').open=!(LP.saved&&LP.saved.src=='calibrado');$('lp').showModal();lpUI();await lpMic();lpUI()});
 $('lp').addEventListener('close',lpClose);
 $('lpRec').addEventListener('click',lpRec);$('lpPlay').addEventListener('click',lpPlay);$('lpCal').addEventListener('click',lpCal);$('lpCalT').addEventListener('click',lpCalT);
-$('lpUndo').addEventListener('click',()=>{const l=LP.layers.pop();if(l&&l.src)try{l.src.stop()}catch(e){}if(!LP.layers.length){lpHalt();LP.click=true}lpMix();lpMsg('Última camada apagada.');lpUI();lpAuto()});
+// Apagar uma camada qualquer (Fabrício, 05/12/2026: "excluir camada que não seja a última; o mudo acaba ocupando espaço").
+// Todas têm o mesmo comprimento e partem de lpPhase, então tirar uma do meio não mexe no tempo das outras. Sem nenhuma, volta
+// ao começo (clique ligado, compasso e andamento livres), como o Desfazer.
+export function lpApagaCamada(i){if(LP.take||LP.cal||!LP.layers[i])return false;const [l]=LP.layers.splice(i,1);if(l.src)try{l.src.stop()}catch(e){}
+ if(!LP.layers.length){lpHalt();LP.click=true}lpMix();$('lpAs').innerHTML='';lpUI();lpAuto();return true}
+$('lpUndo').addEventListener('click',()=>{if(lpApagaCamada(LP.layers.length-1))lpMsg('Última camada apagada.')});
 $('lpClr').addEventListener('click',()=>{if(!confirm('Apagar o loop e todas as camadas?'))return;lpHalt();LP.layers=[];LP.click=true;LP.proj=null;lpMsg('');lpUI();lpAuto()});
 $('lpClk').addEventListener('click',()=>{LP.click=!LP.click;lpUI()});
 $('lpN').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(b&&!b.disabled){LP.n=+b.dataset.n;lpUI()}});
@@ -190,7 +195,9 @@ $('lpLd').addEventListener('click',()=>lpSetLat((LP.lat||0)-5,'ajustado'));$('lp
 export function lpAjusta(d){const l=LP.layers[+$('lpAs').value];if(!l||!LP.ctx||LP.take||LP.cal)return;l.adj=Math.max(-240,Math.min(240,(l.adj||0)+d));l.buf=lpBuf(l);
  if(LP.T0!=null)lpStart(l,LP.ctx.currentTime+.03);lpUI();lpAuto()}
 $('lpAd').addEventListener('click',()=>lpAjusta(20));$('lpAt').addEventListener('click',()=>lpAjusta(-20));$('lpAs').addEventListener('change',lpUI);
-$('lpL').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const l=LP.layers[+b.dataset.i];if(!l)return;l.on=!l.on;
+$('lpL').addEventListener('click',e=>{const x=e.target.closest('button[data-x]');
+ if(x){const i=+x.dataset.x;if(LP.layers[i]&&confirm(`Apagar a camada ${i+1}? As outras continuam iguais. Não dá para desfazer.`)&&lpApagaCamada(i))lpMsg(`Camada ${i+1} apagada. As outras foram renumeradas.`);return}
+ const b=e.target.closest('button[data-i]');if(!b)return;const l=LP.layers[+b.dataset.i];if(!l)return;l.on=!l.on;
  if(l.gn&&LP.ctx)l.gn.gain.setTargetAtTime(lpG(l),LP.ctx.currentTime,.01);lpMix();lpUI();lpAuto()});
 // Fader: muda o ganho na hora, sem redesenhar a lista (redesenhar no meio do arrasto soltaria o dedo)
 $('lpL').addEventListener('input',e=>{const r=e.target.closest('input[data-i]');if(!r)return;const l=LP.layers[+r.dataset.i];if(!l)return;

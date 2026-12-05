@@ -6,7 +6,12 @@ import {$} from './dom.js';
 import {aba} from './app.js';
 
 const ic=p=>`<svg viewBox="0 0 120 72" aria-hidden="true">${p}</svg>`;
-export const NOV={id:'2026-12-05',passos:[
+export const NOV={id:'2026-12-05b',passos:[
+ {t:'Apagar qualquer camada',d:'No looper, embaixo de cada fader agora tem um ✕. Ele apaga só aquela camada, mesmo que não seja a última, e as outras continuam no tempo. O app pergunta antes de apagar.',
+  img:ic('<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M24 8v40M60 8v40M96 8v40" opacity=".35"/></g><g fill="currentColor"><circle cx="24" cy="20" r="6"/><circle cx="96" cy="30" r="6"/></g><circle cx="60" cy="26" r="6" fill="currentColor" opacity=".35"/><path d="M52 56l16 12m0-12-16 12" stroke="var(--acc)" stroke-width="4" stroke-linecap="round"/>'),
+  ir:'Abrir o looper',fn:()=>{aba('treino');$('lpBtn').click()}}]};
+// Versão anterior (05/12/2026, guardada aqui como exemplo para as próximas)
+export const NOV_0={id:'2026-12-05',passos:[
  {t:'Volume de cada camada',d:'No looper, cada camada ganhou um fader, como numa mesa de som. Arraste para cima ou para baixo (até 150%). Tocar no número da camada continua silenciando. A exportação sai com esses volumes.',
   img:ic('<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M30 10v52M60 10v52M90 10v52" opacity=".35"/></g><g fill="var(--acc)"><circle cx="30" cy="24" r="7"/><circle cx="60" cy="44" r="7"/><circle cx="90" cy="16" r="7"/></g>'),
   ir:'Abrir o looper',fn:()=>{aba('treino');$('lpBtn').click()}},

@@ -55,6 +55,12 @@ const FASE2=async function(D){/*COMUM*/
  // abrir o projeto pela lista
  $('lpPjB').click();await esp(400);out.salvarEscondido=$('lpPjS').hidden;const bt=document.querySelector('#lpPjL .gvO');out.itemLista=bt?bt.textContent:'-';bt&&bt.click();await esp(800);
  out.abriuProjeto=LP.layers.length+' | '+$('lpM').textContent+' | erros2='+erros(LP.layers[1].buf,660,C4).join(' ');
+ // apagar uma camada do meio pelo ✕ (05/12/2026): grava a 3ª (Lá 880 nos tempos), apaga a 2ª; a 1ª e a 3ª não mudam
+ {const sig=l=>Array.from(l.buf.getChannelData(0).filter((_,i)=>i%499==0)).join();const s1=sig(LP.layers[0]);
+  $('lpPlay').click();await esp(300);$('lpRec').click();for(let i=0;i<50&&!LP.take;i++)await esp(20);const Tb=LP.take.Tb;for(let i=0;i<8;i++)nota(Tb+i*bs,880);while(LP.take)await esp(100);
+  const l3=LP.layers[2],s3=l3&&sig(l3);window.confirm=()=>true;const x=$('lpL').querySelectorAll('button[data-x]');out.botoesApagar=x.length;x[1].click();await esp(1200);
+  const b=await idb();out.apagouDoMeio=LP.layers.length+' camadas | 1ª igual='+(sig(LP.layers[0])==s1)+' | 3ª virou 2ª igual='+(LP.layers[1]===l3&&sig(LP.layers[1])==s3)+' | erros 880='+erros(LP.layers[1].buf,880,T4).join(' ')+' | tocando='+(LP.T0!=null)+' | faders='+$('lpL').querySelectorAll('input').length+' | guardado='+(b.atual&&b.atual.c)+' | '+$('lpM').textContent;
+  $('lpPlay').click()}
  // apagar o projeto
  $('lpPjB').click();await esp(400);document.querySelector('#lpPjL .gvI button:last-child').click();await esp(600);b=await idb();out.depoisApagarProjeto=b.lista.length+' titulo='+$('lpT').textContent;$('lpPj').close();
  const ms=LP.ms;$('lp').close();await esp(300);out.fechou='mic='+(ms.getTracks().every(t=>t.readyState==='ended'));return JSON.stringify(out)};
