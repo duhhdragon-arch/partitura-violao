@@ -21,9 +21,12 @@ $('shr').addEventListener('click',()=>{if(!st.buf||st.demo)return;
 // e a gravação sumiu; e apertar Gravar → Parar sem querer trocava a anterior. Agora as últimas GV_MAX ficam guardadas aqui.
 // Nada sai do aparelho. Duas "tabelas": meta (lista leve) e som (Int16 escalado pelo pico, para voltar igual e a análise sair igual).
 export const GV_MAX=8;let gvDB=null;
-export function gvOpen(){if(!gvDB){gvDB=new Promise((ok,no)=>{if(!window.indexedDB)return no(new Error('sem IndexedDB'));const q=indexedDB.open('partitura',1);
- q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore('meta',{keyPath:'id',autoIncrement:true});d.createObjectStore('som')};
- q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});gvDB.catch(()=>{gvDB=null})}return gvDB}
+// Versão 2 (05/12/2026): + lpMeta/lpSom, os loops do looper (js/lpsalva.js). Quem já tinha a v1 só ganha as duas novas.
+export function gvOpen(){if(!gvDB){gvDB=new Promise((ok,no)=>{if(!window.indexedDB)return no(new Error('sem IndexedDB'));const q=indexedDB.open('partitura',2);
+ q.onupgradeneeded=()=>{const d=q.result,tem=n=>d.objectStoreNames.contains(n);
+  if(!tem('meta'))d.createObjectStore('meta',{keyPath:'id',autoIncrement:true});if(!tem('som'))d.createObjectStore('som');
+  if(!tem('lpMeta'))d.createObjectStore('lpMeta',{keyPath:'id'});if(!tem('lpSom'))d.createObjectStore('lpSom')};
+ q.onsuccess=()=>{const d=q.result;d.onversionchange=()=>{d.close();gvDB=null};ok(d)};q.onerror=()=>no(q.error)});gvDB.catch(()=>{gvDB=null})}return gvDB}
 export const gvReq=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 export const gvFim=t=>new Promise((ok,no)=>{t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)});
 export async function gvList(){const d=await gvOpen();return(await gvReq(d.transaction('meta').objectStore('meta').getAll())).sort((a,b)=>b.quando-a.quando)}

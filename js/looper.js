@@ -6,6 +6,7 @@ import {clickAt} from './sintese.js';
 import {pedeMic,R,clampB,cntSync} from './gravar.js';
 import {enviaArq} from './guardar.js';
 import {stop} from './app.js';
+import {lpAuto,lpRestaura,lpNome} from './lpsalva.js';
 
 // ---- Looper (pedido do tio, 26/11/2026): para treino, sem partitura. Grava N compassos, repete sem tranco e aceita camadas por cima.
 // Tudo no relógio do áudio. O AudioWorklet carimba cada bloco do microfone com currentFrame (o quadro exato do contexto).
@@ -57,7 +58,7 @@ export async function lpMic(){if(LP.ctx)return true;
  if(!$('lp').open){ms.getTracks().forEach(t=>t.stop());return false}
  const ctx=new AudioContext({latencyHint:'interactive'});await ctx.resume();
  try{await ctx.audioWorklet.addModule('js/lp-worklet.js')}catch(e){ms.getTracks().forEach(t=>t.stop());ctx.close();lpMsg('Não consegui ligar a gravação do looper neste navegador.');return false}
- if(LP.layers.length&&ctx.sampleRate!==LP.lsr){LP.layers=[];lpMsg('O aparelho de som mudou; as camadas antigas foram apagadas.')}else lpMsg('');
+ if(LP.layers.length&&ctx.sampleRate!==LP.lsr)lpTaxa(ctx.sampleRate);lpMsg('');
  const out=ctx.createGain();out.connect(ctx.destination);const mix=ctx.createGain();mix.connect(out);
  const wk=new AudioWorkletNode(ctx,'lp-rec',{numberOfInputs:1,numberOfOutputs:1,channelCount:1,channelCountMode:'explicit'}),z=ctx.createGain();z.gain.value=0;
  Object.assign(LP,{ctx,ms,wk,out,mix,sr:ctx.sampleRate,ch:[]});
@@ -65,7 +66,12 @@ export async function lpMic(){if(LP.ctx)return true;
  wk.port.onmessage=e=>{const m=e.data;if(!m||!(m.d instanceof Float32Array)||!Number.isFinite(m.f))return;LP.ch.push(m);while(LP.ch.length&&m.f-LP.ch[0].f>ctx.sampleRate*90)LP.ch.shift()};
  if(LP.saved){LP.lat=LP.saved.ms;LP.src=LP.saved.src}
  else{LP.lat=Math.min(600,Math.round(1000*((ctx.outputLatency||0)+(ctx.baseLatency||0)+((ms.getAudioTracks()[0]?.getSettings?.().latency)||0))));LP.src='estimado'}
- LP.layers.forEach(l=>{l.buf=lpBuf(l);l.src=null});lpMix();LP.iv=setInterval(lpTick,25);requestAnimationFrame(lpRaf);return true}
+ LP.layers.forEach(l=>{l.buf=lpBuf(l);l.src=null});lpMix();LP.iv=setInterval(lpTick,25);requestAnimationFrame(lpRaf);
+ if(!LP.layers.length&&!LP.voltou){LP.voltou=true;await lpRestaura('atual',true)}return true}
+// O aparelho de som mudou de taxa (ex.: 44,1 → 48 kHz) ou o loop guardado veio de outra: reamostra o bruto de cada camada
+// (linear, basta para treino) e refaz o comprimento do loop pela conta de sempre, para todas continuarem do mesmo tamanho.
+export function lpReamostra(x,r){const n=Math.max(2,Math.round(x.length*r)),y=new Float32Array(n);for(let i=0;i<n;i++){const p=i/r,j=Math.min(x.length-2,Math.floor(p)),f=p-j;y[i]=x[j]*(1-f)+x[j+1]*f}return y}
+export function lpTaxa(sr){const r=sr/LP.lsr;LP.layers.forEach(l=>{l.raw=lpReamostra(l.raw,r);l.off0=Math.round(l.off0*r);l.i16=null});LP.len=Math.round(LP.nb*60/LP.bpm*sr);LP.lsr=sr}
 // Monta o som de uma camada a partir do trecho bruto: corta no atraso atual, emenda sem tranco e iguala o volume
 export function lpBuf(ly){const sr=LP.sr,n=LP.len,tl=Math.round(.3*sr),o=Math.max(0,Math.min(ly.raw.length-n-tl,ly.off0+Math.round((lpL()+(ly.adj||0)/1000)*sr))),y=ly.raw.slice(o,o+n);
  const fi=Math.round(.005*sr);for(let i=0;i<fi;i++)y[i]*=i/fi;
@@ -73,8 +79,10 @@ export function lpBuf(ly){const sr=LP.sr,n=LP.len,tl=Math.round(.3*sr),o=Math.ma
  let p=0;for(const v of y)p=Math.max(p,Math.abs(v));const g=p>1e-4?Math.min(6,.7/p):1;for(let i=0;i<n;i++)y[i]*=g;
  const b=LP.ctx.createBuffer(1,n,sr);b.copyToChannel(y,0);return b}
 export const lpPhase=t=>((((t-LP.T0)*LP.sr)%LP.len+LP.len)%LP.len)/LP.sr;
-export function lpStart(ly,at){if(ly.src)try{ly.src.stop()}catch(e){}const s=LP.ctx.createBufferSource(),g=LP.ctx.createGain();s.buffer=ly.buf;s.loop=true;g.gain.value=ly.on?1:0;
+export function lpStart(ly,at){if(ly.src)try{ly.src.stop()}catch(e){}const s=LP.ctx.createBufferSource(),g=LP.ctx.createGain();s.buffer=ly.buf;s.loop=true;g.gain.value=lpG(ly);
  s.connect(g);g.connect(LP.mix);s.start(at,lpPhase(at));ly.src=s;ly.gn=g}
+// Volume da camada (tio, 05/12/2026: "volume nas camadas, tipo faders"): 0 a 150%, multiplicado no ganho da própria camada
+export const LP_VMAX=1.5,lpG=l=>l.on?Math.max(0,Math.min(LP_VMAX,l.vol??1)):0;
 export function lpHalt(){LP.layers.forEach(l=>{if(l.src)try{l.src.stop()}catch(e){}l.src=null});LP.T0=null;LP.take=null}
 // Exportar (pedido do tio, 29/11/2026: "falta a opção de exportação das camadas"): mistura as camadas ligadas como se
 // ouve (mesmo ganho 0,9/√camadas, sem o clique), repete o loop até dar pelo menos LP_EXP_S segundos (2 a 8 voltas,
@@ -82,12 +90,12 @@ export function lpHalt(){LP.layers.forEach(l=>{if(l.src)try{l.src.stop()}catch(e
 export const LP_EXP_S=20;
 export function lpExporta(){const on=LP.layers.filter(l=>l.on&&l.buf);if(!on.length){lpMsg('Ligue pelo menos uma camada para exportar.');return null}
  const n=LP.len,sr=LP.sr,v=Math.max(2,Math.min(8,Math.ceil(LP_EXP_S*sr/n),Math.floor(240*sr/n)||1)),g=.9/Math.sqrt(on.length),y=new Float32Array(n*v);
- for(const l of on){const d=l.buf.getChannelData(0);for(let k=0;k<v;k++)for(let i=0;i<n;i++)y[k*n+i]+=d[i]*g}
+ for(const l of on){const d=l.buf.getChannelData(0),gl=g*lpG(l);if(!gl)continue;for(let k=0;k<v;k++)for(let i=0;i<n;i++)y[k*n+i]+=d[i]*gl}
  let p=0;for(const s of y)p=Math.max(p,Math.abs(s));if(p>.98){const q=.98/p;for(let i=0;i<y.length;i++)y[i]*=q}
  const fo=Math.min(y.length,Math.round(.3*sr));for(let i=0;i<fo;i++)y[y.length-1-i]*=i/fo;
  return{y,sr,v}}
 $('lpExp').addEventListener('click',()=>{const r=lpExporta();if(!r)return;
- const nome=`Loop-${LP.bpm}bpm-${LP.n}compassos-${LP.layers.filter(l=>l.on).length}camadas.wav`;
+ const nome=lpNome();
  enviaArq(new File([wav(r.y,r.sr)],nome,{type:'audio/wav'}),m=>lpMsg(`${r.v} voltas (${Math.round(r.y.length/r.sr)} s). `+m))});
 export function lpMix(){if(!LP.ctx)return;const a=LP.layers.filter(l=>l.on).length;LP.mix.gain.setTargetAtTime(.9/Math.sqrt(Math.max(1,a)),LP.ctx.currentTime,.02)}
 // Contagem de 1 compasso antes de começar parado; o loop (e o clique) partem de T0
@@ -108,14 +116,14 @@ export function lpFinish(){const tk=LP.take;LP.take=null;const sr=LP.sr,M=Math.r
  // Se sobra um atraso, ele se repete em toda camada, e quem canta segue a camada anterior: o erro ia se somando. A camada 1
  // (o loop base) não conta: o ajuste dela é em relação ao clique, não ao atraso de quem grava por cima.
  const ant=LP.layers.length>1?LP.layers[LP.layers.length-1].adj||0:0;
- const ly={raw,off0:b0-f0,on:true,adj:ant};ly.buf=lpBuf(ly);LP.layers.push(ly);lpMix();if(LP.T0!=null)lpStart(ly,LP.ctx.currentTime+.03);
+ const ly={raw,off0:b0-f0,on:true,adj:ant,vol:1};ly.buf=lpBuf(ly);LP.layers.push(ly);lpMix();if(LP.T0!=null)lpStart(ly,LP.ctx.currentTime+.03);
  // Pedido do tio (01/12/2026): o metrônomo serve para gravar o 1º loop; depois o próprio loop marca o tempo. Então o clique
  // desliga sozinho (o botão ♩ Clique liga de novo). Com ele desligado, nada vaza nas camadas e não há o que tirar.
  const des=LP.layers.length==1&&LP.click;if(des)LP.click=false;
- lpMsg(LP.layers.length==1?'Loop gravado. '+(des?'O clique desligou: agora o próprio loop marca o tempo (♩ Clique liga de novo). ':'')+'Toque por cima à vontade, ou grave uma camada.':`Camada ${LP.layers.length} gravada`+(ant?`, já ${ant>0?'adiantada':'atrasada'} ${Math.abs(ant)} ms como a anterior (Adiantar/Atrasar acertam).`:'.'));lpUI()}
+ lpMsg(LP.layers.length==1?'Loop gravado. '+(des?'O clique desligou: agora o próprio loop marca o tempo (♩ Clique liga de novo). ':'')+'Toque por cima à vontade, ou grave uma camada.':`Camada ${LP.layers.length} gravada`+(ant?`, já ${ant>0?'adiantada':'atrasada'} ${Math.abs(ant)} ms como a anterior (Adiantar/Atrasar acertam).`:'.'));lpUI();lpAuto()}
 export function lpPlay(){if(!LP.ctx)return;if(LP.T0!=null){lpHalt();lpUI();return}if(!LP.layers.length)return;LP.T0=LP.ctx.currentTime+.1;LP.k=0;LP.layers.forEach(l=>lpStart(l,LP.T0));lpUI()}
 export function lpSetLat(ms,src){LP.lat=Math.max(0,Math.min(600,Math.round(ms)));LP.src=src;LP.saved={ms:LP.lat,src};try{localStorage.setItem('partitura.lat',JSON.stringify(LP.saved))}catch(e){}
- if(LP.ctx){const at=LP.ctx.currentTime+.05;LP.layers.forEach(l=>{l.buf=lpBuf(l);if(LP.T0!=null)lpStart(l,at)})}lpUI()}
+ if(LP.ctx){const at=LP.ctx.currentTime+.05;LP.layers.forEach(l=>{l.buf=lpBuf(l);if(LP.T0!=null)lpStart(l,at)})}lpUI();if(LP.layers.length)lpAuto()}
 export async function lpCal(){if(LP.take||LP.cal)return;if(!await lpMic())return;if(LP.T0!=null)lpHalt();LP.cal=true;lpUI();lpMsg('Medindo: fique em silêncio uns 4 segundos…');
  const ctx=LP.ctx,sr=LP.sr,ts=[],t1=ctx.currentTime+.3;for(let i=0;i<8;i++){ts.push(t1+i*.4);clickAt(ctx,t1+i*.4,true,1,LP.out)}
  await new Promise(r=>setTimeout(r,(t1+8*.4+.8-ctx.currentTime)*1000));if(!LP.ctx){LP.cal=false;return}
@@ -143,13 +151,14 @@ export async function lpCalT(){if(LP.take||LP.cal)return;if(!await lpMic())retur
  if(ok<5){lpMsg('Só entendi '+ok+' de '+CT.n+' notas no tempo. Tente de novo tocando notas curtas e firmes, uma em cada clique.');lpUI();return}
  lpSetLat(Math.max(0,med*1000),'calibrado');lpMsg('Pronto: '+LP.lat+' ms. Fica guardado neste aparelho. Ao trocar de fone ou caixa, calibre de novo.')}
 export function lpUI(){const has=LP.layers.length>0,busy=!!LP.take||LP.cal,lock=has||busy||LP.T0!=null;
+ $('lpT').textContent=LP.proj?'Looper · '+LP.proj.nome:'Looper';$('lpPjB').disabled=busy;
  const r=$('lpRec');r.textContent=has?'● Gravar camada':'● Gravar loop';r.disabled=busy||!LP.ctx;r.classList.toggle('on',!!LP.take);
  $('lpPlay').textContent=LP.T0!=null?'■ Parar':'▶︎ Tocar';$('lpPlay').disabled=(!has&&LP.T0==null)||LP.cal;
  $('lpUndo').disabled=!has||busy;$('lpClr').disabled=$('lpExp').disabled=!has||busy;$('lpCal').disabled=$('lpCalT').disabled=busy||!LP.ctx;
  document.querySelectorAll('#lpN button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.n===LP.n);b.disabled=lock});$('lpDn').disabled=$('lpUp').disabled=lock;
  $('lpBpm').textContent=has?LP.bpm:st.cnt.bpm;$('lpClk').setAttribute('aria-pressed',LP.click);
  $('lpLat').textContent=LP.lat==null?'–':`${LP.lat} ms (${LP.src})`;
- $('lpL').innerHTML=has?LP.layers.map((l,i)=>`<button type="button" data-i="${i}" aria-pressed="${l.on}">${i+1} ${l.on?'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>':'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6m0-6-5 6"/></svg>'}</button>`).join(''):'<small>nenhuma ainda</small>';
+ $('lpL').innerHTML=has?LP.layers.map((l,i)=>{const v=Math.round((l.vol??1)*100);return`<div class="lpf"><output>${v}%</output><input type="range" data-i="${i}" min="0" max="${LP_VMAX*100}" step="5" value="${v}" aria-label="Volume da camada ${i+1}"><button type="button" data-i="${i}" aria-pressed="${l.on}" aria-label="Camada ${i+1}: ${l.on?'tocando, toque para silenciar':'silenciada, toque para ligar'}">${i+1} ${l.on?'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>':'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6m0-6-5 6"/></svg>'}</button></div>`}).join(''):'<small>nenhuma ainda</small>';
  const as=$('lpAs');$('lpA').hidden=!has;if(has){if(as.options.length!=LP.layers.length){as.innerHTML=LP.layers.map((_,i)=>`<option value="${i}">${i+1}</option>`).join('');as.value=LP.layers.length-1}
   const a=LP.layers[+as.value]?.adj||0;$('lpAv').textContent=a?`${a>0?'adiantada':'atrasada'} ${Math.abs(a)} ms`:'no lugar';$('lpAd').disabled=a>=240||busy;$('lpAt').disabled=a<=-240||busy}}
 export function lpRaf(){if(!LP.ctx)return;const now=LP.ctx.currentTime,bpb=LP.bpb||st.bpb;let txt,beat=-1,prog=0,rec=false;
@@ -169,8 +178,8 @@ export function lpClose(){clearInterval(LP.iv);lpHalt();LP.cal=false;if(LP.ms)LP
 $('lpBtn').addEventListener('click',async()=>{if(R.on){$('msg').textContent='Pare a gravação antes de abrir o looper.';return}stop();lpMsg('');$('lpD').open=!(LP.saved&&LP.saved.src=='calibrado');$('lp').showModal();lpUI();await lpMic();lpUI()});
 $('lp').addEventListener('close',lpClose);
 $('lpRec').addEventListener('click',lpRec);$('lpPlay').addEventListener('click',lpPlay);$('lpCal').addEventListener('click',lpCal);$('lpCalT').addEventListener('click',lpCalT);
-$('lpUndo').addEventListener('click',()=>{const l=LP.layers.pop();if(l&&l.src)try{l.src.stop()}catch(e){}if(!LP.layers.length){lpHalt();LP.click=true}lpMix();lpMsg('Última camada apagada.');lpUI()});
-$('lpClr').addEventListener('click',()=>{if(!confirm('Apagar o loop e todas as camadas?'))return;lpHalt();LP.layers=[];LP.click=true;lpMsg('');lpUI()});
+$('lpUndo').addEventListener('click',()=>{const l=LP.layers.pop();if(l&&l.src)try{l.src.stop()}catch(e){}if(!LP.layers.length){lpHalt();LP.click=true}lpMix();lpMsg('Última camada apagada.');lpUI();lpAuto()});
+$('lpClr').addEventListener('click',()=>{if(!confirm('Apagar o loop e todas as camadas?'))return;lpHalt();LP.layers=[];LP.click=true;LP.proj=null;lpMsg('');lpUI();lpAuto()});
 $('lpClk').addEventListener('click',()=>{LP.click=!LP.click;lpUI()});
 $('lpN').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(b&&!b.disabled){LP.n=+b.dataset.n;lpUI()}});
 $('lpDn').addEventListener('click',()=>{st.cnt.bpm=clampB(st.cnt.bpm-1);cntSync();lpUI()});$('lpUp').addEventListener('click',()=>{st.cnt.bpm=clampB(st.cnt.bpm+1);cntSync();lpUI()});
@@ -179,7 +188,11 @@ $('lpLd').addEventListener('click',()=>lpSetLat((LP.lat||0)-5,'ajustado'));$('lp
 // som: mesmo com o atraso do aparelho certo, soam depois do piano. Desloca só aquela camada, de 20 em 20 ms (até 240 ms
 // para cada lado), usando a folga de 0,25 s gravada antes e depois de cada volta (raw). Não precisa gravar de novo.
 export function lpAjusta(d){const l=LP.layers[+$('lpAs').value];if(!l||!LP.ctx||LP.take||LP.cal)return;l.adj=Math.max(-240,Math.min(240,(l.adj||0)+d));l.buf=lpBuf(l);
- if(LP.T0!=null)lpStart(l,LP.ctx.currentTime+.03);lpUI()}
+ if(LP.T0!=null)lpStart(l,LP.ctx.currentTime+.03);lpUI();lpAuto()}
 $('lpAd').addEventListener('click',()=>lpAjusta(20));$('lpAt').addEventListener('click',()=>lpAjusta(-20));$('lpAs').addEventListener('change',lpUI);
 $('lpL').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const l=LP.layers[+b.dataset.i];if(!l)return;l.on=!l.on;
- if(l.gn&&LP.ctx)l.gn.gain.setTargetAtTime(l.on?1:0,LP.ctx.currentTime,.01);lpMix();lpUI()});
+ if(l.gn&&LP.ctx)l.gn.gain.setTargetAtTime(lpG(l),LP.ctx.currentTime,.01);lpMix();lpUI();lpAuto()});
+// Fader: muda o ganho na hora, sem redesenhar a lista (redesenhar no meio do arrasto soltaria o dedo)
+$('lpL').addEventListener('input',e=>{const r=e.target.closest('input[data-i]');if(!r)return;const l=LP.layers[+r.dataset.i];if(!l)return;
+ l.vol=Math.max(0,Math.min(LP_VMAX,+r.value/100||0));if(l.gn&&LP.ctx)l.gn.gain.setTargetAtTime(lpG(l),LP.ctx.currentTime,.02);
+ if(r.previousElementSibling)r.previousElementSibling.textContent=Math.round(l.vol*100)+'%';lpAuto()});

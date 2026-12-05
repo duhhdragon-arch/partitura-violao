@@ -173,8 +173,14 @@ button,input,.file{touch-action:manipulation}
 .lpv.rec{box-shadow:0 0 0 3px #d92b1e}.lpv.rec b{color:#ff6a5e}
 .lpbar{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}.lpbar i{display:block;height:100%;width:0;background:var(--acc)}
 #lpRec.on{background:#d92b1e;border-color:#d92b1e;color:#fff}#lp .acts button{white-space:nowrap;flex:1 1 0}#lp .acts #lpRec{flex:1 1 100%;min-height:52px;font-size:16px}
-.lpa .lbl small{font-weight:400;text-transform:none;letter-spacing:0}.lpar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.lpar b{font-variant-numeric:tabular-nums;min-width:9ch}
-.lpl{display:flex;flex-wrap:wrap;gap:6px;min-height:44px;align-items:center}.lpl small{color:var(--mute);font-size:14px}
+#lp .lbl small{font-weight:400;text-transform:none;letter-spacing:0}.lpar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.lpar b{font-variant-numeric:tabular-nums;min-width:9ch}
+.lpl{display:flex;gap:4px;min-height:44px;align-items:flex-end;overflow-x:auto;padding-bottom:4px}.lpl small{color:var(--mute);font-size:14px;align-self:center}
+/* faders (05/12/2026): uma tira por camada, como numa mesa de som. O range fica de pé com writing-mode (Chrome 124+); antes disso, deitado */
+.lpf{display:flex;flex-direction:column;align-items:center;gap:6px;flex:0 0 auto;min-width:44px}
+.lpf output{font:600 12px Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--mute)}
+.lpf input[type=range]{writing-mode:vertical-lr;direction:rtl;width:32px;height:120px;margin:0;accent-color:var(--acc);touch-action:none}
+.lpf button{min-width:44px;padding:0 5px;gap:2px}.lpf button .ic{width:16px;height:16px}
+.lpPjS{display:flex;gap:8px;align-items:flex-end;margin:4px 0 10px}.lpPjS .fld{flex:1;margin:0}.lpPjS button{min-height:44px}
 .lpl button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}.lpl button[aria-pressed=false]{color:var(--mute)}
 .lpd{border:1px solid var(--acc);border-radius:14px;padding:4px 12px 8px;margin:4px 0 6px}
 #lp .lpd .acts #lpCalT{flex:1 1 100%;min-height:50px;font-size:16px}#lp .lpd .acts #lpCal{flex:1 1 auto}

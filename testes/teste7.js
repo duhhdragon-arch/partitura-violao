@@ -16,6 +16,7 @@ const PAGINA=async function(D){const P=window.__P,LP=P.LP,$=id=>document.getElem
  // o mesmo medidor numa nota limpa (viés do medidor)
  const tom=(f,sr)=>{const p=Math.round(.2*sr),x=new Float32Array(p*2+Math.round(.35*sr));for(let i=0;i<x.length-2*p;i++){const t=i/sr,a=t<.005?.3*t/.005:.3*Math.pow(.001/.3,(t-.005)/.345);x[p+i]=a*Math.sin(2*Math.PI*f*t)}return inicio(x,f,sr,p).i-p};
  const erros=(buf,f,tempos)=>{const x=buf.getChannelData(0),sr=buf.sampleRate,bias=tom(f,sr);return tempos.map(t=>Math.round(((inicio(x,f,sr,Math.round(t*sr)).i-bias)/sr-t)*1000))};
+ LP.voltou=true; // não traz o último loop guardado (teste11): este teste começa do zero
  $('lpBtn').click();for(let i=0;i<60&&!LP.ctx;i++)await esp(100);if(!LP.ctx)return JSON.stringify({erro:'sem contexto',msg:$('lpM').textContent});
  out.sr=LP.sr;out.latInicial=LP.lat+' '+LP.src;
  // 1) calibração

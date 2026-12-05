@@ -123,12 +123,19 @@
  </div>
  <div class="lpv" id="lpV" role="status"><div class="lpst"><b id="lpS">Pronto para gravar</b><span class="bts" id="lpB" aria-hidden="true"></span></div><span class="lpbar"><i id="lpP"></i></span></div>
  <div class="acts"><button type="button" class="pri" id="lpRec">● Gravar loop</button><button type="button" id="lpPlay" disabled>▶︎ Tocar</button><button type="button" id="lpUndo" disabled>↶ Desfazer</button></div>
- <span class="lbl">Camadas (toque para silenciar)</span>
+ <span class="lbl">Camadas <small>(volume de cada uma; toque no número para silenciar)</small></span>
  <div class="lpl" id="lpL"><small>nenhuma ainda</small></div>
  <div class="lpa" id="lpA" hidden><span class="lbl">Acertar uma camada de ouvido <small>(pad e strings demoram a abrir o som)</small></span><div class="lpar"><select id="lpAs" aria-label="Camada para acertar" title="Camada"></select><div class="seg"><button type="button" id="lpAd" title="Faz a camada soar mais cedo">◀︎ Adiantar</button><button type="button" id="lpAt" title="Faz a camada soar mais tarde">Atrasar ▶︎</button></div><b id="lpAv">0 ms</b></div></div>
  <div class="acts"><button type="button" id="lpClk" class="tog" aria-pressed="true">♩ Clique</button><button type="button" id="lpExp" disabled title="Junta as camadas ligadas num arquivo de áudio (sem o clique)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Exportar</button><button type="button" id="lpClr" disabled>Apagar tudo</button></div>
  <p class="svI" id="lpM"></p>
- <div class="acts"><button value="x" class="pri push">Fechar</button></div>
+ <div class="acts"><button type="button" id="lpPjB" title="Salvar este loop com nome ou abrir um salvo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Projetos</button><button value="x" class="pri push">Fechar</button></div>
+</form></dialog>
+<dialog id="lpPj" aria-labelledby="lpPjT"><form method="dialog">
+ <h3 id="lpPjT">Projetos do looper</h3>
+ <p class="svI">Ficam só neste aparelho, com as camadas, os volumes e os ajustes. O último loop também volta sozinho quando você abre o looper.</p>
+ <div id="lpPjS" class="lpPjS"><label class="fld"><span class="lbl">Salvar o loop atual como</span><input id="lpPjN" maxlength="60" autocomplete="off" enterkeyhint="done"></label><button type="button" class="pri" id="lpPjG">Salvar</button></div>
+ <div id="lpPjL" class="gvL"></div>
+ <div class="acts"><button value="x" class="push">Fechar</button></div>
 </form></dialog>
 <dialog id="gv" aria-labelledby="gvT"><form method="dialog">
  <h3 id="gvT">Gravações</h3>
