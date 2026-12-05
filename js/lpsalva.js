@@ -30,7 +30,7 @@ export function lpAutoJa(){clearTimeout(lpAuT);lpAuT=0;
   .catch(e=>{console.warn('Looper:',e);if(e&&e.name=='QuotaExceededError')lpMsg('O aparelho está sem espaço: o último loop não ficou guardado.')});return lpAuP}
 // Fechar o looper ou sair para outro app (o Android pode fechar a aba) grava o que estiver pendente na hora
 $('lp').addEventListener('close',()=>{if(lpAuT)lpAutoJa()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&lpAuT)lpAutoJa()});
+document.addEventListener?.('visibilitychange',()=>{if(document.hidden&&lpAuT)lpAutoJa()});
 
 // O que vem do banco é conferido antes de usar (arquivo corrompido ou de uma versão futura não pode travar o looper)
 function lpValida(p){if(!p||typeof p!='object'||!Array.isArray(p.layers))return null;

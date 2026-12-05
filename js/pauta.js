@@ -34,11 +34,18 @@ export function render(){
    const cf=Math.round(Math.max(10,Math.min(17,step*.55)));
    b.ch.forEach(c=>{if(!c.solo)g+=`<text x="${X(c.pos)-4}" y="${top-14}" font-family="Archivo" font-weight="800" font-size="${cf}"${c.ed?' style="fill:var(--acc)"':''}>${chName(c.t,fl)}</text>`});
    if(st.mode=='cifra'){for(let p=0;p<st.bpb;p++){const x=X(p)+2;g+=`<line x1="${x-5}" y1="${midY+6}" x2="${x+5}" y2="${midY-6}" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>`}}
-   else b.notes.forEach(nt=>{const s=nt.sf!==undefined?SV[grand?nt.sf:0]:grand&&nt.m+st.tr+I.tr<60?SV[1]:SV[0];g+=note(X(nt.pos)+4,nt,fl,s.y,G,s.b,I.tr)})});
+   else{let hits='';b.notes.forEach((nt,j)=>{const s=nt.sf!==undefined?SV[grand?nt.sf:0]:grand&&nt.m+st.tr+I.tr<60?SV[1]:SV[0],x=X(nt.pos)+4,n=note(x,nt,fl,s.y,G,s.b,I.tr);
+     g+=nt.ed?`<g style="color:var(--acc)">${n}</g>`:n;
+     // Área de toque da nota (05/12/2026): para corrigir a altura ou apagar. Na pauta de cima começa abaixo da área do acorde.
+     const w=Math.max(12,Math.min(24,step*.5)),y0=s===SV[0]?top-6:s.y-24,y1=s.y+4*G+24;
+     hits+=`<rect class="nhit" data-b="${bi}" data-n="${j}" x="${x-w/2}" y="${y0}" width="${w}" height="${y1-y0}" rx="5" tabindex="0" role="button" aria-label="Compasso ${bi+1}, nota ${nomesNota(nt.ms||[nt.m],fl)}. Corrigir nota"/>`});g+=hits}});
   out.push(`<svg viewBox="0 0 ${W} ${H}" height="${H}" style="color:var(--ink);--i:${si}" role="group" aria-label="Compassos ${si*per+1} a ${si*per+bs.length}">${g}</g></svg>`)});
  box.innerHTML=out.length?out.join(''):'<p>Nada reconhecido.</p>';renderChords(fl);
  if(st.mode=='melodia'&&!A.bars.some(b=>b.notes.length)&&!BPS.busy&&(st.BP||BPS.fail))$('msg').textContent='Nenhuma nota encontrada.'}
 // base = passo diatônico da linha de baixo da pauta (sol: E4 = 30; fá: G2 = 18); tr = semitons para escrever
+// Nome de nota com oitava, como aparece escrita (ex.: A4). m = altura real; soma a transposição e a do instrumento.
+export const nomeNota=(m,fl)=>{const w=m+st.tr+prof().tr;return(fl?FL:SH)[((w%12)+12)%12]+(Math.floor(w/12)-1)};
+export const nomesNota=(ms,fl)=>ms.map(m=>nomeNota(m,fl)).join(' ');
 export function note(x,nt,fl,top,G,base=30,tr=12){
  const L=fl?[0,1,1,2,2,3,4,4,5,5,6,6]:[0,0,1,1,2,3,3,4,4,5,5,6],bot=top+4*G,Y=k=>bot-(k-base)*G/2;
  // Cada nota vira um passo diatônico (linha/espaço); acorde = várias cabeças na mesma haste
@@ -81,8 +88,10 @@ export function forma(r,q){const k=r+':'+q;if(ABERTOS[k])return{f:ABERTOS[k],pes
 // Notas de um acorde para tocar: violão = as cordas da forma (rasgueado); teclado = baixo + acorde na região média
 export const notasAcorde=(r,q)=>prof().clef=='g8'?forma(r,q).f.map((v,i)=>v<0?null:CORDAS[i]+v).filter(v=>v!==null):[48+r-12,...Q[q].iv.map(i=>60+r+i)];
 export let somAcorde=null;
-export function playChord(r,q){try{st.ctx=st.ctx||new AudioContext();st.ctx.resume();if(somAcorde)try{somAcorde.stop()}catch(e){}
- const ns=notasAcorde(r,q),vio=prof().clef=='g8',tim=vio?'':(TB[st.ins]?st.ins:'piano'),x=new Float32Array(Math.round((vio?1.8:1.6)*SR));
+export function playChord(r,q){tocaMs(notasAcorde(r,q))}
+// Toca notas (MIDI, altura real) no timbre do instrumento: o acorde da correção e a nota da correção de melodia
+export function tocaMs(ns){try{st.ctx=st.ctx||new AudioContext();st.ctx.resume();if(somAcorde)try{somAcorde.stop()}catch(e){}
+ const vio=prof().clef=='g8',tim=vio?'':(TB[st.ins]?st.ins:'piano'),x=new Float32Array(Math.round((vio?1.8:1.6)*SR));
  ns.forEach((m,i)=>vio?pluck(x,i*Math.round(.022*SR),m,Math.round(1.6*SR),.25):kb(x,0,m,Math.round(1*SR),.2,tim));
  let mx=0;for(const v of x)mx=Math.max(mx,Math.abs(v));if(mx>0)for(let i=0;i<x.length;i++)x[i]*=.45/mx;
  const b=st.ctx.createBuffer(1,x.length,SR);b.copyToChannel(x,0);const s=st.ctx.createBufferSource();s.buffer=b;s.connect(st.ctx.destination);s.start();somAcorde=s}catch(e){}}

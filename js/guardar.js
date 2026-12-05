@@ -38,12 +38,12 @@ export function gvNovo(x,mic){let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(
   await gvFim(t);const L=await gvList();for(const o of L.slice(GV_MAX))await gvDel(o.id);return q.result}catch(e){console.warn('Gravações:',e);return 0}})();return st.gidP}
 // Atualiza instrumento, compasso, ½×/2× e correções da gravação que está na tela
 export async function gvMeta(){const id=await st.gidP;if(!id||!st.A)return;try{const d=await gvOpen(),t=d.transaction('meta','readwrite'),s=t.objectStore('meta'),g=s.get(id);
- g.onsuccess=()=>{const m=g.result;if(!m)return;Object.assign(m,{ins:st.ins,bpb:st.bpb,lagMul:st.lagMul,ch:st.edits?st.A.bars.map(b=>b.ch):null,ed:st.edits||0});s.put(m)};await gvFim(t)}catch(e){}}
+ g.onsuccess=()=>{const m=g.result;if(!m)return;Object.assign(m,{ins:st.ins,bpb:st.bpb,lagMul:st.lagMul,ch:st.edits?st.A.bars.map(b=>b.ch):null,ed:st.edits||0,nt:st.ntSalvo?st.ntSalvo.nt:null,ned:st.ntSalvo?st.ntSalvo.n:0});s.put(m)};await gvFim(t)}catch(e){}}
 export async function gvAbrir(id,auto){try{const d=await gvOpen(),t=d.transaction(['meta','som']),qm=t.objectStore('meta').get(id),qs=t.objectStore('som').get(id),m=await gvReq(qm),ab=await gvReq(qs);
  if(!m||!(ab instanceof ArrayBuffer))throw new Error('não achei');const a=new Int16Array(ab),k=(+m.pk||1)/32767,x=new Float32Array(a.length);for(let i=0;i<a.length;i++)x[i]=a[i]*k;
  stop();st.buf=null;if(okIns(m.ins))setIns(m.ins);st.bpb=m.bpb==3?3:4;$('m4').setAttribute('aria-pressed',st.bpb==4);$('m3').setAttribute('aria-pressed',st.bpb==3);
  $('ttl').textContent=String(m.ttl||'Gravação');st.demo=false;st.gravado=!!m.mic;st.grid=m.grid&&+m.grid.bpm?{bpm:clampB(m.grid.bpm),met:!!m.grid.met,lat:Math.min(.7,Math.max(0,+m.grid.lat||0)),med:!!m.grid.med}:null;setSub(String(m.pre||''));st.gidP=Promise.resolve(id);
- run(x,{lagMul:+m.lagMul,ch:m.ch,ed:m.ed,msg:auto?`Abri a sua última gravação (${gvData(m.quando)}). As anteriores e o exemplo ficam em "🗂 Gravações".`:'Gravação aberta.'});return true}
+ run(x,{lagMul:+m.lagMul,ch:m.ch,ed:m.ed,nt:m.nt,ned:m.ned,msg:auto?`Abri a sua última gravação (${gvData(m.quando)}). As anteriores e o exemplo ficam em "🗂 Gravações".`:'Gravação aberta.'});return true}
  catch(e){if(!auto)$('msg').textContent='Não consegui abrir essa gravação.';return false}}
 export const gvData=q=>new Date(q).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',',' às');
 export async function gvMostra(){const el=$('gvL');let L=[];try{L=await gvList()}catch(e){el.innerHTML='<p class="gvE">Este navegador não deixou guardar gravações (modo anônimo?).</p>';return}

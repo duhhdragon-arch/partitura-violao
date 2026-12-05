@@ -6,15 +6,23 @@ import {frames,latConta} from './dsp.js';
 import {analise} from './analise.js';
 import {$} from './dom.js';
 import {clickAt,demo,kb,pluck,setSeed} from './sintese.js';
-import {render,cifraTxt,escreve,cursor,forma,hearChord} from './pauta.js';
+import {render,cifraTxt,escreve,cursor,forma,hearChord,tocaMs,nomeNota} from './pauta.js';
 import {R,recStart,recCancel,recStop,pvStop} from './gravar.js';
 import {gvList,gvNovo,gvMeta,gvAbrir} from './guardar.js';
 import {LP,notch,lpOnset,lpExporta,CT,lpCalT} from './looper.js';
 import './afinador.js'; // só liga os botões do afinador (nada dele é usado aqui)
 export {PK,run,setSub,stop,aba,showDemo,setIns}; // usados pelos outros módulos da tela
 
-// O núcleo só calcula (st.A); a tela desenha
-function analyse(){analise();render()}
+// O núcleo só calcula (st.A); a tela desenha. As notas corrigidas à mão (st.ntSalvo) voltam por cima de toda análise
+// nova (a IA terminando de ler, reabrir a gravação), enquanto o número de compassos for o mesmo.
+function analyse(){analise();const S=st.ntSalvo;st.nedits=0;
+ if(S&&S.nt.length==st.A.bars.length){st.A.bars.forEach((b,i)=>{b.notes=S.nt[i].map(o=>({...o,ms:[...o.ms]}))});st.nedits=S.n}render()}
+// Notas guardadas (IndexedDB) são conferidas antes de usar
+const FIGS=[.5,1,1.5,2,3,4];
+function ntValida(nt,n){if(!Array.isArray(nt)||!nt.every(Array.isArray))return null;
+ const ok=o=>o&&Number.isFinite(o.pos)&&o.pos>=0&&o.pos<4&&FIGS.includes(o.dur)&&Array.isArray(o.ms)&&o.ms.length>0&&o.ms.length<=12&&o.ms.every(m=>Number.isInteger(m)&&m>=12&&m<=120)&&(o.sf===undefined||o.sf===0||o.sf===1);
+ if(!nt.every(b=>b.length<=64&&b.every(ok)))return null;
+ return{nt:nt.map(b=>b.map(o=>{const ms=[...o.ms].sort((a,c)=>a-c);return{pos:o.pos,dur:o.dur,m:ms[ms.length-1],ms,...(o.sf!==undefined?{sf:o.sf}:{}),...(o.ed?{ed:true}:{})}})),n:Math.max(1,n|0)}}
 
 // ---- Melodia com IA: Basic Pitch (Spotify, Apache-2.0) lê várias notas ao mesmo tempo (as duas mãos do piano, o acorde no fim da frase).
 // Os ~2 MB (TensorFlow.js + modelo, em bp/) só são baixados quando a Melodia é aberta, e o áudio não sai do aparelho.
@@ -44,8 +52,8 @@ async function load(file){
   $('ttl').textContent=file.name.replace(/\.[^.]+$/,'');st.demo=false;st.gravado=false;st.grid=null;setSub(dec.duration>240?'primeiros 4 minutos · ':'');
   const x=r.getChannelData(0);aba('folha');gvNovo(x,false);run(x)}catch(e){$('msg').textContent='Não consegui ler esse arquivo. Tente MP3, M4A, WAV ou um vídeo MP4.'}}
 
-// o (opcional, ao reabrir uma gravação guardada): {lagMul, ch (acordes por compasso, com as correções), ed, msg}
-function run(x,o){st.buf=x;$("shr").disabled=!!st.demo;st.BP=null;st.tr=0;st.lagMul=1;$('msg').textContent='Analisando…';$('play').disabled=false;
+// o (opcional, ao reabrir uma gravação guardada): {lagMul, ch (acordes por compasso, com as correções), ed, nt (notas), ned, msg}
+function run(x,o){st.buf=x;st.ntSalvo=o?ntValida(o.nt,o.ned):null;$("shr").disabled=!!st.demo;st.BP=null;st.tr=0;st.lagMul=1;$('msg').textContent='Analisando…';$('play').disabled=false;
  setTimeout(()=>{let m=0;for(const v of x)m=Math.max(m,Math.abs(v));if(m>0&&m<.5){const g=.5/m;for(let i=0;i<x.length;i++)x[i]*=g}
   if(o&&o.lagMul>=.1&&o.lagMul<=10)st.lagMul=o.lagMul;
   st.F=frames(x);analyse();
@@ -75,7 +83,7 @@ for(const[c,m]of[['mC','mM'],['gC','gM']]){$(c).addEventListener('click',()=>set
 modoUI();
 $('tD').addEventListener('click',()=>{st.tr--;render()});$('tU').addEventListener('click',()=>{st.tr++;render()});
 // Refazer a análise apaga as correções manuais: pergunta antes
-const keepEdits=()=>!st.edits||confirm('Refazer a análise apaga os acordes que você corrigiu. Continuar?');
+const keepEdits=()=>{if(!st.edits&&!st.nedits&&!st.ntSalvo)return true;if(!confirm('Refazer a análise apaga as correções que você fez (acordes e notas). Continuar?'))return false;st.ntSalvo=null;return true};
 const re=f=>{if(!st.F||!keepEdits())return;f();stop();analyse();gvMeta()};
 $('bH').addEventListener('click',()=>re(()=>{st.lagMul*=2}));$('bD').addEventListener('click',()=>re(()=>{st.lagMul/=2}));
 const setM=n=>{if(st.bpb==n)return;const ap=()=>{st.bpb=n;$('m4').setAttribute('aria-pressed',n==4);$('m3').setAttribute('aria-pressed',n==3)};if(!st.F)ap();else re(ap)};
@@ -113,9 +121,33 @@ $('pkR').addEventListener('click',e=>{const x=e.target.closest('button[data-r]')
 $('pkQ').addEventListener('click',e=>{const x=e.target.closest('button[data-q]');if(x){PK.q=+x.dataset.q;pkSync();hearChord()}});
 $('pkHear').addEventListener('click',hearChord);
 $('pk').addEventListener('close',()=>{const v=$('pk').returnValue;if(v=='ok'||v=='del')applyPick(v)});
-const hitOf=e=>e.target.closest&&e.target.closest('.hit');
-$('score').addEventListener('click',e=>{const h=hitOf(e);if(h)openPick(+h.dataset.b,+h.dataset.p)});
-$('score').addEventListener('keydown',e=>{const h=hitOf(e);if(h&&(e.key=='Enter'||e.key==' ')){e.preventDefault();openPick(+h.dataset.b,+h.dataset.p)}});
+const hitOf=e=>e.target.closest&&e.target.closest('.hit, .nhit');
+const abreHit=h=>h.classList.contains('nhit')?openNota(+h.dataset.b,+h.dataset.n):openPick(+h.dataset.b,+h.dataset.p);
+$('score').addEventListener('click',e=>{const h=hitOf(e);if(h)abreHit(h)});
+$('score').addEventListener('keydown',e=>{const h=hitOf(e);if(h&&(e.key=='Enter'||e.key==' ')){e.preventDefault();abreHit(h)}});
+
+// ---- Correção de nota da Melodia (05/12/2026, ideia 4 da lista; o tio: a IA às vezes erra uma nota). Toque na nota:
+// sobe/desce ½ tom ou oitava, ouve e aplica, ou apaga. Num acorde, escolhe antes qual nota dele. NK.ms em altura real.
+const NK={b:0,n:0,h:0,ms:[],m0:[]};
+const SOLF=['Dó','Dó♯','Ré','Ré♯','Mi','Fá','Fá♯','Sol','Sol♯','Lá','Lá♯','Si'],SOLB=['Dó','Ré♭','Ré','Mi♭','Mi','Fá','Sol♭','Sol','Lá♭','Lá','Si♭','Si'];
+function openNota(b,n){const nt=st.A&&st.A.bars[b]&&st.A.bars[b].notes[n];if(!nt)return;
+ if(BPS.busy){$('msg').textContent='Espere o leitor de notas terminar para corrigir.';return}
+ NK.b=b;NK.n=n;NK.ms=[...(nt.ms||[nt.m])];NK.m0=[...NK.ms];NK.h=NK.ms.length-1;
+ $('nkT').textContent=`Compasso ${b+1} · tempo ${Math.floor(nt.pos)+1}${nt.pos%1?' e meio':''}`;nkSync();$('nk').returnValue='';$('nk').showModal()}
+function nkSync(){const fl=flatKey(st.A.key),m=NK.ms[NK.h],w=m+st.tr+prof().tr,ac=NK.ms.length>1;
+ $('nkHw').hidden=!ac;$('nkH').innerHTML=ac?NK.ms.map((x,i)=>`<button type="button" data-h="${i}" aria-pressed="${i==NK.h}">${nomeNota(x,fl)}</button>`).join(''):''; // só nomes fixos
+ $('nkN').textContent=nomeNota(m,fl);$('nkS').textContent=(fl?SOLB:SOLF)[((w%12)+12)%12];
+ $('nkDel').textContent=ac?'Apagar esta nota':'Apagar nota';
+ document.querySelectorAll('#nkP button').forEach(x=>{const v=m+ +x.dataset.d;x.disabled=v<21||v>108})}
+const nkOuve=()=>tocaMs(NK.ms.map(m=>m+st.tr));
+$('nkH').addEventListener('click',e=>{const x=e.target.closest('button[data-h]');if(x){NK.h=+x.dataset.h;nkSync();tocaMs([NK.ms[NK.h]+st.tr])}});
+$('nkP').addEventListener('click',e=>{const x=e.target.closest('button[data-d]');if(!x||x.disabled)return;NK.ms[NK.h]+=+x.dataset.d;nkSync();nkOuve()});
+$('nkHear').addEventListener('click',nkOuve);
+$('nk').addEventListener('close',()=>{const v=$('nk').returnValue,bar=st.A&&st.A.bars[NK.b],nt=bar&&bar.notes[NK.n];if(!nt||(v!='ok'&&v!='del'))return;
+ if(v=='del')NK.ms.splice(NK.h,1);else if(NK.ms.join()==NK.m0.join())return;
+ const ms=[...new Set(NK.ms)].sort((a,c)=>a-c);if(!ms.length)bar.notes.splice(NK.n,1);else Object.assign(nt,{ms,m:ms[ms.length-1],ed:true});
+ st.nedits++;st.ntSalvo={nt:st.A.bars.map(b=>b.notes.map(o=>({...o,ms:[...(o.ms||[o.m])]}))),n:st.nedits};render();gvMeta();
+ $('msg').textContent=v=='del'?'Nota apagada.':'Nota corrigida. As corrigidas ficam coloridas e ficam guardadas com a gravação.'});
 
 // ---- Imprimir / PDF: a folha é redesenhada na largura do papel A4 e volta ao normal depois
 $('print').addEventListener('click',()=>window.print());

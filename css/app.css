@@ -88,6 +88,8 @@ footer a{color:inherit}
 .hit{fill:transparent;cursor:pointer;transition:fill .12s}
 .hit:hover{fill:var(--accbg)}
 .hit:focus{outline:none}.hit:focus-visible{stroke:var(--acc);stroke-width:2}
+.nhit{fill:transparent;cursor:pointer}.nhit:hover{fill:var(--accbg)}.nhit:focus{outline:none}.nhit:focus-visible{stroke:var(--acc);stroke-width:2}
+.nkS{font:600 18px Inter,sans-serif;color:var(--mute)}.pkN #nkHear{margin-left:auto}.nkP{display:grid;grid-template-columns:repeat(4,1fr);margin:10px 0 4px}.nkP button{padding:0 4px;min-width:0}
 #score text{pointer-events:none}
 /* texto da pauta (clave, compasso, acorde) na cor do tema; sem isto o SVG usa preto e no tema escuro some */
 #score text:not([fill]){fill:currentColor}
@@ -135,7 +137,7 @@ dialog form{display:grid;gap:8px}
  .pfoot{display:block;text-align:center;font-size:10px;color:#888;margin-top:10px}
  #score svg{break-inside:avoid;page-break-inside:avoid}
  .chd h4 small{display:none}.chd .cc{break-inside:avoid;background:#fff;border-color:#bbb}
- .hl,.hit{display:none}
+ .hl,.hit,.nhit{display:none}
 }
 /* afinador */
 .tbig{display:flex;align-items:baseline;justify-content:center;gap:4px;margin:6px 0}
