@@ -92,16 +92,22 @@ export async function recStop(){if(!R.on)return;recEnd();
 // ---- Contagem: liga/desliga, bpm (40–200) e "bater ritmo". Fica salva no aparelho; o valor salvo é validado antes de usar.
 export const clampB=v=>{v=Math.round(+v);return Number.isFinite(v)?Math.min(200,Math.max(40,v)):80};
 st.cnt={on:true,bpm:80,met:false};try{const o=JSON.parse(localStorage.getItem('partitura.cnt')||'null');if(o&&typeof o=='object')st.cnt={on:o.on!==false,bpm:clampB(o.bpm),met:o.met===true}}catch(e){}
-export function cntSync(){$('cOn').setAttribute('aria-pressed',st.cnt.on);$('cMet').setAttribute('aria-pressed',st.cnt.on&&st.cnt.met);$('cBpm').value=st.cnt.bpm;try{localStorage.setItem('partitura.cnt',JSON.stringify(st.cnt))}catch(e){}}
+export function cntSync(){$('cOn').setAttribute('aria-pressed',st.cnt.on);$('cMet').setAttribute('aria-pressed',st.cnt.on&&st.cnt.met);$('cBpm').value=st.cnt.bpm;$('tBpm').value=st.cnt.bpm;try{localStorage.setItem('partitura.cnt',JSON.stringify(st.cnt))}catch(e){}}
 $('cOn').addEventListener('click',()=>{st.cnt.on=!st.cnt.on;cntSync()});
 // Metrônomo usa o bpm da contagem; ligar o metrônomo liga a contagem junto
 $('cMet').addEventListener('click',()=>{const v=!(st.cnt.on&&st.cnt.met);st.cnt.met=v;if(v)st.cnt.on=true;cntSync()});
 $('cDn').addEventListener('click',()=>{st.cnt.bpm=clampB(st.cnt.bpm-1);cntSync()});$('cUp').addEventListener('click',()=>{st.cnt.bpm=clampB(st.cnt.bpm+1);cntSync()});
 $('cBpm').addEventListener('change',e=>{st.cnt.bpm=clampB(e.target.value);cntSync()});
+// Metrônomo também na aba Treino (Fabrício, 05/12/2026: "ter que voltar na primeira página é ruim; gravar em camadas e
+// reproduzir uma partitura são funções distintas"). Os mesmos controles, o MESMO andamento (st.cnt.bpm): vale no Gravar,
+// no looper e aqui. O clique tem o tempo 1 mais agudo pelo compasso escolhido (st.bpb).
+$('tDn').addEventListener('click',()=>{st.cnt.bpm=clampB(st.cnt.bpm-1);cntSync()});$('tUp').addEventListener('click',()=>{st.cnt.bpm=clampB(st.cnt.bpm+1);cntSync()});
+$('tBpm').addEventListener('change',e=>{st.cnt.bpm=clampB(e.target.value);cntSync()});
 // Bater ritmo (feedback do tio, 26/11/2026: "sem função"). pointerdown em vez de click: sem o atraso do click e sem o zoom
 // de toque duplo do celular, que engolia toques rápidos. Cada toque faz um clique e pisca; o resultado aparece no próprio botão.
-export let taps=[],tapT=0;const tapB=$('cTap');
-export function tap(){const t=performance.now();if(taps.length&&t-taps[taps.length-1]>2000)taps=[];taps.push(t);taps=taps.slice(-8);
+export let taps=[],tapT=0,tapB=$('cTap');
+// b: o botão que foi tocado (Gravar ou Treino): é nele que aparece o resultado
+export function tap(b){if(b&&b!==tapB){tapB.textContent='Bater ritmo';tapB=b;taps=[]}const t=performance.now();if(taps.length&&t-taps[taps.length-1]>2000)taps=[];taps.push(t);taps=taps.slice(-8);
  try{st.ctx=st.ctx||new AudioContext();st.ctx.resume();clickAt(st.ctx,st.ctx.currentTime,taps.length==1,.7)}catch(e){}
  tapB.classList.remove('flash');void tapB.offsetWidth;tapB.classList.add('flash');
  if(taps.length>1){const iv=taps.slice(1).map((v,i)=>v-taps[i]).sort((a,b)=>a-b),d=iv[iv.length>>1]; // mediana: um toque torto não estraga a conta
@@ -110,23 +116,26 @@ export function tap(){const t=performance.now();if(taps.length&&t-taps[taps.leng
  // Batendo com o metrônomo tocando: ele pausa (para não atrapalhar) e volta no andamento novo
  if(PV.on){pvStop();PV.volta=true}
  clearTimeout(tapT);tapT=setTimeout(()=>{const n=taps.length;tapB.textContent='Bater ritmo';taps=[];if(n>=3||PV.volta){PV.volta=false;pvStart()}},2000)}
-tapB.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();tap()});
-tapB.addEventListener('click',e=>{if(e.detail===0)tap()}); // teclado (Enter/Espaço) gera click com detail 0
+for(const b of[$('cTap'),$('tTap')]){b.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();tap(b)});
+ b.addEventListener('click',e=>{if(e.detail===0)tap(b)})} // teclado (Enter/Espaço) gera click com detail 0
 // Ouvir o andamento antes de gravar (tio, 30/11/2026: "a opção de ouvir o metrônomo antes de iniciar a gravação, assim é
 // possível ajustar ao tempo desejado"; e o "Bater ritmo" não parecia funcionar: dava um número, mas nada para ouvir).
 // Toca o clique no bpm da contagem (tempo 1 mais agudo). −/+ e o número valem na hora: cada clique é agendado com o bpm
 // atual. Depois de bater 3 ou mais vezes no "Bater ritmo", começa a tocar sozinho no andamento batido. Para no botão, ao
 // gravar (aí entra a contagem normal), ao trocar de aba ou quando a página vai para o fundo (o relógio do navegador fica
 // lento lá e o clique sairia torto).
-export const PV={on:false,iv:0,next:0,k:0,ts:[],volta:false};
-const pvUI=()=>{const b=$('cOuv');b.setAttribute('aria-pressed',PV.on);b.textContent=PV.on?'■ Parar o metrônomo':'▶︎ Ouvir o andamento'};
+// PV.aba: a aba onde foi ligado (trocar para outra aba para o clique). Os dois botões mostram o mesmo estado.
+export const PV={on:false,iv:0,next:0,k:0,ts:[],volta:false,aba:'gravar'};
+const pvUI=()=>{for(const[id,txt]of[['cOuv','▶︎ Ouvir o andamento'],['tOuv','▶︎ Tocar']]){const b=$(id);b.setAttribute('aria-pressed',PV.on);b.textContent=PV.on?'■ Parar':txt}
+ $('cOuv').textContent=PV.on?'■ Parar o metrônomo':'▶︎ Ouvir o andamento'};
 function pvTick(){const c=st.ctx;if(!PV.on||!c)return;
  while(PV.next<c.currentTime+.15){const t=PV.next;clickAt(c,t,PV.k%st.bpb==0,.8);
-  PV.ts.push(setTimeout(()=>{const b=$('cOuv');b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash')},Math.max(0,(t-c.currentTime)*1000)));PV.ts=PV.ts.slice(-8);
+  const um=PV.k%st.bpb==0;PV.ts.push(setTimeout(()=>{for(const id of['cOuv','tOuv']){const b=$(id);b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash')}
+   const d=$('tBt');if(d&&d.children.length!==st.bpb)d.innerHTML='<i></i>'.repeat(st.bpb);if(d)[...d.children].forEach((x,j)=>x.classList.toggle('on',j===PV.kv));PV.kv=(PV.kv+1)%st.bpb},Math.max(0,(t-c.currentTime)*1000)));PV.ts=PV.ts.slice(-8);
   PV.k++;PV.next=t+60/st.cnt.bpm}}
 export function pvStart(){if(PV.on||R.on)return;try{st.ctx=st.ctx||new AudioContext();st.ctx.resume()}catch(e){return}
- PV.on=true;PV.k=0;PV.next=st.ctx.currentTime+.08;PV.iv=setInterval(pvTick,40);pvTick();pvUI()}
-export function pvStop(){PV.volta=false;if(!PV.on)return;PV.on=false;clearInterval(PV.iv);PV.ts.forEach(clearTimeout);PV.ts=[];pvUI()}
-$('cOuv').addEventListener('click',()=>PV.on?pvStop():pvStart());
+ PV.on=true;PV.k=0;PV.kv=0;PV.aba=st.aba||'gravar';PV.next=st.ctx.currentTime+.08;PV.iv=setInterval(pvTick,40);pvTick();pvUI()}
+export function pvStop(){PV.volta=false;if(!PV.on)return;PV.on=false;clearInterval(PV.iv);PV.ts.forEach(clearTimeout);PV.ts=[];pvUI();const d=$('tBt');if(d)[...d.children].forEach(x=>x.classList.remove('on'))}
+$('cOuv').addEventListener('click',()=>PV.on?pvStop():pvStart());$('tOuv').addEventListener('click',()=>PV.on?pvStop():pvStart());
 if(typeof document!='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.hidden)pvStop()});
 cntSync();

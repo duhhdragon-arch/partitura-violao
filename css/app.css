@@ -170,7 +170,8 @@ dialog form{display:grid;gap:8px}
 .kw{fill:#fff;stroke:#444;stroke-width:1}.kbk{fill:#1d1d22}.kon{fill:#2346d6}.kbk+.kon{fill:#8fb0ff}.kon.krt{fill:#f07a2e}
 @media(max-width:520px){.cntg,#play{flex:1 1 100%}#upl,#gvBtn{flex:1 1 0;padding:0 12px}.acts button{flex:1 1 0;padding:0 8px}.cnt>button{flex:1 1 auto}}
 button,input,.file{touch-action:manipulation}
-#cTap{min-width:7.2em;font-variant-numeric:tabular-nums}#cTap.flash,#cOuv.flash{animation:tapf .18s ease-out}
+#cTap,#tTap{min-width:7.2em;font-variant-numeric:tabular-nums}#cTap.flash,#cOuv.flash,#tTap.flash,#tOuv.flash{animation:tapf .18s ease-out}
+.met .cnt{margin:6px 0 10px}.tmr{display:flex;align-items:center;gap:14px}.tmr #tOuv{flex:1}#tBpm{width:3.6em}
 .cnt>#cOuv{flex:1 1 100%}#cOuv[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--accon)}@keyframes tapf{from{background:var(--acc);color:var(--accon);border-color:var(--acc)}}
 /* looper */
 .lprow{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end}

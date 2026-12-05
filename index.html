@@ -78,6 +78,10 @@
 </section>
 <section class="aba" id="pTreino" role="tabpanel" aria-labelledby="tbT" hidden>
 <div class="cards">
+ <div class="card met"><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l4 18H5z"/><path d="M12 15l5-8"/><path d="M7.5 15h9"/></svg></span><h2>Metrônomo</h2><p>Para treinar no tempo. É o mesmo andamento da gravação e do looper: mudou aqui, muda lá.</p>
+  <div class="cnt"><div class="seg"><button id="tDn" aria-label="Mais lento">−</button><input id="tBpm" type="number" inputmode="numeric" min="40" max="200" value="80" aria-label="Andamento do metrônomo em bpm"><span class="u">bpm</span><button id="tUp" aria-label="Mais rápido">+</button></div>
+  <button id="tTap" title="Bata no ritmo da música algumas vezes">Bater ritmo</button></div>
+  <div class="tmr"><button id="tOuv" class="pri big" aria-pressed="false">▶︎ Tocar</button><span class="bts" id="tBt" aria-hidden="true"></span></div></div>
  <div class="card"><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-2a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v2a4 4 0 0 1-4 4H4"/></svg></span><h2>Looper</h2><p>Grave 1, 2, 4 ou 8 compassos e eles ficam repetindo para você treinar por cima. Dá para gravar outras camadas e exportar o resultado como áudio.</p><button id="lpBtn" class="pri big" title="Grava alguns compassos e repete, para treinar por cima">Abrir o looper</button></div>
  <div class="card"><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-6"/><path d="M12 6v1.5M6.3 8.8l1 1M17.7 8.8l-1 1"/></svg></span><h2>Afinador</h2><p>Toque uma corda (ou nota) de cada vez, perto do microfone. Mostra quanto falta para subir ou descer. Referência: Lá = 440 Hz.</p><button id="tunBtn" class="big" title="Afinador pelo microfone">Abrir o afinador</button></div>
 </div>

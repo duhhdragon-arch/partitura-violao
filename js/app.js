@@ -7,7 +7,7 @@ import {analise} from './analise.js';
 import {$} from './dom.js';
 import {clickAt,demo,kb,pluck,setSeed} from './sintese.js';
 import {render,cifraTxt,escreve,cursor,forma,hearChord,tocaMs,nomeNota} from './pauta.js';
-import {R,recStart,recCancel,recStop,pvStop} from './gravar.js';
+import {R,recStart,recCancel,recStop,pvStop,PV} from './gravar.js';
 import {gvList,gvNovo,gvMeta,gvAbrir} from './guardar.js';
 import {LP,notch,lpOnset,lpExporta,CT,lpCalT} from './looper.js';
 import './afinador.js'; // só liga os botões do afinador (nada dele é usado aqui)
@@ -162,7 +162,7 @@ if(location.hostname=='127.0.0.1')window.__P={st,run,analyse,setMode,setIns,kb,p
 // recarrega a aba do navegador, mas não vaza para outras abas nem fica guardada depois de fechar.
 const ABAS=['gravar','folha','treino','sobre'];
 const ssGet=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},ssSet=(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}};
-function aba(n,foco){if(!ABAS.includes(n))n='gravar';let mudou=false;if(n!='gravar')pvStop();
+function aba(n,foco){if(!ABAS.includes(n))n='gravar';let mudou=false;if(n!=PV.aba)pvStop();
  document.querySelectorAll('[role=tab]').forEach(t=>{const on=t.dataset.aba==n,p=$(t.getAttribute('aria-controls'));t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;
   if(p.hidden==on){p.hidden=!on;mudou=true}if(on&&foco)t.focus()});
  st.aba=n;ssSet('partitura.aba',n);if(mudou&&typeof scrollTo=='function'&&scrollY>0)scrollTo({top:0});if(n=='folha'&&st.wrP)escreve()}

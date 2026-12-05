@@ -3,7 +3,7 @@ import {SH} from './harmonia.js';
 import {yin} from './dsp.js';
 import {$} from './dom.js';
 import {CORDAS} from './pauta.js';
-import {pedeMic,R} from './gravar.js';
+import {pedeMic,R,pvStop} from './gravar.js';
 
 export const TUN={on:false,hist:[]};
 export const NOMES_CORDA=['E2','A2','D3','G3','B3','E4'];
@@ -25,4 +25,4 @@ export function tunTick(){if(!TUN.on)return;TUN.an.getFloatTimeDomainData(TUN.bu
  const nd=$('tnNd');nd.style.opacity=1;nd.style.left=(50+Math.max(-50,Math.min(50,ct)))+'%';nd.classList.toggle('ok',ok);
  $('tnS').textContent=ok?'Afinado ✓':ct<0?`${-ct} cents abaixo: aperte (suba)`:`${ct} cents acima: afrouxe (desça)`;$('tnS').className='tst'+(ok?' ok':'');
  document.querySelectorAll('#tnStr span').forEach(x=>{const d=Math.abs(+x.dataset.m-med);x.className=d<.5?(ok?'ok':'on'):''})}
-$('tunBtn').addEventListener('click',tunOpen);$('tun').addEventListener('close',tunStop);
+$('tunBtn').addEventListener('click',()=>{pvStop();tunOpen()});$('tun').addEventListener('close',tunStop);

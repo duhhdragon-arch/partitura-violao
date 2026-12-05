@@ -3,7 +3,7 @@ import {st} from './estado.js';
 import {wav} from './dsp.js';
 import {$} from './dom.js';
 import {clickAt} from './sintese.js';
-import {pedeMic,R,clampB,cntSync} from './gravar.js';
+import {pedeMic,R,clampB,cntSync,pvStop} from './gravar.js';
 import {enviaArq} from './guardar.js';
 import {stop} from './app.js';
 import {lpAuto,lpRestaura,lpNome} from './lpsalva.js';
@@ -175,7 +175,7 @@ export function lpRaf(){if(!LP.ctx)return;const now=LP.ctx.currentTime,bpb=LP.bp
  const bx=$('lpB');if(bx.children.length!==bpb)bx.innerHTML='<i></i>'.repeat(bpb);[...bx.children].forEach((d,j)=>d.classList.toggle('on',j===beat));
  requestAnimationFrame(lpRaf)}
 export function lpClose(){clearInterval(LP.iv);lpHalt();LP.cal=false;if(LP.ms)LP.ms.getTracks().forEach(t=>t.stop());if(LP.ctx)LP.ctx.close().catch(()=>{});LP.ctx=LP.ms=null;LP.ch=[]} // desliga o microfone de verdade
-$('lpBtn').addEventListener('click',async()=>{if(R.on){$('msg').textContent='Pare a gravação antes de abrir o looper.';return}stop();lpMsg('');$('lpD').open=!(LP.saved&&LP.saved.src=='calibrado');$('lp').showModal();lpUI();await lpMic();lpUI()});
+$('lpBtn').addEventListener('click',async()=>{if(R.on){$('msg').textContent='Pare a gravação antes de abrir o looper.';return}stop();pvStop();lpMsg('');$('lpD').open=!(LP.saved&&LP.saved.src=='calibrado');$('lp').showModal();lpUI();await lpMic();lpUI()});
 $('lp').addEventListener('close',lpClose);
 $('lpRec').addEventListener('click',lpRec);$('lpPlay').addEventListener('click',lpPlay);$('lpCal').addEventListener('click',lpCal);$('lpCalT').addEventListener('click',lpCalT);
 // Apagar uma camada qualquer (Fabrício, 05/12/2026: "excluir camada que não seja a última; o mudo acaba ocupando espaço").
