@@ -83,6 +83,7 @@
 </div>
 </section>
 <section class="aba" id="pSobre" role="tabpanel" aria-labelledby="tbS" hidden>
+<button type="button" id="nvBtn" class="nvB">✨ Novidades desta versão</button>
 <h1>Do <em>teclado</em> e do <em>violão</em> para a partitura</h1>
 <p class="lede">Escolha o instrumento, toque perto do microfone ou envie uma gravação (do celular serve, até em vídeo). A página descobre o andamento, o tom e os acordes, e escreve a cifra numa pauta. No modo Melodia, escreve as notas.</p>
 <div class="cols">
@@ -105,6 +106,15 @@
  <div class="pkN"><b id="nkN">A4</b><span id="nkS" class="nkS">Lá</span><button type="button" id="nkHear">▶ Ouvir</button></div>
  <div class="seg nkP" id="nkP" role="group" aria-label="Mudar a altura"><button type="button" data-d="-12">− oitava</button><button type="button" data-d="-1">− ½ tom</button><button type="button" data-d="1">+ ½ tom</button><button type="button" data-d="12">+ oitava</button></div>
  <div class="acts"><button value="del" id="nkDel">Apagar nota</button><button value="cancel" class="push">Cancelar</button><button value="ok" class="pri">Aplicar</button></div>
+</form></dialog>
+<dialog id="nv" aria-labelledby="nvT"><form method="dialog">
+ <div class="nvTop"><span class="lbl">Novidades · <span id="nvC">1 de 3</span></span><button type="button" id="nvPular" class="nvPu">Pular</button></div>
+ <div class="nvI" id="nvI"></div>
+ <h3 id="nvT">Novidade</h3>
+ <p class="svI" id="nvD"></p>
+ <button type="button" id="nvIr" class="nvIr">Mostrar onde fica</button>
+ <div class="nvPts" id="nvPts" aria-hidden="true"></div>
+ <div class="acts"><button type="button" id="nvAnt">Anterior</button><button type="button" id="nvProx" class="pri push">Próximo</button></div>
 </form></dialog>
 <dialog id="tun" aria-labelledby="tunT"><form method="dialog">
  <h3 id="tunT">Afinador</h3>

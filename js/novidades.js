@@ -1,0 +1,38 @@
+// Novidades (05/12/2026, ideia do autor): a cada atualização, um mini tutorial do que mudou, um passo por melhoria, com
+// um desenho, como fazer e "Mostrar onde fica". Aparece uma vez por versão (localStorage 'partitura.novidades' = NOV.id);
+// "Pular" também conta como visto. Quem nunca usou o app não vê (para ele nada é novidade). Rever: botão na aba Sobre.
+// Para a próxima atualização: trocar NOV.id e os passos. Desenhos: SVG fixo daqui (nada vindo de fora).
+import {$} from './dom.js';
+import {aba} from './app.js';
+
+const ic=p=>`<svg viewBox="0 0 120 72" aria-hidden="true">${p}</svg>`;
+export const NOV={id:'2026-12-05',passos:[
+ {t:'Volume de cada camada',d:'No looper, cada camada ganhou um fader, como numa mesa de som. Arraste para cima ou para baixo (até 150%). Tocar no número da camada continua silenciando. A exportação sai com esses volumes.',
+  img:ic('<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M30 10v52M60 10v52M90 10v52" opacity=".35"/></g><g fill="var(--acc)"><circle cx="30" cy="24" r="7"/><circle cx="60" cy="44" r="7"/><circle cx="90" cy="16" r="7"/></g>'),
+  ir:'Abrir o looper',fn:()=>{aba('treino');$('lpBtn').click()}},
+ {t:'O loop não se perde mais',d:'O último loop fica guardado no aparelho e volta sozinho quando você abre o looper, mesmo depois de fechar o app. Para guardar vários, toque em “Projetos” e dê um nome.',
+  img:ic('<path d="M14 18a6 6 0 0 1 6-6h22l8 8h50a6 6 0 0 1 6 6v30a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6z" fill="none" stroke="currentColor" stroke-width="3"/><path d="M44 42a16 16 0 1 0 6-12" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round"/><path d="M48 22l2 9-9 1" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'),
+  ir:'Abrir o looper',fn:()=>{aba('treino');$('lpBtn').click()}},
+ {t:'Corrigir uma nota da Melodia',d:'Na Folha, com “Melodia” ligada, toque na nota que saiu errada: suba ou desça ½ tom ou uma oitava, ouça e toque em Aplicar. Também dá para apagar. As corrigidas ficam coloridas e ficam guardadas com a gravação.',
+  img:ic('<g stroke="currentColor" stroke-width="2" opacity=".45"><path d="M6 20h108M6 30h108M6 40h108M6 50h108M6 60h108"/></g><ellipse cx="40" cy="45" rx="8" ry="5.5" transform="rotate(-20 40 45)" fill="currentColor"/><path d="M47.5 44V14" stroke="currentColor" stroke-width="2.5"/><ellipse cx="80" cy="30" rx="8" ry="5.5" transform="rotate(-20 80 30)" fill="var(--acc)"/><path d="M87.5 29V0" stroke="var(--acc)" stroke-width="2.5"/><path d="M62 52l10-12m0 0h-8m8 0v8" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'),
+  ir:'Mostrar na Folha',fn:()=>{aba('folha');$('mM').click()}}]};
+
+const CH='partitura.novidades',lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+// Já usava o app? (lido antes da inicialização do app.js, que grava o instrumento escolhido)
+const veterano=['partitura.ins','partitura.mode','partitura.lat'].some(k=>lsGet(k)!==null);
+let i=0;
+const visto=()=>lsSet(CH,NOV.id);
+function mostra(){const p=NOV.passos[i],n=NOV.passos.length;
+ $('nvC').textContent=`${i+1} de ${n}`;$('nvT').textContent=p.t;$('nvD').textContent=p.d;$('nvI').innerHTML=p.img; // SVG fixo deste arquivo
+ $('nvIr').textContent=p.ir;$('nvAnt').hidden=i==0;$('nvProx').textContent=i==n-1?'Entendi':'Próximo';
+ $('nvPts').innerHTML=NOV.passos.map((_,j)=>`<i class="${j==i?'on':''}"></i>`).join('')}
+export function abreNovidades(){i=0;mostra();if(!$('nv').open)$('nv').showModal()}
+$('nvPular').addEventListener('click',()=>{visto();$('nv').close()});
+$('nvAnt').addEventListener('click',()=>{if(i>0){i--;mostra()}});
+$('nvProx').addEventListener('click',()=>{if(i<NOV.passos.length-1){i++;mostra()}else{visto();$('nv').close()}});
+$('nvIr').addEventListener('click',()=>{const f=NOV.passos[i].fn;visto();$('nv').close();setTimeout(f,50)});
+$('nv').addEventListener('close',visto); // Esc ou voltar do Android também contam como visto
+$('nvBtn').addEventListener('click',abreNovidades);
+// Primeira abertura depois da atualização: espera o app montar e não atrapalha se já houver uma janela aberta
+if(lsGet(CH)!==NOV.id){if(!veterano)visto();
+ else if(typeof window!='undefined'&&!document.documentElement.classList.contains('moldura'))setTimeout(()=>{if(lsGet(CH)!==NOV.id&&!document.querySelector('dialog[open]'))abreNovidades()},1200)}

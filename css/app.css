@@ -98,6 +98,12 @@ dialog{border:1px solid var(--line);border-radius:20px;background:var(--paper);c
 dialog::backdrop{background:rgba(10,10,14,.5);backdrop-filter:blur(2px)}
 dialog h3{font:800 22px Archivo,sans-serif;margin:0 0 14px}
 dialog form{display:grid;gap:8px}
+/* Novidades (05/12/2026) */
+.nvTop{display:flex;align-items:center;justify-content:space-between}.nvPu{min-height:36px;padding:0 14px}
+.nvI{background:var(--soft);border-radius:16px;display:grid;place-items:center;padding:14px;color:var(--ink)}.nvI svg{width:180px;height:108px}
+#nv h3{margin:6px 0 0}.nvIr{border-color:var(--acc);color:var(--acc);justify-self:start}
+.nvPts{display:flex;gap:6px;justify-content:center;margin:4px 0}.nvPts i{width:8px;height:8px;border-radius:50%;background:var(--line)}.nvPts i.on{background:var(--acc)}
+.nvB{margin-bottom:14px}
 .roots{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:6px}
 .roots button{padding:0;min-width:0;font:800 16px Archivo,sans-serif}
 .roots button[aria-pressed=true]{background:var(--acc);color:var(--accon);border-color:var(--acc)}

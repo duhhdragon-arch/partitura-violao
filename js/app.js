@@ -11,6 +11,7 @@ import {R,recStart,recCancel,recStop,pvStop} from './gravar.js';
 import {gvList,gvNovo,gvMeta,gvAbrir} from './guardar.js';
 import {LP,notch,lpOnset,lpExporta,CT,lpCalT} from './looper.js';
 import './afinador.js'; // só liga os botões do afinador (nada dele é usado aqui)
+import './novidades.js'; // mini tutorial do que mudou, uma vez por versão
 export {PK,run,setSub,stop,aba,showDemo,setIns}; // usados pelos outros módulos da tela
 
 // O núcleo só calcula (st.A); a tela desenha. As notas corrigidas à mão (st.ntSalvo) voltam por cima de toda análise
