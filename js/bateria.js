@@ -110,12 +110,31 @@ export function passo(c,o,t,b,s,bpb,r=rit(BAT.r),bs=0,vira=false){
  const i=((b%bpb)%r.beats)*r.sub+s;for(const k in r.v){const ch=r.v[k][i];if(VEL[ch])VOZ[k](c,o,t,VEL[ch])}}
 
 // ---- Estado e saída. Volume próprio (0 a 1), guardado no aparelho junto com o ritmo (partitura.bat, validado).
-export const BAT={on:false,r:'rock',vol:.8,vira:false,zera:false,iv:0,next:0,b:0,s:0,lp:false,lpT0:null,lb:0,ls:0,bt:[],log:null};
-try{const o=JSON.parse(localStorage.getItem('partitura.bat')||'null');if(o&&typeof o=='object'){if(RIT.some(r=>r.id===o.r))BAT.r=o.r;if(Number.isFinite(o.vol))BAT.vol=Math.max(0,Math.min(1,o.vol));BAT.vira=o.vira===true}}catch(e){}
-const batSalva=()=>{try{localStorage.setItem('partitura.bat',JSON.stringify({r:BAT.r,vol:BAT.vol,vira:BAT.vira}))}catch(e){}};
-const SAI=new WeakMap(); // um ganho por contexto/destino: o volume da bateria
-export function saida(c,dest){const d=dest||c.destination;let m=SAI.get(d);if(!m){m=c.createGain();m.gain.value=BAT.vol*.7;m.connect(d);SAI.set(d,m)}return m}
-const volAplica=()=>{for(const[c,d]of[[st.ctx,st.ctx&&st.ctx.destination],[BAT.lpC,BAT.lpD]]){if(!c||!d)continue;const m=SAI.get(d);if(m)m.gain.setTargetAtTime(BAT.vol*.7,c.currentTime,.02)}};
+export const BAT={on:false,r:'rock',vol:.8,amb:.4,vira:false,zera:false,iv:0,next:0,b:0,s:0,lp:false,lpT0:null,lb:0,ls:0,bt:[],log:null};
+try{const o=JSON.parse(localStorage.getItem('partitura.bat')||'null');if(o&&typeof o=='object'){if(RIT.some(r=>r.id===o.r))BAT.r=o.r;if(Number.isFinite(o.vol))BAT.vol=Math.max(0,Math.min(1,o.vol));if(Number.isFinite(o.amb))BAT.amb=Math.max(0,Math.min(1,o.amb));BAT.vira=o.vira===true}}catch(e){}
+const batSalva=()=>{try{localStorage.setItem('partitura.bat',JSON.stringify({r:BAT.r,vol:BAT.vol,amb:BAT.amb,vira:BAT.vira}))}catch(e){}};
+// ---- Ambiente (06/12/2026, pedido de um músico: "muito sintético, o bumbo e a caixa precisam de um pouco mais de
+// reverberação"). Como numa mesa de som: o seco vai direto e um envio passa por uma sala (ConvolverNode). A resposta ao
+// impulso da sala é gerada aqui (nada baixado): reflexões iniciais em 7–31 ms, depois ruído que decai (RT60 ~0,9 s) e vai
+// ficando abafado (o ar e as paredes engolem o agudo primeiro); os dois canais com ruídos diferentes abrem o estéreo.
+// O envio corta abaixo de 90 Hz para o grave do bumbo não embolar. Ambiente 0 = só o seco (igual ao de antes).
+const SALA=new WeakMap();
+function sala(c){let b=SALA.get(c);if(b)return b;const sr=c.sampleRate,n=Math.ceil(1.2*sr);b=c.createBuffer(2,n,sr);
+ const ini=[[.007,.5],[.011,-.35],[.017,.3],[.023,-.22],[.031,.18]];
+ for(let ch=0;ch<2;ch++){const x=b.getChannelData(ch);let sd=777+ch*4242,lp=0;
+  for(let i=0;i<n;i++){sd=(sd*1664525+1013904223)>>>0;const t=i/sr,r=sd/2147483648-1,k=.55-.4*Math.min(1,t/1.2); // k: quanto agudo passa
+   lp+=k*(r-lp);x[i]=t<.012?0:lp*Math.exp(-6.9*t/.9)*Math.min(1,(t-.012)/.01)}
+  for(const[t,a]of ini){const i=Math.round((t+ch*.0013)*sr);if(i<n)x[i]+=a}}
+ SALA.set(c,b);return b}
+const SAI=new WeakMap(); // por contexto/destino: {e: entrada das vozes, m: volume da bateria, a: quanto vai para a sala}
+export function saida(c,dest){const d=dest||c.destination;let o=SAI.get(d);
+ if(!o){const m=c.createGain(),e=c.createGain(),a=c.createGain(),hp=c.createBiquadFilter();m.gain.value=BAT.vol*.7;a.gain.value=BAT.amb*1.8;
+  hp.type='highpass';hp.frequency.value=90;e.connect(m);e.connect(hp);hp.connect(a);m.connect(d);
+  try{const cv=c.createConvolver();cv.buffer=sala(c);a.connect(cv);cv.connect(m)}catch(err){} // sem convolver: fica só o seco
+  o={e,m,a};SAI.set(d,o)}
+ return o.e}
+const volAplica=()=>{for(const[c,d]of[[st.ctx,st.ctx&&st.ctx.destination],[BAT.lpC,BAT.lpD]]){if(!c||!d)continue;const o=SAI.get(d);
+ if(o){o.m.gain.setTargetAtTime(BAT.vol*.7,c.currentTime,.02);o.a.gain.setTargetAtTime(BAT.amb*1.8,c.currentTime,.02)}}};
 
 // ---- Sozinha (cartão do Estúdio): no st.ctx, agendador de folga como o do metrônomo (o setInterval só acorda; quem marca a
 // hora é o relógio do áudio). Cada passo usa o andamento atual, então −/+ valem na hora. Se o navegador atrasar o setInterval
@@ -161,6 +180,7 @@ export function batUI(){const r=rit(BAT.r),b=$('bTocar');b.setAttribute('aria-pr
   (st.bpb!=n?` · o app está em ${st.bpb}/4 por causa da gravação aberta: a levada recomeça a cada compasso (o compasso se troca na aba Partitura)`:'');
  const v=$('bVira');if(v)v.setAttribute('aria-pressed',BAT.vira);$('bSug').textContent=`Voltar a ${r.bpm} bpm`;$('bSug').disabled=!!st.cnt&&st.cnt.bpm==r.bpm; // st.cnt nasce no gravar.js, que roda depois deste
  $('bVol').value=Math.round(BAT.vol*100);$('bVolV').textContent=Math.round(BAT.vol*100)+'%';
+ const am=$('bAmb');if(am){am.value=Math.round(BAT.amb*100);$('bAmbV').textContent=Math.round(BAT.amb*100)+'%'}
  const l=$('lpBat');if(l){l.setAttribute('aria-pressed',BAT.on);const t=$('lpBatT')||l;t.textContent='Bateria'+(BAT.on?': '+r.n:'')}}
 $('bRit').innerHTML=RIT.map(r=>`<option value="${r.id}">${r.n} (${r.f.split(' ')[0]})</option>`).join(''); // só nomes fixos desta lista
 // Escolher o ritmo já põe o andamento sugerido (tio, 06/12/2026: "pode entrar nessa velocidade, mas dar a opção de alterar");
@@ -170,6 +190,7 @@ $('bVira').addEventListener('click',()=>{BAT.vira=!BAT.vira;batSalva();batUI()})
 for(const id of['m3','m4'])$(id).addEventListener('click',()=>setTimeout(batUI)); // compasso trocado na aba Partitura: o aviso do cartão acompanha
 $('bTocar').addEventListener('click',()=>BAT.on?batPara():batInicia());
 $('bVol').addEventListener('input',e=>{BAT.vol=Math.max(0,Math.min(1,(+e.target.value||0)/100));$('bVolV').textContent=Math.round(BAT.vol*100)+'%';volAplica();batSalva()});
+$('bAmb').addEventListener('input',e=>{BAT.amb=Math.max(0,Math.min(1,(+e.target.value||0)/100));$('bAmbV').textContent=Math.round(BAT.amb*100)+'%';volAplica();batSalva()});
 $('bSug').addEventListener('click',()=>{st.cnt.bpm=clampB(rit(BAT.r).bpm);cntSync()});
 $('bDn').addEventListener('click',()=>{st.cnt.bpm=clampB(st.cnt.bpm-1);cntSync()});$('bUp').addEventListener('click',()=>{st.cnt.bpm=clampB(st.cnt.bpm+1);cntSync()});
 $('bBpm').addEventListener('change',e=>{st.cnt.bpm=clampB(e.target.value);cntSync()});
