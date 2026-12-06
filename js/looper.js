@@ -4,9 +4,9 @@ import {wav} from './dsp.js';
 import {$} from './dom.js';
 import {clickAt} from './sintese.js';
 import {pedeMic,R,clampB,cntSync,pvStop} from './gravar.js';
-import {enviaArq} from './guardar.js';
+import {enviaArq,enviaVarios} from './guardar.js';
 import {stop} from './app.js';
-import {lpAuto,lpRestaura,lpNome} from './lpsalva.js';
+import {lpAuto,lpRestaura,lpNome,lpBase} from './lpsalva.js';
 import {BAT,batLp,batLooper,batUI,batCompasso} from './bateria.js';
 
 // ---- Looper (pedido do tio, 26/11/2026): para treino, sem partitura. Grava N compassos, repete sem tranco e aceita camadas por cima.
@@ -95,15 +95,29 @@ export function lpHalt(){LP.layers.forEach(l=>{if(l.src)try{l.src.stop()}catch(e
 // ouve (mesmo ganho 0,9/√camadas, sem o clique), repete o loop até dar pelo menos LP_EXP_S segundos (2 a 8 voltas,
 // no máximo 4 min) e termina com fade de 0,3 s. Sai em WAV mono 16 bits na taxa do microfone, pelo compartilhar.
 export const LP_EXP_S=20;
-export function lpExporta(){const on=LP.layers.filter(l=>l.on&&l.buf);if(!on.length){lpMsg('Ligue pelo menos uma camada para exportar.');return null}
- const n=LP.len,sr=LP.sr,v=lpCont()?1:Math.max(2,Math.min(8,Math.ceil(LP_EXP_S*sr/n),Math.floor(240*sr/n)||1)),g=.9/Math.sqrt(on.length),y=new Float32Array(n*v);
- for(const l of on){const d=l.buf.getChannelData(0),gl=g*lpG(l);if(!gl)continue;for(let k=0;k<v;k++)for(let i=0;i<n;i++)y[k*n+i]+=d[i]*gl}
- let p=0;for(const s of y)p=Math.max(p,Math.abs(s));if(p>.98){const q=.98/p;for(let i=0;i<y.length;i++)y[i]*=q}
+// Uma volta de cada camada que soa (ligada e com volume), já com o ganho do mix e o fader: ps = [{i, y}], s = a soma, q = o
+// limitador de pico (0,98) que o mix vai usar. A exportação normal repete s·q; a separada salva cada y·q. Por isso a soma das
+// camadas separadas é exatamente a 1ª volta do mix.
+export function lpPistas(){const on=LP.layers.filter(l=>l.on&&l.buf);if(!on.length)return null;const n=LP.len,g=.9/Math.sqrt(on.length),s=new Float32Array(n),ps=[];
+ LP.layers.forEach((l,i)=>{const gl=on.includes(l)?g*lpG(l):0;if(!gl)return;const d=l.buf.getChannelData(0),y=new Float32Array(n);for(let j=0;j<n;j++){y[j]=d[j]*gl;s[j]+=y[j]}ps.push({i,y})});
+ let p=0;for(const v of s)p=Math.max(p,Math.abs(v));return{ps,s,q:p>.98?.98/p:1}}
+export function lpExporta(){const r=lpPistas();if(!r){lpMsg('Ligue pelo menos uma camada para exportar.');return null}
+ const n=LP.len,sr=LP.sr,v=lpCont()?1:Math.max(2,Math.min(8,Math.ceil(LP_EXP_S*sr/n),Math.floor(240*sr/n)||1)),y=new Float32Array(n*v);
+ for(let k=0;k<v;k++)for(let i=0;i<n;i++)y[k*n+i]=r.s[i]*r.q;
  const fo=Math.min(y.length,Math.round(.3*sr));for(let i=0;i<fo;i++)y[y.length-1-i]*=i/fo;
  return{y,sr,v}}
 $('lpExp').addEventListener('click',()=>{const r=lpExporta();if(!r)return;
  const nome=lpNome();
  enviaArq(new File([wav(r.y,r.sr)],nome,{type:'audio/wav'}),m=>lpMsg(`${r.v} voltas (${Math.round(r.y.length/r.sr)} s). `+m))});
+// Camadas separadas (06/12/2026): um WAV por camada que soa, para mixar em outro programa. Todas com o tamanho exato de UMA
+// volta e começando no mesmo instante (o começo do loop), já com Adiantar/Atrasar (estão no buf) e o fader. Sem clique nem
+// bateria (eles nunca entram nas camadas). Na contínua, o mesmo fade de 0,3 s do fim do mix. Nome: "<projeto>-camada-N.wav",
+// com N o número que aparece na tira da camada.
+export function lpCamadas(){const r=lpPistas();if(!r)return null;const n=LP.len,sr=LP.sr,fo=lpCont()?Math.min(n,Math.round(.3*sr)):0,base=lpBase();
+ return r.ps.map(({i,y})=>{for(let j=0;j<n;j++)y[j]*=r.q;for(let j=0;j<fo;j++)y[n-1-j]*=j/fo;return new File([wav(y,sr)],`${base}-camada-${i+1}.wav`,{type:'audio/wav'})})}
+$('lpExpS').addEventListener('click',async()=>{const a=lpCamadas();if(!a){lpMsg('Ligue pelo menos uma camada para exportar.');return}
+ const s=Math.round(lpLoopS()),dur=Math.floor(s/60)+':'+String(s%60).padStart(2,'0'),c=a.length==1?'1 camada':a.length+' camadas';lpMsg(`Preparando ${c}…`);
+ await enviaVarios(a,lpBase()+'-camadas.zip',m=>lpMsg(`${c} de ${dur}, alinhadas (todas começam juntas). `+m+(/\.zip/.test(m)?' Abra o .zip para tirar os WAV.':'')))});
 export function lpMix(){if(!LP.ctx)return;const a=LP.layers.filter(l=>l.on).length;LP.mix.gain.setTargetAtTime(.9/Math.sqrt(Math.max(1,a)),LP.ctx.currentTime,.02)}
 // Contagem de 1 compasso antes de começar parado; o loop (e o clique) partem de T0
 export function lpCount(){const ctx=LP.ctx,bs=lpBeatS(),t1=ctx.currentTime+.3;for(let i=0;i<LP.bpb;i++)clickAt(ctx,t1+i*bs,i==0,.9,LP.out);LP.T0=t1+LP.bpb*bs;LP.k=0}
@@ -185,7 +199,7 @@ export function lpUI(){const has=LP.layers.length>0,busy=!!LP.take||LP.cal,lock=
  const r=$('lpRec');r.textContent=para?(tk.first?'■ Parar gravação':'■ Parar aqui'):has?'● Gravar camada':cont?'● Gravar':'● Gravar loop';r.disabled=para?false:busy||!LP.ctx;r.classList.toggle('on',!!LP.take);
  document.querySelectorAll('#lpMo button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.m===LP.modo);b.disabled=lock});$('lpNg').hidden=cont;$('lpMoD').textContent=cont?'Grava até você tocar em Parar (até 5 min), sem repetir. Cada camada toca a gravação do começo e você grava por cima.':'Grava 1, 2, 4 ou 8 compassos que ficam repetindo. As camadas entram por cima, em fase.';
  $('lpPlay').textContent=LP.T0!=null?'■ Parar':'▶︎ Tocar';$('lpPlay').disabled=(!has&&LP.T0==null)||LP.cal;
- $('lpUndo').disabled=!has||busy;$('lpClr').disabled=$('lpExp').disabled=!has||busy;$('lpCal').disabled=$('lpCalT').disabled=busy||!LP.ctx;
+ $('lpUndo').disabled=!has||busy;$('lpClr').disabled=$('lpExp').disabled=$('lpExpS').disabled=!has||busy;$('lpCal').disabled=$('lpCalT').disabled=busy||!LP.ctx;
  document.querySelectorAll('#lpN button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.n===LP.n);b.disabled=lock});$('lpDn').disabled=$('lpUp').disabled=lock;
  $('lpBpm').textContent=has?LP.bpm:st.cnt.bpm;$('lpClk').setAttribute('aria-pressed',LP.click);
  $('lpLat').textContent=LP.lat==null?'–':`${LP.lat} ms (${LP.src})`;
@@ -243,3 +257,41 @@ $('lpL').addEventListener('click',e=>{const x=e.target.closest('button[data-x]')
 $('lpL').addEventListener('input',e=>{const r=e.target.closest('input[data-i]');if(!r)return;const l=LP.layers[+r.dataset.i];if(!l)return;
  l.vol=Math.max(0,Math.min(LP_VMAX,+r.value/100||0));if(l.gn&&LP.ctx)l.gn.gain.setTargetAtTime(lpG(l),LP.ctx.currentTime,.02);
  if(r.previousElementSibling)r.previousElementSibling.textContent=Math.round(l.vol*100)+'%';lpAuto()});
+// ---- Pedal (06/12/2026): controlar o looper sem as mãos com um pedal Bluetooth de virar página. Esses pedais se apresentam
+// como TECLADO e mandam uma tecla por pedal (Page Down/Page Up, setas, espaço ou Enter, conforme o modelo). Com a janela do
+// looper aberta: a tecla de Gravar faz o que o botão principal faz (Gravar loop / Gravar camada / Parar, na contínua) e a de
+// Tocar faz Tocar/Parar. Padrão: Page Down, → e ↓ gravam; Page Up, ← e ↑ tocam/param. "Aprender pedal" guarda as teclas do
+// pedal de quem usa (localStorage partitura.pedal, conferido ao ler). Nunca age com o foco num campo de texto, com a janela
+// de Projetos por cima, nem com Ctrl/Alt/Cmd; Esc nunca é capturado (fecha a janela como sempre); tecla segurada não repete.
+export const PED_PADRAO={rec:['PageDown','ArrowRight','ArrowDown'],play:['PageUp','ArrowLeft','ArrowUp']};
+export const PED={map:PED_PADRAO,apr:0,novo:null,t:0};
+const pedNao=new Set(['Escape','Tab','Shift','Control','Alt','AltGraph','Meta','OS','CapsLock','NumLock','ScrollLock','Fn','ContextMenu','Unidentified','Dead','Process','F5','F11','F12']);
+export const pedOk=k=>typeof k=='string'&&/^(.|[A-Za-z0-9]{2,24})$/u.test(k)&&!pedNao.has(k);
+export function pedValida(o){if(!o||typeof o!='object')return null;const f=a=>Array.isArray(a)?[...new Set(a.filter(pedOk))].slice(0,3):[];
+ const rec=f(o.rec),play=f(o.play).filter(k=>!rec.includes(k));return rec.length?{rec,play}:null}
+try{const o=pedValida(JSON.parse(localStorage.getItem('partitura.pedal')||'null'));if(o)PED.map=o}catch(e){}
+const pedNomes={PageDown:'Page Down',PageUp:'Page Up',ArrowRight:'→',ArrowLeft:'←',ArrowDown:'↓',ArrowUp:'↑',' ':'Espaço',Enter:'Enter',MediaPlayPause:'Play/Pause',MediaTrackNext:'Próxima faixa',MediaTrackPrevious:'Faixa anterior'};
+const pedNome=a=>a.map(k=>pedNomes[k]||(k.length==1?k.toUpperCase():k)).join(', ');
+const pedPadrao=()=>JSON.stringify(PED.map)==JSON.stringify(PED_PADRAO);
+// Campo onde se digita (nome do projeto etc.): ali a tecla é de quem digita. Fader (range), botão e seleção não contam.
+const pedTexto=el=>!!el&&(el.isContentEditable||el.tagName=='TEXTAREA'||el.tagName=='INPUT'&&!/^(range|checkbox|radio|button|submit|reset|color|file)$/.test(el.type));
+export function pedUI(){const a=PED.apr;$('lpPd').textContent=a==1?'Cancelar':a==2?'Só tenho 1 pedal':'Aprender pedal';$('lpPdP').hidden=!!a||pedPadrao();
+ $('lpPdD').textContent=a==1?'aperte agora o pedal que vai GRAVAR':a==2?'agora o pedal de TOCAR/PARAR':`${pedNome(PED.map.rec)}: gravar`+(PED.map.play.length?` · ${pedNome(PED.map.play)}: tocar/parar`:'');
+ $('lpPdW').classList.toggle('apr',!!a)}
+export function pedAviso(t){const e=$('lpPdA');e.textContent=t;e.classList.remove('pisca');void e.offsetWidth;e.classList.add('pisca');clearTimeout(PED.t);PED.t=setTimeout(()=>{e.textContent=''},2000)}
+function pedGuarda(m){PED.map=m;try{localStorage.setItem('partitura.pedal',JSON.stringify(m))}catch(e){}}
+function pedFim(ok){if(ok&&PED.novo&&PED.novo.length){pedGuarda({rec:[PED.novo[0]],play:PED.novo.slice(1,2)});pedAviso('Pedal guardado neste aparelho.')}PED.apr=0;PED.novo=null;pedUI()}
+function pedAprende(k){if(PED.apr==1){PED.novo=[k];PED.apr=2;pedUI();pedAviso(`Gravar: ${pedNome([k])}`);return}
+ if(k===PED.novo[0]){pedAviso('Esse já é o de Gravar. Aperte o outro pedal ou toque em “Só tenho 1 pedal”.');return}PED.novo.push(k);pedFim(true)}
+function pedAcao(a){const b=$(a=='rec'?'lpRec':'lpPlay');
+ if(b.disabled){pedAviso(LP.take?'Pedal: já está gravando.':LP.cal?'Pedal: espere a calibração.':a=='rec'?'Pedal: espere o microfone ligar.':'Pedal: grave algo antes de tocar.');return}
+ const t=b.textContent.replace(/^[^\p{L}]+/u,'');(a=='rec'?lpRec:lpPlay)();pedAviso('Pedal: '+t)}
+export function pedTecla(e){const lp=$('lp');if(!lp||!lp.open||$('lpPj').open||e.ctrlKey||e.altKey||e.metaKey||pedTexto(e.target))return;const k=e.key;
+ if(k=='Escape'){if(PED.apr&&e.type=='keydown')pedFim(false);return} // segue para o navegador: Esc fecha a janela como sempre
+ const a=PED.apr?(pedOk(k)?'apr':null):PED.map.rec.includes(k)?'rec':PED.map.play.includes(k)?'play':null;if(!a)return;
+ e.preventDefault();e.stopPropagation(); // a tecla é do pedal: não rola a janela nem "clica" o botão que estiver com o foco
+ if(e.type!='keydown'||e.repeat)return;if(a=='apr')pedAprende(k);else pedAcao(a)}
+addEventListener('keydown',pedTecla,true);addEventListener('keyup',pedTecla,true); // keyup: o espaço ativa botão ao soltar
+$('lpPd').addEventListener('click',()=>{if(PED.apr==2)pedFim(true);else if(PED.apr)pedFim(false);else{PED.apr=1;PED.novo=[];pedUI();pedAviso('Esperando o pedal…')}});
+$('lpPdP').addEventListener('click',()=>{try{localStorage.removeItem('partitura.pedal')}catch(e){}PED.map=PED_PADRAO;pedUI();pedAviso('Voltou ao padrão.')});
+$('lp').addEventListener('close',()=>{PED.apr=0;PED.novo=null;pedUI()});pedUI();

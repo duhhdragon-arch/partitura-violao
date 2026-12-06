@@ -249,3 +249,10 @@ button,input,.file{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){.dot{animation:none}.hl,button,.sheet,h1 em,.tabs .ti{transition:none}.aba,.pop,#score.wr svg,#tbF.rec::after{animation:none!important}}
 /* Bateria: virada a cada 4 compassos (06/12/2026) */
 .bat .bVira{margin-top:2px;min-height:44px}
+/* Looper: pedal e camadas separadas (06/12/2026) */
+#lp .lpPd{display:grid;gap:6px;margin-top:4px;padding:10px 12px;border:1px dashed var(--line);border-radius:14px}
+#lp .lpPd.apr{border:1px solid var(--acc);background:var(--accbg)}
+#lp .lpPdR{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#lpPdA{font:600 14px Inter,sans-serif;color:var(--acc);min-height:1.3em}
+#lpPdA.pisca{animation:pop .35s ease-out}
+@media(prefers-reduced-motion:reduce){#lpPdA.pisca{animation:none}}

@@ -14,12 +14,35 @@ export const nomeArq=t=>(t.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w
 // texto, sem o áudio). O compartilhar fica para celular e tablet (iPad se diz "Macintosh", mas tem tela de toque).
 const ua=navigator.userAgent||'',celular=/Android|iPhone|iPad|Mobile/i.test(ua)||navigator.maxTouchPoints>1&&/Macintosh/.test(ua);
 if(!celular){const t=[...($('shr').childNodes||[])].find(n=>n.nodeType==3&&n.textContent.trim());if(t)t.textContent='Baixar áudio';$('shr').title='Baixa o áudio desta gravação (WAV, na pasta Downloads)'}
-export async function enviaArq(arq,msg){const nome=arq.name;
+export async function enviaArq(arq,msg){const nome=arq.name,o=/^audio\//.test(arq.type)?'Áudio':'Arquivo';
  const baixar=m=>{const a=document.createElement('a'),u=URL.createObjectURL(arq);a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);msg(m)};
- if(!celular){baixar(`Áudio baixado: ${nome} (fica na pasta Downloads). No WhatsApp do computador, use o clipe → Documento.`);return}
- if(navigator.canShare&&navigator.canShare({files:[arq]})){try{await navigator.share({files:[arq]});msg('Áudio enviado para o app escolhido.')}
+ if(!celular){baixar(`${o} baixado: ${nome} (fica na pasta Downloads). No WhatsApp do computador, use o clipe → Documento.`);return}
+ if(navigator.canShare&&navigator.canShare({files:[arq]})){try{await navigator.share({files:[arq]});msg(o+' enviado para o app escolhido.')}
   catch(e){if(e.name!='AbortError')baixar(`O celular não deixou compartilhar (${e.name}). Baixei o arquivo ${nome} (fica em Downloads): no WhatsApp, mande como Documento.`)}return}
- baixar(`Áudio baixado: ${nome} (fica em Downloads). No WhatsApp, mande como Documento.`)}
+ baixar(`${o} baixado: ${nome} (fica em Downloads). No WhatsApp, mande como Documento.`)}
+// Vários arquivos de uma vez (camadas separadas do looper, 06/12/2026). No celular, todos juntos pelo compartilhar, se o
+// navegador aceitar (canShare com a lista). Senão, e no computador, num .zip só (baixar um por um faz o navegador pedir
+// licença para "vários downloads" e alguns bloqueiam).
+export async function enviaVarios(arqs,zipNome,msg){
+ if(celular&&navigator.canShare&&navigator.canShare({files:arqs})){try{await navigator.share({files:arqs});msg(`${arqs.length} arquivos enviados para o app escolhido.`);return}
+  catch(e){if(e.name=='AbortError')return}}
+ enviaArq(new File([await zipStore(arqs)],zipNome,{type:'application/zip'}),msg)}
+// ZIP sem compressão ("store", método 0), feito aqui mesmo, sem biblioteca: WAV quase não comprime e assim o código fica curto.
+// Cada arquivo: cabeçalho local (30 bytes + nome) + dados; no fim, o diretório central (46 bytes + nome por arquivo) e o
+// registro final (22 bytes). CRC-32 é o mesmo do PNG/Ethernet (polinômio 0xEDB88320). Nomes em UTF-8 (bit 11), sem pastas.
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+export const crc32=b=>{let c=~0;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(~c)>>>0};
+export async function zipStore(arqs){const te=new TextEncoder(),d=new Date(),partes=[],cd=[];let off=0;
+ const hora=d.getHours()<<11|d.getMinutes()<<5|d.getSeconds()>>1,dia=(Math.max(1980,d.getFullYear())-1980)<<9|(d.getMonth()+1)<<5|d.getDate();
+ for(const a of arqs){const b=new Uint8Array(await a.arrayBuffer()),nm=te.encode(a.name),c=crc32(b),h=new DataView(new ArrayBuffer(30)),k=new DataView(new ArrayBuffer(46));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint16(10,hora,true);h.setUint16(12,dia,true);
+  h.setUint32(14,c,true);h.setUint32(18,b.length,true);h.setUint32(22,b.length,true);h.setUint16(26,nm.length,true);
+  k.setUint32(0,0x02014b50,true);k.setUint16(4,20,true);k.setUint16(6,20,true);k.setUint16(8,0x800,true);k.setUint16(12,hora,true);k.setUint16(14,dia,true);
+  k.setUint32(16,c,true);k.setUint32(20,b.length,true);k.setUint32(24,b.length,true);k.setUint16(28,nm.length,true);k.setUint32(42,off,true);
+  partes.push(h,nm,b);cd.push(k,nm);off+=30+nm.length+b.length}
+ let tam=0;for(const x of cd)tam+=x.byteLength;const e=new DataView(new ArrayBuffer(22));
+ e.setUint32(0,0x06054b50,true);e.setUint16(8,arqs.length,true);e.setUint16(10,arqs.length,true);e.setUint32(12,tam,true);e.setUint32(16,off,true);
+ return new Blob([...partes,...cd,e],{type:'application/zip'})}
 $('shr').addEventListener('click',()=>{if(!st.buf||st.demo)return;
  const nome=nomeArq($('ttl').textContent);enviaArq(new File([wav(st.buf,SR)],nome,{type:'audio/wav'}),m=>{$('msg').textContent=m})});
 // ---- Gravações guardadas no aparelho (IndexedDB). Feedback do tio (28/11/2026): voltando do WhatsApp, a página recarregou

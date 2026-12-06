@@ -60,6 +60,8 @@ export async function lpRestaura(id,auto){if(!LP.ctx)return false;let m,p;
 
 // Nome do arquivo exportado: o do projeto, se tiver
 export const lpNome=()=>LP.proj?nomeArq(LP.proj.nome):LP.modo=='cont'?`Gravacao-${LP.bpm}bpm-${LP.layers.filter(l=>l.on).length}camadas.wav`:`Loop-${LP.bpm}bpm-${LP.n}compassos-${LP.layers.filter(l=>l.on).length}camadas.wav`;
+// Começo do nome das camadas separadas (sem .wav): "<projeto ou loop>-camada-N.wav", e o .zip "<…>-camadas.zip"
+export const lpBase=()=>LP.proj?nomeArq(LP.proj.nome).slice(0,-4):LP.modo=='cont'?`Gravacao-${LP.bpm}bpm`:`Loop-${LP.bpm}bpm-${LP.n}compassos`;
 
 // ---- Janela "Projetos": salvar o loop atual com nome, abrir e apagar os guardados
 const lpOcup=()=>!!(LP.take||LP.cal);
