@@ -1,4 +1,4 @@
-# Partitura: teclado e violão
+# Ouvido Fino: teclado, violão, voz e baixo para a partitura
 
 Toque teclado (piano, órgão, strings, pad) ou violão perto do microfone, ou envie uma gravação, e a página escreve a cifra numa pauta: andamento, tom, compassos e acordes. O modo Melodia escreve as notas, inclusive várias ao mesmo tempo (as duas mãos do piano, o acorde do fim da frase), com pauta dupla no teclado.
 

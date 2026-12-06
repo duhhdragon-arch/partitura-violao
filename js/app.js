@@ -104,14 +104,22 @@ const ro=new ResizeObserver(()=>render());ro.observe($('score'));
 document.fonts&&document.fonts.ready.then(render);
 // Troca de instrumento: refaz a demo, ou reanalisa a gravação atual com o novo perfil. A escolha fica salva no aparelho.
 function setIns(k){if(!okIns(k)||(st.buf&&!st.demo&&k!=st.ins&&!keepEdits()))return;st.ins=k;if(teclado(k))st.lastKb=k;try{localStorage.setItem('partitura.ins',k)}catch(e){}
- const kbd=teclado(k);document.documentElement.dataset.ins=kbd?'kbd':k=='voz'||k=='baixo'?k:'vio';$('iV').setAttribute('aria-pressed',k=='violao');$('iT').setAttribute('aria-pressed',kbd);$('iVz').setAttribute('aria-pressed',k=='voz');$('iBx').setAttribute('aria-pressed',k=='baixo');$('tim').hidden=!kbd;
+ const kbd=teclado(k);document.documentElement.dataset.ins=kbd?'kbd':k=='voz'||k=='baixo'?k:'vio';$('iV').setAttribute('aria-pressed',k=='violao');$('iT').setAttribute('aria-pressed',kbd);$('iVz').setAttribute('aria-pressed',k=='voz');$('iBx').setAttribute('aria-pressed',k=='baixo');timUI();
  // Voz e Baixo: uma nota por vez, o que interessa é escrever as notas (a Cifra continua a um toque)
  if(!kbd&&k!='violao'&&st.mode!='melodia'){st.mode='melodia';modoUI();try{localStorage.setItem('partitura.mode','melodia')}catch(e){}}
  document.querySelectorAll('#tim button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==k));
  if(!st.buf)return;if(st.demo){showDemo();return}
  stop();setSub(st.pre);$('msg').textContent='Analisando…';setTimeout(()=>{st.F=frames(st.buf);analyse();gvMeta();$('msg').textContent='Pronto. Reanalisado como '+prof().n+'.'},30)}
-$('iV').addEventListener('click',()=>setIns('violao'));$('iT').addEventListener('click',()=>setIns(st.lastKb));$('iVz').addEventListener('click',()=>setIns('voz'));$('iBx').addEventListener('click',()=>setIns('baixo'));
-document.querySelectorAll('#tim button').forEach(b=>b.addEventListener('click',()=>setIns(b.dataset.t)));
+// Timbre (visual Ouvido Fino, 06/12/2026): a escolha do timbre fica recolhida. Tocar no Teclado já escolhido abre e fecha;
+// escolher um timbre fecha. Embaixo da palavra Teclado aparece o timbre atual ("timbre auto" no Automático).
+const TIM={a:false},TIMN={auto:'timbre auto',piano:'piano',orgao:'órgão',strings:'strings',pad:'pad'};
+function timUI(){const kbd=teclado(st.ins);$('tim').hidden=!kbd||!TIM.a;$('iT').setAttribute('aria-expanded',kbd&&TIM.a);$('iTs').textContent=TIMN[kbd?st.ins:st.lastKb]||TIMN.auto}
+$('iV').addEventListener('click',()=>setIns('violao'));$('iVz').addEventListener('click',()=>setIns('voz'));$('iBx').addEventListener('click',()=>setIns('baixo'));
+$('iT').addEventListener('click',()=>{if(teclado(st.ins)){TIM.a=!TIM.a;timUI()}else setIns(st.lastKb)});
+document.querySelectorAll('#tim button').forEach(b=>b.addEventListener('click',()=>{TIM.a=false;setIns(b.dataset.t);timUI()}));
+// Linhas recolhíveis: Ajustes (contagem, andamento, entrada, arquivo, gravações) e Mais (½×/2×, compasso)
+for(const[b,p]of[['ajB','ajP'],['maisB','maisP']])$(b).addEventListener('click',()=>{const abre=$(p).hidden;$(p).hidden=!abre;$(b).setAttribute('aria-expanded',abre)});
+$('nvTopo').addEventListener('click',()=>$('nvBtn').click()); // o sininho do topo abre as mesmas Novidades da aba Sobre
 if(teclado(st.ins))st.lastKb=st.ins;
 
 // ---- Correção de acorde: toque num tempo da folha, escolha nota e tipo, ouça e aplique.

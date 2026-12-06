@@ -25,8 +25,8 @@ export async function inLista(){const s=$('inSel');if(typeof navigator=='undefin
  let L=[];try{L=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind=='audioinput'&&d.deviceId&&!['default','communications'].includes(d.deviceId))}catch(e){}
  s.textContent='';const op=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;s.append(o)};
  op('','Padrão do aparelho');L.forEach((d,i)=>op(d.deviceId,d.label||`Entrada ${i+1} (libere o microfone para ver o nome)`));
- if(IN_ID&&!L.some(d=>d.deviceId===IN_ID))op(IN_ID,'Entrada escolhida (desligada agora)');s.value=IN_ID}
-$('inSel').addEventListener('change',e=>{IN_ID=e.target.value;inSalva();$('msg').textContent=IN_ID?'Entrada escolhida: '+e.target.selectedOptions[0].textContent+'. Grave um trecho para conferir.':'Usando a entrada padrão do aparelho.'});
+ if(IN_ID&&!L.some(d=>d.deviceId===IN_ID))op(IN_ID,'Entrada escolhida (desligada agora)');s.value=IN_ID;ajResumo()}
+$('inSel').addEventListener('change',e=>{IN_ID=e.target.value;inSalva();ajResumo();$('msg').textContent=IN_ID?'Entrada escolhida: '+e.target.selectedOptions[0].textContent+'. Grave um trecho para conferir.':'Usando a entrada padrão do aparelho.'});
 if(typeof navigator!='undefined'&&navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',inLista);
 inLista();
 export let R={on:false};
@@ -93,7 +93,10 @@ export async function recStop(){if(!R.on)return;recEnd();
 // ---- Contagem: liga/desliga, bpm (40–200) e "bater ritmo". Fica salva no aparelho; o valor salvo é validado antes de usar.
 export const clampB=v=>{v=Math.round(+v);return Number.isFinite(v)?Math.min(200,Math.max(40,v)):80};
 st.cnt={on:true,bpm:80,met:false};try{const o=JSON.parse(localStorage.getItem('partitura.cnt')||'null');if(o&&typeof o=='object')st.cnt={on:o.on!==false,bpm:clampB(o.bpm),met:o.met===true}}catch(e){}
-export function cntSync(){$('cOn').setAttribute('aria-pressed',st.cnt.on);$('cMet').setAttribute('aria-pressed',st.cnt.on&&st.cnt.met);$('cBpm').value=st.cnt.bpm;$('tBpm').value=st.cnt.bpm;$('bBpm').value=st.cnt.bpm;batUI();try{localStorage.setItem('partitura.cnt',JSON.stringify(st.cnt))}catch(e){}}
+export function cntSync(){$('cOn').setAttribute('aria-pressed',st.cnt.on);$('cMet').setAttribute('aria-pressed',st.cnt.on&&st.cnt.met);$('cBpm').value=st.cnt.bpm;$('tBpm').value=st.cnt.bpm;$('bBpm').value=st.cnt.bpm;batUI();ajResumo();try{localStorage.setItem('partitura.cnt',JSON.stringify(st.cnt))}catch(e){}}
+// Resumo da linha Ajustes (fechada): contagem ou metrônomo · andamento · entrada de som
+export function ajResumo(){const r=$('ajR'),s=$('inSel');if(!r||!st.cnt)return;const o=s&&s.value&&s.selectedOptions&&s.selectedOptions[0];
+ r.textContent=[st.cnt.on?(st.cnt.met?'metrônomo':'1·2·3·4'):'sem contagem',st.cnt.bpm+' bpm',o?o.textContent:'entrada padrão'].join(' · ')}
 $('cOn').addEventListener('click',()=>{st.cnt.on=!st.cnt.on;cntSync()});
 // Metrônomo usa o bpm da contagem; ligar o metrônomo liga a contagem junto
 $('cMet').addEventListener('click',()=>{const v=!(st.cnt.on&&st.cnt.met);st.cnt.met=v;if(v)st.cnt.on=true;cntSync()});

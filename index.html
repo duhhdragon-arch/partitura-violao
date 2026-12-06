@@ -4,37 +4,43 @@
      título de gravação) virar HTML por engano, um script ou onclick injetado não executa. Estilo: atributos style= liberados
      (o desenho da pauta usa); style-src-elem bloqueia tag style injetada (navegador antigo sem ela libera, mas script nunca). Ver CLAUDE.md, "Segurança". -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; style-src-elem 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
-<title>Partitura · cifra e melodia</title>
+<title>Ouvido Fino · cifra e melodia</title>
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#151515"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="css/app.css">
 </head><body>
 <header class="band top"><div class="wrap topw">
-<div class="brand"><img src="icon.svg" alt="">Partitura <small>teclado · violão · voz · baixo</small></div>
+<div class="brand"><img src="icon.svg" alt="">Ouvido Fino</div>
 <!-- Abas (29/11/2026): a tela inicial tinha uns 25 controles de uma vez. Agora fica separada pelo momento de uso.
      Os botões têm os mesmos id de antes: só mudaram de lugar. No celular a barra vai para baixo, perto do dedão. -->
 <nav class="tabs" role="tablist" aria-label="Partes do app">
  <button role="tab" id="tbF" data-aba="folha" aria-controls="pFolha" aria-selected="true"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></span><span>Partitura</span></button>
- <button role="tab" id="tbT" data-aba="treino" aria-controls="pTreino" aria-selected="false" tabindex="-1"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-2a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v2a4 4 0 0 1-4 4H4"/></svg></span><span>Estúdio</span></button>
+ <button role="tab" id="tbT" data-aba="treino" aria-controls="pTreino" aria-selected="false" tabindex="-1"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21v-7M5 10V3M12 21v-9M12 8V3M19 21v-5M19 12V3M2.5 14h5M9.5 8h5M16.5 16h5"/></svg></span><span>Estúdio</span></button>
  <button role="tab" id="tbS" data-aba="sobre" aria-controls="pSobre" aria-selected="false" tabindex="-1"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></span><span>Sobre</span></button>
 </nav>
+<button type="button" id="nvTopo" class="nvTopo" aria-label="Novidades desta versão" title="Novidades desta versão"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg></button>
 </div></header>
 <main class="band app"><div class="wrap">
 <div id="msg" role="status"></div>
 <!-- Abas (05/12/2026, Fabrício): Gravar e Folha viraram uma aba só, "Partitura" (gravar gera a partitura); Treino virou
-     "Estúdio" (looper, metrônomo, afinador). Os id dos botões continuam os mesmos. -->
+     "Estúdio" (looper, metrônomo, afinador). Os id dos botões continuam os mesmos.
+     Visual Ouvido Fino (06/12/2026): de cima para baixo, instrumento, Gravar, Ajustes (recolhido) e a folha. -->
 <section class="aba" id="pFolha" role="tabpanel" aria-labelledby="tbF">
-<div class="panel">
- <div class="row">
-  <div class="g"><span class="lbl">Instrumento</span><div class="seg acc" role="group" aria-label="Instrumento"><button id="iT" aria-pressed="true">Teclado</button><button id="iV" aria-pressed="false">Violão</button><button id="iVz" aria-pressed="false">Voz</button><button id="iBx" aria-pressed="false">Baixo</button></div></div>
-  <div class="g" id="tim" hidden><span class="lbl">Timbre</span><div class="seg" role="group" aria-label="Timbre do teclado"><button data-t="auto" aria-pressed="false" title="O app descobre sozinho">Automático</button><button data-t="piano" aria-pressed="false">Piano</button><button data-t="orgao" aria-pressed="false">Órgão</button><button data-t="strings" aria-pressed="false">Strings</button><button data-t="pad" aria-pressed="false">Pad</button></div></div>
+<div class="ctlz">
+ <div class="insG" role="group" aria-label="Instrumento">
+  <button id="iT" class="ins" aria-pressed="true" aria-expanded="false" aria-controls="tim" title="Teclado (toque de novo para escolher o timbre)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M7 6v8M12 6v8M17 6v8"/></svg><span class="iN">Teclado</span><span class="iS" id="iTs">timbre auto</span></button>
+  <button id="iV" class="ins" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 9.5a4 4 0 0 0-6.4 1.2c-.7 1.6.3 2.6-.6 4.1-1 1.7.2 4.7 2.8 5.3 2.3.5 3.3-1 4.9-1.3 1.6-.3 3.2-1 3.6-2.8a4 4 0 0 0-1.6-4.1"/><path d="M10 14l10.5-10.5M18.5 2l3.5 3.5"/><circle cx="9.5" cy="14.5" r="1.4"/></svg><span class="iN">Violão</span></button>
+  <button id="iVz" class="ins" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="iN">Voz</span></button>
+  <button id="iBx" class="ins" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20c3.5 0 6-2.3 6-5.5S8.5 9 5.5 9C3.6 9 2.5 10.2 2.5 11.6"/><circle cx="14.5" cy="11" r="1.1"/><circle cx="14.5" cy="16" r="1.1"/><path d="M19 4v16"/></svg><span class="iN">Baixo</span></button>
  </div>
+  <div class="g timz" id="tim" hidden><span class="lbl">Timbre do teclado</span><div class="seg" role="group" aria-label="Timbre do teclado"><button data-t="auto" aria-pressed="false" title="O app descobre sozinho">Automático</button><button data-t="piano" aria-pressed="false">Piano</button><button data-t="orgao" aria-pressed="false">Órgão</button><button data-t="strings" aria-pressed="false">Strings</button><button data-t="pad" aria-pressed="false">Pad</button></div></div>
  <div class="recz">
   <button class="pri big" id="rec"><span class="rd"></span><span id="recL">Gravar</span></button>
   <button class="big" id="recX" hidden title="Para sem guardar nada: a folha continua como estava">✕ Cancelar</button>
  </div>
 <div class="live" id="live" hidden><span class="dot"></span><span id="lvT">0:00</span><span class="bts" id="lvB" hidden aria-hidden="true"></span><b id="lvC">…</b><span id="lvH"></span><canvas id="lvW" aria-hidden="true"></canvas></div>
- <div class="row">
+ <button type="button" class="ajB" id="ajB" aria-expanded="false" aria-controls="ajP"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><b>Ajustes</b><span class="ajR" id="ajR">1·2·3·4 · 80 bpm · entrada padrão</span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+ <div class="ajP" id="ajP" hidden>
   <div class="g cntg"><span class="lbl">Contagem e metrônomo</span><div class="cnt">
    <button id="cOn" class="tog" aria-pressed="true" title="Contar 1-2-3-4 antes de gravar">1·2·3·4</button>
    <button id="cMet" class="tog" aria-pressed="false" title="Continua marcando o tempo durante a gravação">♩ Metrônomo</button>
@@ -43,24 +49,27 @@
    <button id="cOuv" aria-pressed="false" title="Toca o metrônomo sem gravar, para acertar o andamento de ouvido">▶︎ Ouvir o andamento</button>
   </div></div>
   <div class="g"><span class="lbl">Entrada de som</span><select id="inSel" aria-label="Entrada de som" title="Microfone do celular ou o teclado ligado pelo cabo USB"><option value="">Padrão do aparelho</option></select></div>
- </div>
- <div class="row">
-  <label class="file big" id="upl">↑ Abrir arquivo<input type="file" id="f" accept=".mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.amr,.3gp,.mp4,.mov,.webm,.mkv"></label>
+  <div class="row arq">
+  <label class="file big" id="upl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9.5 14.5 12 12l2.5 2.5"/></svg>Abrir arquivo<input type="file" id="f" accept=".mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.amr,.3gp,.mp4,.mov,.webm,.mkv"></label>
   <button class="big" id="gvBtn" title="As últimas gravações ficam guardadas neste aparelho"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Gravações</button>
+  </div>
  </div>
 </div>
-<div class="panel">
- <div class="row">
-  <button class="pri big" id="play" disabled>▶︎ Ouvir</button>
-  <div class="g"><span class="lbl">Escrita</span><div class="seg" role="group" aria-label="Modo"><button id="mC" aria-pressed="true">Cifra</button><button id="mM" aria-pressed="false">Melodia</button></div></div>
-  <div class="g"><span class="lbl">Transpor</span><div class="seg" role="group" aria-label="Transpor"><button id="tD" aria-label="Baixar meio tom">−½</button><button id="tU" aria-label="Subir meio tom">+½</button></div></div>
+<div class="folz">
+<div class="sheet">
+ <div class="shH"><div class="shT"><h3 id="ttl">Exemplo: C – Am – F – G · Piano</h3><p class="resumo"><b id="kKey">–</b> · <b id="kBpm">–</b> · <span id="kBars">–</span><span id="kTrW" hidden> · transposição <b id="kTr">0</b></span></p></div>
+  <button class="pri" id="play" disabled>▶︎ Ouvir</button></div>
+ <div class="sub" id="sub">gravação de demonstração gerada aqui mesmo · piano · teclado soa como está escrito</div>
+ <div class="shC">
+  <div class="seg" role="group" aria-label="Escrita"><button id="mC" aria-pressed="true">Cifra</button><button id="mM" aria-pressed="false">Melodia</button></div>
+  <div class="seg tom" role="group" aria-label="Transpor"><button id="tD" aria-label="Baixar meio tom">−½</button><span class="u" aria-hidden="true">tom</span><button id="tU" aria-label="Subir meio tom">+½</button></div>
+  <button type="button" class="maisB" id="maisB" aria-expanded="false" aria-controls="maisP" aria-label="Mais: andamento e compasso" title="Mais: andamento (½× e 2×) e compasso"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span class="mT">Mais</span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+ </div>
+ <div class="maisP" id="maisP" hidden>
   <div class="g"><span class="lbl">Andamento</span><div class="seg" role="group" aria-label="Andamento"><button id="bH" title="Metade do andamento">½×</button><button id="bD" title="Dobro do andamento">2×</button></div></div>
   <div class="g"><span class="lbl">Compasso</span><div class="seg" role="group" aria-label="Compasso"><button id="m4" aria-pressed="true">4/4</button><button id="m3" aria-pressed="false">3/4</button></div></div>
  </div>
-</div>
-
-<div class="sheet"><h3 id="ttl">Exemplo: C – Am – F – G · Piano</h3><div class="sub" id="sub">gravação de demonstração gerada aqui mesmo · piano · teclado soa como está escrito</div>
-<p class="resumo"><b id="kKey">–</b> · <b id="kBpm">–</b> · <span id="kBars">–</span><span id="kTrW" hidden> · transposição <b id="kTr">0</b></span></p><div class="pinfo" id="pinfo"></div><div id="score"></div><div class="chd" id="chd"></div><div class="pfoot">Partitura · duhhdragon-arch.github.io/partitura-violao</div></div>
+ <div class="pinfo" id="pinfo"></div><div id="score"></div><div class="chd" id="chd"></div><div class="pfoot">Ouvido Fino · duhhdragon-arch.github.io/partitura-violao</div></div>
 <p class="hint">Dica: toque num acorde da folha (ou num tempo vazio) para corrigir.</p>
 <div class="panel leva">
  <div class="row">
@@ -71,6 +80,7 @@
    <button id="shr" disabled title="Manda o áudio desta gravação (por WhatsApp, e-mail…)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Compartilhar áudio</button>
   </div></div>
  </div>
+</div>
 </div>
 </section>
 <section class="aba" id="pTreino" role="tabpanel" aria-labelledby="tbT" hidden>
@@ -93,8 +103,8 @@
 </div>
 </section>
 <section class="aba" id="pSobre" role="tabpanel" aria-labelledby="tbS" hidden>
-<button type="button" id="nvBtn" class="nvB">✨ Novidades desta versão</button>
-<h1>Do <em>teclado</em> e do <em>violão</em> para a partitura</h1>
+<div class="sobreT"><img src="icon.svg" alt="" class="sobreI"><div><h1>Ouvido <em>Fino</em></h1><p class="lede">Do teclado, do violão, da voz e do baixo para a partitura.</p></div></div>
+<button type="button" id="nvBtn" class="nvB"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>Novidades desta versão</button>
 <p class="lede">Escolha o instrumento, toque perto do microfone ou envie uma gravação (do celular serve, até em vídeo). A página descobre o andamento, o tom e os acordes, e escreve a cifra numa pauta. No modo Melodia, escreve as notas.</p>
 <div class="cols">
 <div><h2>O que funciona bem</h2><p><span class="ok">Acordes e cifra.</span> O som é decomposto nas 12 notas da escala e comparado com moldes de acordes maiores, menores e com sétima, batida por batida.</p><p><span class="ok">Andamento e tom.</span> Os ataques das batidas marcam o pulso, e o app acompanha quem acelera ou desacelera aos poucos. Com o Metrônomo ligado, as batidas seguem os cliques. O conjunto das notas indica o tom.</p><p><span class="ok">Teclado.</span> Piano, órgão, strings e pad. No modo Melodia o teclado usa pauta dupla: clave de sol para a mão direita, clave de fá para a esquerda.</p><p><span class="ok">Melodia com IA.</span> Um leitor de notas treinado (Basic Pitch) pega várias notas ao mesmo tempo: a melodia, o baixo da mão esquerda e o acorde do fim da frase. Na primeira vez ele baixa uns 2 MB; depois funciona até sem internet. O áudio continua sem sair do aparelho.</p></div>
@@ -155,7 +165,7 @@
  <span class="lbl">Camadas <small>(volume de cada uma; toque no número para silenciar)</small></span>
  <div class="lpl" id="lpL"><small>nenhuma ainda</small></div>
  <div class="lpa" id="lpA" hidden><span class="lbl">Acertar uma camada de ouvido <small>(pad e strings demoram a abrir o som)</small></span><div class="lpar"><select id="lpAs" aria-label="Camada para acertar" title="Camada"></select><div class="seg"><button type="button" id="lpAd" title="Faz a camada soar mais cedo">◀︎ Adiantar</button><button type="button" id="lpAt" title="Faz a camada soar mais tarde">Atrasar ▶︎</button></div><b id="lpAv">0 ms</b></div></div>
- <div class="acts"><button type="button" id="lpClk" class="tog" aria-pressed="true">♩ Clique</button><button type="button" id="lpBat" class="tog" aria-pressed="false" title="Bateria como guia (o ritmo se escolhe no Estúdio). Não entra nas camadas nem na exportação">🥁 Bateria</button><button type="button" id="lpExp" disabled title="Junta as camadas ligadas num arquivo de áudio (sem o clique)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Exportar</button><button type="button" id="lpClr" disabled>Apagar tudo</button></div>
+ <div class="acts"><button type="button" id="lpClk" class="tog" aria-pressed="true">♩ Clique</button><button type="button" id="lpBat" class="tog" aria-pressed="false" title="Bateria como guia (o ritmo se escolhe no Estúdio). Não entra nas camadas nem na exportação"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="10" rx="8" ry="3"/><path d="M4 10v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/><path d="M6 2.5l9 5M18 2.5l-9 5"/></svg><span id="lpBatT">Bateria</span></button><button type="button" id="lpExp" disabled title="Junta as camadas ligadas num arquivo de áudio (sem o clique)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Exportar</button><button type="button" id="lpClr" disabled>Apagar tudo</button></div>
  <div class="acts lpSep"><button type="button" id="lpExpS" disabled title="Um WAV por camada ligada, todas do mesmo tamanho e começando juntas, para mixar em outro programa">Exportar camadas separadas</button></div>
  <p class="svI" id="lpM"></p>
  <div class="lpPd" id="lpPdW"><span class="lbl">Pedal <small id="lpPdD"></small></span><div class="lpPdR"><button type="button" id="lpPd" title="Aperte o pedal que vai gravar e depois o que vai tocar/parar">Aprender pedal</button><button type="button" id="lpPdP" hidden>Voltar ao padrão</button><b id="lpPdA" role="status" aria-live="polite"></b></div></div>

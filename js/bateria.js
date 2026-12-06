@@ -161,7 +161,7 @@ export function batUI(){const r=rit(BAT.r),b=$('bTocar');b.setAttribute('aria-pr
   (st.bpb!=n?` · o app está em ${st.bpb}/4 por causa da gravação aberta: a levada recomeça a cada compasso (o compasso se troca na aba Partitura)`:'');
  const v=$('bVira');if(v)v.setAttribute('aria-pressed',BAT.vira);$('bSug').textContent=`Voltar a ${r.bpm} bpm`;$('bSug').disabled=!!st.cnt&&st.cnt.bpm==r.bpm; // st.cnt nasce no gravar.js, que roda depois deste
  $('bVol').value=Math.round(BAT.vol*100);$('bVolV').textContent=Math.round(BAT.vol*100)+'%';
- const l=$('lpBat');if(l){l.setAttribute('aria-pressed',BAT.on);l.textContent='🥁 Bateria'+(BAT.on?': '+r.n:'')}}
+ const l=$('lpBat');if(l){l.setAttribute('aria-pressed',BAT.on);const t=$('lpBatT')||l;t.textContent='Bateria'+(BAT.on?': '+r.n:'')}}
 $('bRit').innerHTML=RIT.map(r=>`<option value="${r.id}">${r.n} (${r.f.split(' ')[0]})</option>`).join(''); // só nomes fixos desta lista
 // Escolher o ritmo já põe o andamento sugerido (tio, 06/12/2026: "pode entrar nessa velocidade, mas dar a opção de alterar");
 // −/+ continuam valendo, e o botão volta ao sugerido. Tocando, a troca vale no próximo passo.
