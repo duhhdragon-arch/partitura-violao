@@ -49,7 +49,11 @@ export function limpaIA(){
  // Baixo (05/12/2026): uma nota por vez. Nota uma oitava/12ª/duas oitavas acima de outra que soa junto é harmônico dela,
  // a não ser que tenha começado depois e mais forte (oitava tocada de propósito enquanto a anterior ainda soa).
  const harmB=q=>st.ins=='baixo'&&ns.some(h=>h!==q&&[12,19,24,28,31].includes(q.m-h.m)&&h.t<=q.t+.08&&h.t+h.d>=q.t+.05&&(Math.abs(h.t-q.t)<.08||q.a<=h.a));
- return ns.filter(q=>!tubo(q)&&!harmB(q)).filter(q=>q.a>=.55||!harm(q)&&!sub(q)&&!sup(q)&&(q.a>=.5||ns.some(g=>g!==q&&g.a>=.6&&Math.abs(g.t-q.t)<.08&&q.d>=.5*g.d)))}
+ // Voz (06/12/2026, gravação real): uma nota fraca muito longe de onde a pessoa canta (mais de 14 semitons da mediana) é
+ // ruído ou harmônico solto: no teste saiu um G5 isolado numa voz que cantava em volta do A#3.
+ const fortes=ns.filter(q=>q.a>=.55).map(q=>q.m).sort((a,b)=>a-b),med=fortes.length?fortes[fortes.length>>1]:0;
+ const longe=q=>st.ins=='voz'&&med&&q.a<.6&&Math.abs(q.m-med)>14;
+ return ns.filter(q=>!tubo(q)&&!harmB(q)&&!longe(q)).filter(q=>q.a>=.55||!harm(q)&&!sub(q)&&!sup(q)&&(q.a>=.5||ns.some(g=>g!==q&&g.a>=.6&&Math.abs(g.t-q.t)<.08&&q.d>=.5*g.d)))}
 
 export function notasIA(bars,beatPos,b0,ok){
  const I=prof(),grand=I.clef=='grand',fq=t=>t*FPS-ATQ;
