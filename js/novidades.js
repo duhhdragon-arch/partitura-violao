@@ -9,7 +9,10 @@ const ic=p=>`<svg viewBox="0 0 120 72" aria-hidden="true">${p}</svg>`;
 export const NOV={id:'2026-12-05g',passos:[
  {t:'Novo instrumento: Baixo',d:'Toque em “Baixo” e grave a linha de baixo: as notas saem escritas na clave de fá, uma oitava acima do som, que é como se escreve para baixo. Toque uma nota por vez. Se alguma nota sair na oitava errada, toque nela na partitura e corrija.',
   img:ic('<path d="M16 60c10 0 16-6 16-14s-6-12-12-12-10 4-10 9" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round"/><circle cx="40" cy="36" r="3" fill="var(--acc)"/><circle cx="40" cy="48" r="3" fill="var(--acc)"/><g stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M56 22h56M56 34h56M56 46h56M56 58h56"/></g>'),
-  ir:'Escolher Baixo',fn:()=>{aba('folha');$('iBx').click();window.scrollTo({top:0})}}]};
+  ir:'Escolher Baixo',fn:()=>{aba('folha');$('iBx').click();window.scrollTo({top:0})}},
+ {t:'No computador: Baixar áudio',d:'No computador, o botão “Compartilhar áudio” virou “Baixar áudio”: a gravação vai direto para a pasta Downloads. Para mandar pelo WhatsApp do computador, use o clipe → Documento e escolha o arquivo. No celular continua igual, com o compartilhar.',
+  img:ic('<rect x="14" y="8" width="92" height="46" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M40 66h40M60 54v12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M60 16v26m-10-10 10 10 10-10" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'),
+  ir:'Mostrar onde fica',fn:()=>{aba('folha');$('shr').scrollIntoView({block:'center'});$('shr').focus()}}]};
 // Versão anterior (05/12/2026, guardada aqui como exemplo para as próximas)
 export const NOV_0={id:'2026-12-05f',passos:[
  {t:'Teclado no automático',d:'No Teclado, o timbre agora começa em “Automático”: o app ouve a gravação e descobre sozinho se o som é de ataque (piano) ou sustentado (órgão, cordas, pad). Não precisa escolher nada. Se quiser, os timbres continuam lá para escolher na mão.',
