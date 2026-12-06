@@ -7,7 +7,7 @@ import {aba} from './app.js';
 
 const ic=p=>`<svg viewBox="0 0 120 72" aria-hidden="true">${p}</svg>`;
 export const NOV={id:'2026-12-06c',passos:[
- {t:'Bateria para acompanhar',d:'No Estúdio agora tem bateria: rock, rock pop, rock 6/8, forró, vaneirão e samba, tocados aqui mesmo. Escolha o ritmo e toque em Tocar. O andamento é o mesmo do metrônomo (o botão “Usar” põe o sugerido). No looper, a bateria ligada toca junto como guia e não entra na gravação: use fone de ouvido.',
+ {t:'Bateria para acompanhar',d:'No Estúdio agora tem bateria: rock, rock pop, rock 6/8, forró, vaneirão e samba, tocados aqui mesmo. Escolha o ritmo e toque em Tocar. Cada ritmo entra no andamento sugerido, e o − e o + mudam quando quiser (é o mesmo andamento do metrônomo). No looper, a bateria ligada toca junto como guia e não entra na gravação: use fone de ouvido.',
   img:ic('<ellipse cx="60" cy="54" rx="28" ry="9" fill="none" stroke="currentColor" stroke-width="3"/><path d="M32 54V40M88 54V40" stroke="currentColor" stroke-width="3"/><ellipse cx="60" cy="40" rx="28" ry="9" fill="var(--acc)"/><path d="M8 18h22M90 18h22M19 18v42M101 18v42" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M46 6l10 26M76 6 66 32" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>'),
   ir:'Mostrar onde fica',fn:()=>{aba('treino');$('bCard').scrollIntoView({block:'center'});$('bTocar').focus()}}]};
 // Versão anterior (06/12/2026, guardada aqui como exemplo para as próximas)

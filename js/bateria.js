@@ -118,11 +118,13 @@ function bolas(){const d=$('bBt');if(!d)return;if(d.children.length!==st.bpb)d.i
  const c=st.ctx,now=c?c.currentTime:0;let k=-1;for(const[t,j]of BAT.bt)if(t<=now)k=j;[...d.children].forEach((x,j)=>x.classList.toggle('on',BAT.on&&!BAT.lp&&j===k));
  if(BAT.on&&!BAT.lp)requestAnimationFrame(bolas)}
 export function batUI(){const r=rit(BAT.r),b=$('bTocar');b.setAttribute('aria-pressed',BAT.on);b.textContent=BAT.on?'■ Parar':'▶︎ Tocar';
- $('bRit').value=BAT.r;$('bInf').textContent=r.f+(r.sub==3?' · cada clique do metrônomo vale 3 colcheias':'')+(r.beats==2?' · num compasso de 4 tempos, a levada vai 2 vezes':'');$('bSug').textContent=`Usar ${r.bpm} bpm`;$('bSug').disabled=!!st.cnt&&st.cnt.bpm==r.bpm; // st.cnt nasce no gravar.js, que roda depois deste
+ $('bRit').value=BAT.r;$('bInf').textContent=r.f+(r.sub==3?' · cada clique do metrônomo vale 3 colcheias':'')+(r.beats==2?' · num compasso de 4 tempos, a levada vai 2 vezes':'');$('bSug').textContent=`Voltar a ${r.bpm} bpm`;$('bSug').disabled=!!st.cnt&&st.cnt.bpm==r.bpm; // st.cnt nasce no gravar.js, que roda depois deste
  $('bVol').value=Math.round(BAT.vol*100);$('bVolV').textContent=Math.round(BAT.vol*100)+'%';
  const l=$('lpBat');if(l){l.setAttribute('aria-pressed',BAT.on);l.textContent='🥁 Bateria'+(BAT.on?': '+r.n:'')}}
 $('bRit').innerHTML=RIT.map(r=>`<option value="${r.id}">${r.n} (${r.f.split(' ')[0]})</option>`).join(''); // só nomes fixos desta lista
-$('bRit').addEventListener('change',e=>{BAT.r=rit(e.target.value).id;batSalva();batUI()}); // tocando, a troca vale no próximo passo
+// Escolher o ritmo já põe o andamento sugerido (tio, 06/12/2026: "pode entrar nessa velocidade, mas dar a opção de alterar");
+// −/+ continuam valendo, e o botão volta ao sugerido. Tocando, a troca vale no próximo passo.
+$('bRit').addEventListener('change',e=>{BAT.r=rit(e.target.value).id;batSalva();st.cnt.bpm=clampB(rit(BAT.r).bpm);cntSync();batUI()});
 $('bTocar').addEventListener('click',()=>BAT.on?batPara():batInicia());
 $('bVol').addEventListener('input',e=>{BAT.vol=Math.max(0,Math.min(1,(+e.target.value||0)/100));$('bVolV').textContent=Math.round(BAT.vol*100)+'%';volAplica();batSalva()});
 $('bSug').addEventListener('click',()=>{st.cnt.bpm=clampB(rit(BAT.r).bpm);cntSync()});

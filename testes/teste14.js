@@ -27,13 +27,13 @@ const TESTE=async function(){const P=window.__P,BAT=P.BAT,st=P.st,$=id=>document
   out.offline[r.id]=`pico ${pk.toFixed(2)} rms ${Math.sqrt(e/x.length).toFixed(3)} · ataques ${at.length}, no lugar ${at.filter(t=>perto(t,esp_)).length} · passos com som ${esp_.length}, achados ${esp_.filter(t=>perto(t,at)).length}`+(pk>1?' · SATUROU':'')}
  // ---- 2) tocando 30 s (rock 6/8 a 97 bpm: passo de 0,2062 s, que não é exato em binário): hora agendada x conta
  // direta, e folga sobre o relógio na hora de agendar
- P.st.bpb=4;$('tbT').click();await esp(200);st.cnt.bpm=97;$('bRit').value='r68';$('bRit').dispatchEvent(new Event('change'));
+ P.st.bpb=4;$('tbT').click();await esp(200);$('bRit').value='r68';$('bRit').dispatchEvent(new Event('change'));out.sugerido=st.cnt.bpm+' bpm ao escolher o 6/8 (esperado '+P.RIT.find(r=>r.id=='r68').bpm+')';st.cnt.bpm=97;P.cntSync&&P.cntSync();
  BAT.log=[];$('bTocar').click();out.tocando=BAT.on+' '+$('bTocar').getAttribute('aria-pressed')+' "'+$('bTocar').textContent+'"';
  const c0=st.ctx.currentTime,p0=performance.now();await esp(30000);
  const L=BAT.log;BAT.log=null;const dt=60/97/3;let mx=0,folga=9;L.forEach((q,i)=>{mx=Math.max(mx,Math.abs(q[0]-(L[0][0]+i*dt)));folga=Math.min(folga,q[0]-q[1])});
  out.trintaSeg=`${L.length} passos (esperado ~${Math.round(30/dt)}), desvio máx da conta direta ${(mx*1e6).toFixed(2)} µs, menor folga ao agendar ${(folga*1000).toFixed(1)} ms, relógio do áudio andou ${(st.ctx.currentTime-c0).toFixed(2)} s em ${((performance.now()-p0)/1000).toFixed(2)} s`;
  // ---- 3) troca de ritmo e de andamento tocando
- BAT.log=[];$('bRit').value='samba';$('bRit').dispatchEvent(new Event('change'));await esp(1500);$('bUp').click();$('bUp').click();await esp(1500);
+ BAT.log=[];$('bRit').value='samba';$('bRit').dispatchEvent(new Event('change'));await esp(1500);$('bSug').click();await esp(200);$('bUp').click();$('bUp').click();await esp(1500);
  const L2=BAT.log;BAT.log=null;const iv=L2.slice(1).map((q,i)=>+(q[0]-L2[i][0]).toFixed(5));const sub=[...new Set(L2.map(q=>q[5]))].join('/');
  out.troca=`subdivisões ${sub}, bpm ${[...new Set(L2.map(q=>q[4]))].join('→')}, intervalos ${[...new Set(iv)].join(' ')} s · tela ${$('bBpm').value}/${$('tBpm').value}/${$('cBpm').value} bpm · ${$('bInf').textContent}`;
  // cada ritmo tocando 1,2 s
