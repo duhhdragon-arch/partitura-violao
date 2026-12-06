@@ -11,7 +11,7 @@ import {R,recStart,recCancel,recStop,pvStop,PV} from './gravar.js';
 import {gvList,gvNovo,gvMeta,gvAbrir} from './guardar.js';
 import {LP,notch,lpOnset,lpExporta,CT,lpCalT} from './looper.js';
 import {BAT,RIT,VOZ,passo,batPara} from './bateria.js';
-import './afinador.js'; // só liga os botões do afinador (nada dele é usado aqui)
+import {tunLe} from './afinador.js'; // liga os botões do afinador; tunLe só vai para o gancho de teste
 import './novidades.js'; // mini tutorial do que mudou, uma vez por versão
 export {PK,run,setSub,stop,aba,vaiFolha,showDemo,setIns}; // usados pelos outros módulos da tela
 
@@ -169,7 +169,7 @@ addEventListener('beforeprint',()=>{st.printW=700;render()});addEventListener('a
 // ---- Modo offline: o service worker guarda o app no aparelho (só funciona em HTTPS ou localhost)
 if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
-if(location.hostname=='127.0.0.1')window.__P={st,run,analyse,setMode,setIns,kb,pluck,forma,BPS,setSeed,LP,lpOnset,notch,lpCalT,CT,gvNovo,gvList,lpExporta,latConta,clickAt,BAT,RIT,VOZ,passo};
+if(location.hostname=='127.0.0.1')window.__P={st,run,analyse,setMode,setIns,kb,pluck,forma,BPS,setSeed,LP,lpOnset,notch,lpCalT,CT,gvNovo,gvList,lpExporta,latConta,clickAt,BAT,RIT,VOZ,passo,tunLe};
 // ---- Abas (29/11/2026). Gravar · Folha · Treino · Sobre. A aba atual fica no sessionStorage: sobrevive quando o Android
 // recarrega a aba do navegador, mas não vaza para outras abas nem fica guardada depois de fechar.
 const ABAS=['folha','treino','sobre']; // folha = "Partitura" (gravar + folha), treino = "Estúdio"

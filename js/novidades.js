@@ -6,15 +6,15 @@ import {$} from './dom.js';
 import {aba} from './app.js';
 
 const ic=p=>`<svg viewBox="0 0 120 72" aria-hidden="true">${p}</svg>`;
-export const NOV={id:'2026-12-06c',passos:[
+export const NOV={id:'2026-12-06d',passos:[
+ {t:'Afinador do baixo',d:'Com o Baixo escolhido, o afinador mostra as cordas do baixo (E1 A1 D2 G2) e acende a mais perto do que você tocou. Com Voz ou Teclado, mostra só a nota. A 5ª corda (B0) é grave demais para o afinador.',
+  img:ic('<path d="M32 38a28 28 0 0 1 56 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M60 38l9-21" stroke="var(--acc)" stroke-width="4" stroke-linecap="round"/><circle cx="60" cy="38" r="4" fill="var(--acc)"/><g stroke="currentColor"><path d="M8 48h104" stroke-width="1.5"/><path d="M8 55h104" stroke-width="2.5"/><path d="M8 62h104" stroke-width="3.5"/></g><path d="M8 69h104" stroke="var(--acc)" stroke-width="4.5"/>'),
+  ir:'Mostrar onde fica',fn:()=>{aba('treino');$('iBx').click();$('tunBtn').click()}}]};
+// Versão anterior (06/12/2026, guardada aqui como exemplo para as próximas)
+export const NOV_0={id:'2026-12-06c',passos:[
  {t:'Bateria para acompanhar',d:'No Estúdio agora tem bateria: rock, rock pop, rock 6/8, forró, vaneirão e samba, tocados aqui mesmo. Escolha o ritmo e toque em Tocar. Cada ritmo entra no andamento sugerido, e o − e o + mudam quando quiser (é o mesmo andamento do metrônomo). No looper, a bateria ligada toca junto como guia e não entra na gravação: use fone de ouvido.',
   img:ic('<ellipse cx="60" cy="54" rx="28" ry="9" fill="none" stroke="currentColor" stroke-width="3"/><path d="M32 54V40M88 54V40" stroke="currentColor" stroke-width="3"/><ellipse cx="60" cy="40" rx="28" ry="9" fill="var(--acc)"/><path d="M8 18h22M90 18h22M19 18v42M101 18v42" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M46 6l10 26M76 6 66 32" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>'),
   ir:'Mostrar onde fica',fn:()=>{aba('treino');$('bCard').scrollIntoView({block:'center'});$('bTocar').focus()}}]};
-// Versão anterior (06/12/2026, guardada aqui como exemplo para as próximas)
-export const NOV_0={id:'2026-12-06b',passos:[
- {t:'Voz: nota segurada sai inteira',d:'Antes, uma nota cantada e segurada saía picada em várias colcheias, por causa do vibrato. Agora ela sai como uma nota só, e a escorregadinha para chegar na nota não vira nota. Nota repetida de propósito, com um respiro no meio, continua saindo separada.',
-  img:ic('<g stroke="currentColor" stroke-width="2" opacity=".45"><path d="M6 22h108M6 32h108M6 42h108M6 52h108M6 62h108"/></g><g opacity=".35"><ellipse cx="22" cy="47" rx="6" ry="4.5" transform="rotate(-20 22 47)" fill="currentColor"/><ellipse cx="38" cy="47" rx="6" ry="4.5" transform="rotate(-20 38 47)" fill="currentColor"/><ellipse cx="54" cy="47" rx="6" ry="4.5" transform="rotate(-20 54 47)" fill="currentColor"/></g><path d="M64 47h10m-4-4 4 4-4 4" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="94" cy="47" rx="8" ry="5.5" transform="rotate(-20 94 47)" fill="none" stroke="var(--acc)" stroke-width="3"/>'),
-  ir:'Escolher Voz',fn:()=>{aba('folha');$('iVz').click();window.scrollTo({top:0})}}]};
 
 const CH='partitura.novidades',lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 // Já usava o app? (lido antes da inicialização do app.js, que grava o instrumento escolhido)
