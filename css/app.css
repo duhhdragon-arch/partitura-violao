@@ -202,7 +202,10 @@ button,input,.file{touch-action:manipulation}
 .lpf input[type=range]{writing-mode:vertical-lr;direction:rtl;width:32px;height:120px;margin:0;accent-color:var(--acc);touch-action:none}
 .lpf button{min-width:44px;padding:0 5px;gap:2px}.lpf .lpx{min-height:32px;font-size:13px;color:var(--mute);border-color:transparent}.lpf .lpx:hover{color:#d92b1e;border-color:#d92b1e}.lpf button .ic{width:16px;height:16px}
 .lpl .lpNm{align-self:auto;max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 11px Inter,sans-serif;color:var(--mute)}
-#lp .acts #lpImpB{flex:1 1 100%}#lp .lpUb{width:100%;min-height:44px;margin:2px 0 6px;white-space:normal}
+#lp .acts #lpImpB{flex:1 1 100%}
+/* Celular (06/12/2026): Clique · Bateria · Exportar · Apagar tudo não cabem numa linha de 375 px ("Bateria: Guarânia" é longo):
+   dois por linha, texto podendo quebrar */
+@media(max-width:520px){#lp .acts button{flex:1 1 calc(50% - 4px);white-space:normal;min-height:44px}}#lp .lpUb{width:100%;min-height:44px;margin:2px 0 6px;white-space:normal}
 .lpPjS{display:flex;gap:8px;align-items:flex-end;margin:4px 0 10px}.lpPjS .fld{flex:1;margin:0}.lpPjS button{min-height:44px}
 .lpl button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}.lpl button[aria-pressed=false]{color:var(--mute)}
 .lpd{border:1px solid var(--acc);border-radius:14px;padding:4px 12px 8px;margin:4px 0 6px}
