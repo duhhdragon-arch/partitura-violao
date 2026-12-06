@@ -6,18 +6,15 @@ import {$} from './dom.js';
 import {aba} from './app.js';
 
 const ic=p=>`<svg viewBox="0 0 120 72" aria-hidden="true">${p}</svg>`;
-export const NOV={id:'2026-12-06',passos:[
+export const NOV={id:'2026-12-06b',passos:[
+ {t:'Voz: nota segurada sai inteira',d:'Antes, uma nota cantada e segurada saía picada em várias colcheias, por causa do vibrato. Agora ela sai como uma nota só, e a escorregadinha para chegar na nota não vira nota. Nota repetida de propósito, com um respiro no meio, continua saindo separada.',
+  img:ic('<g stroke="currentColor" stroke-width="2" opacity=".45"><path d="M6 22h108M6 32h108M6 42h108M6 52h108M6 62h108"/></g><g opacity=".35"><ellipse cx="22" cy="47" rx="6" ry="4.5" transform="rotate(-20 22 47)" fill="currentColor"/><ellipse cx="38" cy="47" rx="6" ry="4.5" transform="rotate(-20 38 47)" fill="currentColor"/><ellipse cx="54" cy="47" rx="6" ry="4.5" transform="rotate(-20 54 47)" fill="currentColor"/></g><path d="M64 47h10m-4-4 4 4-4 4" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="94" cy="47" rx="8" ry="5.5" transform="rotate(-20 94 47)" fill="none" stroke="var(--acc)" stroke-width="3"/>'),
+  ir:'Escolher Voz',fn:()=>{aba('folha');$('iVz').click();window.scrollTo({top:0})}}]};
+// Versão anterior (06/12/2026, guardada aqui como exemplo para as próximas)
+export const NOV_0={id:'2026-12-06',passos:[
  {t:'Voz: só a melodia, sem acordes inventados',d:'Cantando sozinho não existe acorde soando, e o app inventava vários. Agora, na Voz, sai só a melodia. Quer pôr um acorde? Toque no tempo onde ele entra, em cima da pauta, e escolha. Dica: cantando junto com um instrumento ou com o metrônomo, o andamento sai mais certo.',
   img:ic('<g stroke="currentColor" stroke-width="2" opacity=".45"><path d="M6 30h108M6 40h108M6 50h108M6 60h108M6 70h108"/></g><text x="14" y="18" font-size="16" font-weight="800" fill="currentColor" opacity=".35" text-decoration="line-through">G#7 Am</text><ellipse cx="40" cy="55" rx="7" ry="5" transform="rotate(-20 40 55)" fill="var(--acc)"/><path d="M46.5 54V28" stroke="var(--acc)" stroke-width="2.5"/><ellipse cx="80" cy="45" rx="7" ry="5" transform="rotate(-20 80 45)" fill="var(--acc)"/><path d="M86.5 44V18" stroke="var(--acc)" stroke-width="2.5"/>'),
   ir:'Escolher Voz',fn:()=>{aba('folha');$('iVz').click();window.scrollTo({top:0})}}]};
-// Versão anterior (05/12/2026, guardada aqui como exemplo para as próximas)
-export const NOV_0={id:'2026-12-05g',passos:[
- {t:'Novo instrumento: Baixo',d:'Toque em “Baixo” e grave a linha de baixo: as notas saem escritas na clave de fá, uma oitava acima do som, que é como se escreve para baixo. Toque uma nota por vez. Se alguma nota sair na oitava errada, toque nela na partitura e corrija.',
-  img:ic('<path d="M16 60c10 0 16-6 16-14s-6-12-12-12-10 4-10 9" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round"/><circle cx="40" cy="36" r="3" fill="var(--acc)"/><circle cx="40" cy="48" r="3" fill="var(--acc)"/><g stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M56 22h56M56 34h56M56 46h56M56 58h56"/></g>'),
-  ir:'Escolher Baixo',fn:()=>{aba('folha');$('iBx').click();window.scrollTo({top:0})}},
- {t:'No computador: Baixar áudio',d:'No computador, o botão “Compartilhar áudio” virou “Baixar áudio”: a gravação vai direto para a pasta Downloads. Para mandar pelo WhatsApp do computador, use o clipe → Documento e escolha o arquivo. No celular continua igual, com o compartilhar.',
-  img:ic('<rect x="14" y="8" width="92" height="46" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M40 66h40M60 54v12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M60 16v26m-10-10 10 10 10-10" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'),
-  ir:'Mostrar onde fica',fn:()=>{aba('folha');$('shr').scrollIntoView({block:'center'});$('shr').focus()}}]};
 
 const CH='partitura.novidades',lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 // Já usava o app? (lido antes da inicialização do app.js, que grava o instrumento escolhido)

@@ -1,5 +1,5 @@
 // Notas da IA (Basic Pitch) → limpeza dos fantasmas → notas na pauta. O carregamento da IA (melodiaIA) fica na tela.
-import {FPS,ATQ,st,prof} from './estado.js';
+import {SR,FPS,ATQ,st,prof} from './estado.js';
 
 // Duração escrita: a maior figura que cabe (semibreve, mínima pontuada, mínima, semínima pontuada, semínima, colcheia)
 export const FIG=[4,3,2,1.5,1,.5],fig=d=>FIG.find(f=>f<=d+1e-6)||.5;
@@ -24,7 +24,14 @@ export function limpaIA(){
  // O ataque no áudio pode ser de OUTRA nota começando ali (tio, 27/11/2026: A4 seguia soando e o ataque do E5 fez o A4
  // parecer tocado de novo). Se a continuação é bem mais fraca que o começo e outra nota começa junto, é a mesma nota.
  const junto=(q,p)=>q.a<.5&&q.a<=p.a-.15&&st.BP.some(o=>o.m!=q.m&&Math.abs(o.t-q.t)<.03);
- const lig=[];st.BP.slice().sort((p,q)=>p.t-q.t).forEach(q=>{const p=lig.find(p=>p.m==q.m&&Math.abs(p.t+p.d-q.t)<.06);if(p&&(q.o===0||!ataque(q.t)||junto(q,p)))p.d=Math.max(p.d,q.t+q.d-p.t);else lig.push({...q,d0:q.d})});
+ // Voz (06/12/2026, escala cantada com metrônomo): o vibrato e o volume que oscila parecem ataques no áudio, e cada nota
+ // segurada saía picada em 3 a 5 colcheias. Na voz, nota igual emendada é a mesma nota, a não ser que o volume caia no meio (respiro:
+ // nota repetida de propósito). A distância não separa os dois casos: na demo, as repetidas também vinham coladas.
+ // Respiro: o volume cai a menos de 1/3 do volume das duas notas em algum ponto (janelas de 10 ms) perto da emenda.
+ const rmsEm=(t,w)=>{const x=st.buf,a=Math.max(0,Math.round(t*SR)),b=Math.min(x.length,a+Math.round(w*SR));let s=0;for(let i=a;i<b;i++)s+=x[i]*x[i];return b>a?Math.sqrt(s/(b-a)):0};
+ const respiro=(p,q)=>{if(!st.buf)return false;const j=(p.t+p.d+q.t)/2,ref=Math.min(rmsEm(p.t+p.d/2-.05,.1),rmsEm(q.t+Math.min(q.d,.3)/2-.05,.1));
+  let mn=Infinity;for(let t=j-.06;t<=j+.06;t+=.01)mn=Math.min(mn,rmsEm(t,.01));return mn<ref/3};
+ const lig=[];st.BP.slice().sort((p,q)=>p.t-q.t).forEach(q=>{const p=lig.find(p=>p.m==q.m&&Math.abs(p.t+p.d-q.t)<.06);if(p&&(q.o===0||st.ins=='voz'&&!respiro(p,q)||!ataque(q.t)||junto(q,p)))p.d=Math.max(p.d,q.t+q.d-p.t);else lig.push({...q,d0:q.d})});
  const ns=lig.filter(q=>q.d>=.1&&q.m>=lo&&q.m<=hi);
  // (harmônico compara as durações de antes da emenda: é o primeiro trecho de cada nota que decai junto)
  // Ou: uma oitava acima, fraca (< 0,4), começando logo depois de uma nota bem mais forte (gravação real do tio:
@@ -46,14 +53,17 @@ export function limpaIA(){
  // nota de baixo e não é mais forte que ela (12ª e duas oitavas: 0,15 mais fraca; o G4 de um acorde em cima do baixo C3
  // ficava só ~0,1 abaixo e saía junto). Só no timbre Órgão (no piano, oitava tocada junto é comum e fica).
  const tubo=q=>st.ins=='orgao'&&ns.some(h=>h!==q&&[12,19,24].includes(q.m-h.m)&&Math.abs(h.t-q.t)<.06&&q.d0>=.6*h.d0&&q.d0<=1.2*h.d0&&q.a<=h.a+(q.m-h.m==12?.05:-.15));
- // Baixo (05/12/2026): uma nota por vez. Nota uma oitava/12ª/duas oitavas acima de outra que soa junto é harmônico dela,
+ // Baixo e Voz (05–06/12/2026): uma nota por vez. Nota uma oitava/12ª/duas oitavas acima de outra que soa junto é harmônico dela,
  // a não ser que tenha começado depois e mais forte (oitava tocada de propósito enquanto a anterior ainda soa).
- const harmB=q=>st.ins=='baixo'&&ns.some(h=>h!==q&&[12,19,24,28,31].includes(q.m-h.m)&&h.t<=q.t+.08&&h.t+h.d>=q.t+.05&&(Math.abs(h.t-q.t)<.08||q.a<=h.a));
+ const harmB=q=>(st.ins=='baixo'||st.ins=='voz')&&ns.some(h=>h!==q&&[12,19,24,28,31].includes(q.m-h.m)&&h.t<=q.t+.08&&h.t+h.d>=q.t+.05&&(Math.abs(h.t-q.t)<.08||q.a<=h.a));
  // Voz (06/12/2026, gravação real): uma nota fraca muito longe de onde a pessoa canta (mais de 14 semitons da mediana) é
  // ruído ou harmônico solto: no teste saiu um G5 isolado numa voz que cantava em volta do A#3.
  const fortes=ns.filter(q=>q.a>=.55).map(q=>q.m).sort((a,b)=>a-b),med=fortes.length?fortes[fortes.length>>1]:0;
  const longe=q=>st.ins=='voz'&&med&&q.a<.6&&Math.abs(q.m-med)>14;
- return ns.filter(q=>!tubo(q)&&!harmB(q)&&!longe(q)).filter(q=>q.a>=.55||!harm(q)&&!sub(q)&&!sup(q)&&(q.a>=.5||ns.some(g=>g!==q&&g.a>=.6&&Math.abs(g.t-q.t)<.08&&q.d>=.5*g.d)))}
+ // Voz: a "escorregada" para chegar na nota (até 2 semitons, menos de 0,2 s, colada numa nota pelo menos 2x mais longa)
+ // não é nota: no teste, 59 antes de um 60 e 70 antes de um 69.
+ const escorrega=q=>st.ins=='voz'&&q.d<.2&&ns.some(h=>h!==q&&Math.abs(h.m-q.m)<=2&&h.d>=2*q.d&&(Math.abs(h.t-(q.t+q.d))<.08||Math.abs(q.t-(h.t+h.d))<.08));
+ return ns.filter(q=>!tubo(q)&&!harmB(q)&&!longe(q)&&!escorrega(q)).filter(q=>q.a>=.55||!harm(q)&&!sub(q)&&!sup(q)&&(q.a>=.5||ns.some(g=>g!==q&&g.a>=.6&&Math.abs(g.t-q.t)<.08&&q.d>=.5*g.d)))}
 
 export function notasIA(bars,beatPos,b0,ok){
  const I=prof(),grand=I.clef=='grand',fq=t=>t*FPS-ATQ;
