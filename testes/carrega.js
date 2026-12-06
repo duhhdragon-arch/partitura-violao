@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path');
 // Mesma ordem em que o navegador executa os módulos a partir de js/app.js (dependências primeiro)
 const ORDEM = ['estado', 'harmonia', 'dsp', 'ritmo', 'melodia', 'analise',
-  'dom', 'sintese', 'pauta', 'guardar', 'gravar', 'lpsalva', 'looper', 'afinador', 'novidades'];
+  'dom', 'sintese', 'pauta', 'guardar', 'bateria', 'gravar', 'lpsalva', 'looper', 'afinador', 'novidades'];
 module.exports = (html) => {
   const dentro = fs.readFileSync(html, 'utf8').match(/<script>(\n\{[\s\S]*)<\/script>/); // formato antigo: <script> e { na linha de baixo
   if (dentro) return dentro[1];

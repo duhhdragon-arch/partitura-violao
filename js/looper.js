@@ -7,6 +7,7 @@ import {pedeMic,R,clampB,cntSync,pvStop} from './gravar.js';
 import {enviaArq} from './guardar.js';
 import {stop} from './app.js';
 import {lpAuto,lpRestaura,lpNome} from './lpsalva.js';
+import {BAT,batLp,batLooper,batUI} from './bateria.js';
 
 // ---- Looper (pedido do tio, 26/11/2026): para treino, sem partitura. Grava N compassos, repete sem tranco e aceita camadas por cima.
 // Tudo no relógio do áudio. O AudioWorklet carimba cada bloco do microfone com currentFrame (o quadro exato do contexto).
@@ -34,8 +35,9 @@ export function lpOnset(x,sr,f=2637,jan=.002){const w=2*Math.PI*f/sr,W=Math.max(
 // tem aquele formato (mínimos quadrados: ganho e fase, que é o que o alto-falante muda num seno); (3) o que sobra (eco da
 // sala) sai com um notch estreito (Q 30, ~90 Hz) só por 0,15 s. O resto do som fica intacto.
 export const CK_Q=30;
-export function lpTiraClique(raw,f0){const sr=LP.sr,bs=lpBeatS(),L=lpL(),bb=LP.bpb||4,n=Math.round(.08*sr),fx={},
-  k0=Math.floor((f0/sr-L-LP.T0)/bs)-LP.bpb-1,k1=Math.ceil(((f0+raw.length)/sr-L-LP.T0)/bs)+1,achou=[];
+// kMax: último tempo onde pode ter clique (com a bateria no lugar do clique, só a contagem, k < 0: o resto não é mexido)
+export function lpTiraClique(raw,f0,kMax=Infinity){const sr=LP.sr,bs=lpBeatS(),L=lpL(),bb=LP.bpb||4,n=Math.round(.08*sr),fx={},
+  k0=Math.floor((f0/sr-L-LP.T0)/bs)-LP.bpb-1,k1=Math.min(kMax,Math.ceil(((f0+raw.length)/sr-L-LP.T0)/bs)+1),achou=[];
  for(let k=k0;k<=k1;k++){const acc=((k%bb)+bb)%bb==0,f=acc?2637:2093,A=(acc?.6:.4)*(k<0?.9:.6),w=2*Math.PI*f/sr,
    c=Math.round((LP.T0+k*bs+L)*sr)-f0,a=Math.max(0,c-Math.round(.15*sr)),z=Math.min(raw.length,c+Math.round(.25*sr));
   if(z-a<Math.round(.2*sr))continue;const o=lpOnset(raw.subarray(a,z),sr,f,.01);if(o<0)continue;
@@ -106,8 +108,11 @@ export function lpMix(){if(!LP.ctx)return;const a=LP.layers.filter(l=>l.on).leng
 // Contagem de 1 compasso antes de começar parado; o loop (e o clique) partem de T0
 export function lpCount(){const ctx=LP.ctx,bs=lpBeatS(),t1=ctx.currentTime+.3;for(let i=0;i<LP.bpb;i++)clickAt(ctx,t1+i*bs,i==0,.9,LP.out);LP.T0=t1+LP.bpb*bs;LP.k=0}
 export function lpTick(){const ctx=LP.ctx;if(!ctx)return;const now=ctx.currentTime;
- if(LP.T0!=null){const bs=lpBeatS();while(LP.T0+LP.k*bs<now+.15){const t=LP.T0+LP.k*bs;if(t>=now-.01&&(LP.click||(LP.take&&LP.take.first&&!lpCont())))clickAt(ctx,t,LP.k%LP.bpb==0,.6,LP.out);LP.k++}}
- const tk=LP.take;if(tk&&tk.first&&lpCont()&&!tk.parou&&now-tk.Tb>=LP_CONT_MAX){lpParar();lpMsg('Chegou a 5 minutos: a gravação parou sozinha.')}
+ // Bateria ligada (06/12/2026): ela marca o tempo no lugar do clique, a partir do começo do loop e no compasso dele.
+ // Sai só no alto-falante (LP.out): não entra nas camadas nem na exportação. tk.bat/tk.clk dizem ao lpFinish se houve clique.
+ const tk=LP.take;
+ if(LP.T0!=null){const bs=lpBeatS(),bat=batLp(ctx,LP.out,LP.T0,bs,LP.bpb);if(bat&&tk)tk.bat=true;
+  while(LP.T0+LP.k*bs<now+.15){const t=LP.T0+LP.k*bs;if(t>=now-.01&&!bat&&(LP.click||(tk&&tk.first&&!lpCont()))){clickAt(ctx,t,LP.k%LP.bpb==0,.6,LP.out);if(tk)tk.clk=true}LP.k++}}if(tk&&tk.first&&lpCont()&&!tk.parou&&now-tk.Tb>=LP_CONT_MAX){lpParar();lpMsg('Chegou a 5 minutos: a gravação parou sozinha.')}
  if(tk&&now>tk.end)lpFinish();
  else if(lpCont()&&LP.T0!=null&&!tk&&now>LP.T0+lpLoopS()+.05){lpHalt();lpUI()} // contínua: a música acabou, para de tocar
 }
@@ -122,13 +127,15 @@ export async function lpRec(){if(lpCont()&&LP.take){lpParar();return}if(LP.take|
  if(lpCont()){ // contínua: a 1ª vai até Parar; camada: sempre do começo, com contagem
   if(!LP.layers.length){LP.bpm=st.cnt.bpm;LP.bpb=st.bpb;LP.nb=LP.bpb;LP.len=0;LP.lsr=LP.sr;lpCount();LP.take={Tb:LP.T0,first:true,cont:true,end:Infinity}}
   else{if(LP.T0!=null)lpHalt();lpCount();LP.layers.forEach(l=>lpStart(l,LP.T0));LP.take={Tb:LP.T0,cont:true};LP.take.end=LP.take.Tb+lpLoopS()+lpL()+.6}
-  lpUI();return}
+  lpUI();batAviso();return}
  if(!LP.layers.length){LP.bpm=st.cnt.bpm;LP.bpb=st.bpb;LP.nb=LP.n*LP.bpb;LP.len=Math.round(LP.nb*60/LP.bpm*LP.sr);LP.lsr=LP.sr;lpCount();LP.take={Tb:LP.T0,first:true}}
  else if(LP.T0==null){lpCount();LP.layers.forEach(l=>lpStart(l,LP.T0));LP.take={Tb:LP.T0}}
  else{const L=lpLoopS();LP.take={Tb:LP.T0+Math.ceil((ctx.currentTime+.12-LP.T0)/L)*L}} // grava a partir do próximo começo de volta
- LP.take.end=LP.take.Tb+lpLoopS()+lpL()+.3+.3;lpUI()}
+ LP.take.end=LP.take.Tb+lpLoopS()+lpL()+.3+.3;lpUI();batAviso()}
+// Bateria como guia: o app não grava o que ele mesmo toca, mas o microfone ouve a caixa de som. Com fone, nada vaza.
+const batAviso=()=>{if(BAT.on)lpMsg('A bateria toca junto como guia e não entra na gravação nem na exportação. Use fone de ouvido: pela caixa de som, ela vaza no microfone e fica gravada na camada.')};
 export function lpFinish(){const tk=LP.take;LP.take=null;const sr=LP.sr,M=Math.round(.25*sr),tl=Math.round(.3*sr),b0=Math.round(tk.Tb*sr),f0=b0+Math.round(lpL()*sr)-M;
- const raw=lpGrab(f0,LP.len+tl+2*M);lpTiraClique(raw,f0);
+ const raw=lpGrab(f0,LP.len+tl+2*M);lpTiraClique(raw,f0,tk.bat&&!tk.clk?-1:Infinity);
  if(tk.cut!=null){const c=M+Math.round(tk.cut*sr),fo=Math.round(.02*sr);for(let i=Math.max(0,c-fo);i<raw.length;i++)raw[i]*=i<c?(c-i)/fo:0} // camada parada no meio
  let p=0;for(let i=M;i<raw.length-M;i++)p=Math.max(p,Math.abs(raw[i]));
  if(p<.003){lpMsg('Não ouvi nada nessa volta. Chegue o aparelho mais perto do instrumento.');if(!LP.layers.length||lpCont())lpHalt();lpUI();return}
@@ -201,8 +208,8 @@ export function lpRaf(){if(!LP.ctx)return;const now=LP.ctx.currentTime,bpb=LP.bp
  if($('lpS').textContent!==txt)$('lpS').textContent=txt;$('lpV').classList.toggle('rec',rec);$('lpP').style.width=(prog*100).toFixed(1)+'%';
  const bx=$('lpB');if(bx.children.length!==bpb)bx.innerHTML='<i></i>'.repeat(bpb);[...bx.children].forEach((d,j)=>d.classList.toggle('on',j===beat));
  requestAnimationFrame(lpRaf)}
-export function lpClose(){clearInterval(LP.iv);lpHalt();LP.cal=false;if(LP.ms)LP.ms.getTracks().forEach(t=>t.stop());if(LP.ctx)LP.ctx.close().catch(()=>{});LP.ctx=LP.ms=null;LP.ch=[]} // desliga o microfone de verdade
-$('lpBtn').addEventListener('click',async()=>{if(R.on){$('msg').textContent='Pare a gravação antes de abrir o looper.';return}stop();pvStop();lpMsg('');$('lpD').open=!(LP.saved&&LP.saved.src=='calibrado');$('lp').showModal();lpUI();await lpMic();lpUI()});
+export function lpClose(){clearInterval(LP.iv);lpHalt();LP.cal=false;if(LP.ms)LP.ms.getTracks().forEach(t=>t.stop());if(LP.ctx)LP.ctx.close().catch(()=>{});LP.ctx=LP.ms=null;LP.ch=[];batLooper(false)} // desliga o microfone de verdade
+$('lpBtn').addEventListener('click',async()=>{if(R.on){$('msg').textContent='Pare a gravação antes de abrir o looper.';return}stop();pvStop();batLooper(true);lpMsg('');$('lpD').open=!(LP.saved&&LP.saved.src=='calibrado');$('lp').showModal();lpUI();await lpMic();lpUI()});
 $('lp').addEventListener('close',lpClose);
 $('lpRec').addEventListener('click',lpRec);$('lpPlay').addEventListener('click',lpPlay);$('lpCal').addEventListener('click',lpCal);$('lpCalT').addEventListener('click',lpCalT);
 // Apagar uma camada qualquer (Fabrício, 05/12/2026: "excluir camada que não seja a última; o mudo acaba ocupando espaço").
@@ -213,6 +220,8 @@ export function lpApagaCamada(i){if(LP.take||LP.cal||!LP.layers[i])return false;
 $('lpUndo').addEventListener('click',()=>{if(lpApagaCamada(LP.layers.length-1))lpMsg('Última camada apagada.')});
 $('lpClr').addEventListener('click',()=>{if(!confirm('Apagar o loop e todas as camadas?'))return;lpHalt();LP.layers=[];LP.click=true;LP.proj=null;lpMsg('');lpUI();lpAuto()});
 $('lpClk').addEventListener('click',()=>{LP.click=!LP.click;lpUI()});
+// Bateria dentro do looper: liga/desliga a guia (o ritmo e o volume são os do cartão do Estúdio). Ligada, substitui o clique.
+$('lpBat').addEventListener('click',()=>{BAT.on=!BAT.on;batUI();if(BAT.on)lpMsg('Bateria ligada: toca junto com o loop no lugar do clique (a contagem continua). Não entra nas camadas nem na exportação. Use fone de ouvido para ela não vazar no microfone.');else lpMsg('')});
 $('lpMo').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b||b.disabled||LP.layers.length||LP.take)return;LP.modo=b.dataset.m=='cont'?'cont':'loop';
  try{localStorage.setItem('partitura.lpModo',LP.modo)}catch(e){}lpUI()});
 try{if(localStorage.getItem('partitura.lpModo')=='cont')LP.modo='cont'}catch(e){}

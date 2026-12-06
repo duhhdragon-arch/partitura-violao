@@ -6,6 +6,7 @@ import {$,pop} from './dom.js';
 import {clickAt} from './sintese.js';
 import {gvNovo} from './guardar.js';
 import {run,setSub,stop,aba,vaiFolha} from './app.js';
+import {BAT,batPara,batUI} from './bateria.js';
 
 // ---- Entrada de som (28/11/2026): o tio ligou o teclado no celular pelo cabo USB (OTG) e "parece que não grava".
 // O app usava sempre a entrada que o sistema escolhe, sem dizer qual. Agora dá para escolher, a gravação mostra por onde
@@ -30,7 +31,7 @@ if(typeof navigator!='undefined'&&navigator.mediaDevices&&navigator.mediaDevices
 inLista();
 export let R={on:false};
 export async function recStart(){
- pvStop();
+ pvStop();batPara(); // a bateria também para: o microfone ouviria (e a contagem marca o tempo)
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('msg').textContent='Este navegador não deixa usar o microfone. Abra pelo site (https) no Chrome ou Safari.';return}
  let ms;try{ms=await pedeMic()}catch(e){$('msg').textContent='Microfone bloqueado. Libere o acesso nas permissões do navegador (dentro do Claude ele não funciona: use o site).';return}
  stop();const ctx=new AudioContext();await ctx.resume();const src=ctx.createMediaStreamSource(ms),sp=ctx.createScriptProcessor(4096,1,1),mute=ctx.createGain();mute.gain.value=0;
@@ -92,7 +93,7 @@ export async function recStop(){if(!R.on)return;recEnd();
 // ---- Contagem: liga/desliga, bpm (40–200) e "bater ritmo". Fica salva no aparelho; o valor salvo é validado antes de usar.
 export const clampB=v=>{v=Math.round(+v);return Number.isFinite(v)?Math.min(200,Math.max(40,v)):80};
 st.cnt={on:true,bpm:80,met:false};try{const o=JSON.parse(localStorage.getItem('partitura.cnt')||'null');if(o&&typeof o=='object')st.cnt={on:o.on!==false,bpm:clampB(o.bpm),met:o.met===true}}catch(e){}
-export function cntSync(){$('cOn').setAttribute('aria-pressed',st.cnt.on);$('cMet').setAttribute('aria-pressed',st.cnt.on&&st.cnt.met);$('cBpm').value=st.cnt.bpm;$('tBpm').value=st.cnt.bpm;try{localStorage.setItem('partitura.cnt',JSON.stringify(st.cnt))}catch(e){}}
+export function cntSync(){$('cOn').setAttribute('aria-pressed',st.cnt.on);$('cMet').setAttribute('aria-pressed',st.cnt.on&&st.cnt.met);$('cBpm').value=st.cnt.bpm;$('tBpm').value=st.cnt.bpm;$('bBpm').value=st.cnt.bpm;batUI();try{localStorage.setItem('partitura.cnt',JSON.stringify(st.cnt))}catch(e){}}
 $('cOn').addEventListener('click',()=>{st.cnt.on=!st.cnt.on;cntSync()});
 // Metrônomo usa o bpm da contagem; ligar o metrônomo liga a contagem junto
 $('cMet').addEventListener('click',()=>{const v=!(st.cnt.on&&st.cnt.met);st.cnt.met=v;if(v)st.cnt.on=true;cntSync()});
@@ -115,7 +116,7 @@ export function tap(b){if(b&&b!==tapB){tapB.textContent='Bater ritmo';tapB=b;tap
  else tapB.textContent='Continue…';
  // Batendo com o metrônomo tocando: ele pausa (para não atrapalhar) e volta no andamento novo
  if(PV.on){pvStop();PV.volta=true}
- clearTimeout(tapT);tapT=setTimeout(()=>{const n=taps.length;tapB.textContent='Bater ritmo';taps=[];if(n>=3||PV.volta){PV.volta=false;pvStart()}},2000)}
+ clearTimeout(tapT);tapT=setTimeout(()=>{const n=taps.length;tapB.textContent='Bater ritmo';taps=[];if((n>=3&&!BAT.on)||PV.volta){PV.volta=false;pvStart()}},2000)} // com a bateria tocando, ela já segue o andamento batido
 for(const b of[$('cTap'),$('tTap')]){b.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();tap(b)});
  b.addEventListener('click',e=>{if(e.detail===0)tap(b)})} // teclado (Enter/Espaço) gera click com detail 0
 // Ouvir o andamento antes de gravar (tio, 30/11/2026: "a opção de ouvir o metrônomo antes de iniciar a gravação, assim é
@@ -133,7 +134,8 @@ function pvTick(){const c=st.ctx;if(!PV.on||!c)return;
   const um=PV.k%st.bpb==0;PV.ts.push(setTimeout(()=>{for(const id of['cOuv','tOuv']){const b=$(id);b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash')}
    const d=$('tBt');if(d&&d.children.length!==st.bpb)d.innerHTML='<i></i>'.repeat(st.bpb);if(d)[...d.children].forEach((x,j)=>x.classList.toggle('on',j===PV.kv));PV.kv=(PV.kv+1)%st.bpb},Math.max(0,(t-c.currentTime)*1000)));PV.ts=PV.ts.slice(-8);
   PV.k++;PV.next=t+60/st.cnt.bpm}}
-export function pvStart(){if(PV.on||R.on)return;try{st.ctx=st.ctx||new AudioContext();st.ctx.resume()}catch(e){return}
+// Metrônomo e bateria não tocam juntos: ligar um para o outro
+export function pvStart(){if(PV.on||R.on)return;batPara();try{st.ctx=st.ctx||new AudioContext();st.ctx.resume()}catch(e){return}
  PV.on=true;PV.k=0;PV.kv=0;PV.aba=st.aba||'folha';PV.next=st.ctx.currentTime+.08;PV.iv=setInterval(pvTick,40);pvTick();pvUI()}
 export function pvStop(){PV.volta=false;if(!PV.on)return;PV.on=false;clearInterval(PV.iv);PV.ts.forEach(clearTimeout);PV.ts=[];pvUI();const d=$('tBt');if(d)[...d.children].forEach(x=>x.classList.remove('on'))}
 $('cOuv').addEventListener('click',()=>PV.on?pvStop():pvStart());$('tOuv').addEventListener('click',()=>PV.on?pvStop():pvStart());
