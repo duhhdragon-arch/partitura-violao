@@ -13,21 +13,7 @@ App web que escuta **violão ou teclado** (microfone ao vivo ou arquivo de áudi
 | `index.html` | Só o HTML da página (desde 30/11/2026; antes tinha também o CSS e o JS) |
 | `css/app.css` | Todo o visual |
 | `js/app.js` | Entrada (módulo ES, sem build): tela principal (abas, Ouvir, Cifra/Melodia, transpor, correção de acorde, instrumento, Melodia com IA) e inicialização |
-| `js/dom.js` `sintese.js` `pauta.js` `gravar.js` `guardar.js` `afinador.js` `looper.js` | **Tela por assunto**: `# CLAUDE.md: Partitura (teclado e violão para partitura)
-
-## O que é
-App web que escuta **violão ou teclado** (microfone ao vivo ou arquivo de áudio/vídeo) e escreve a **cifra numa pauta**: andamento (bpm), tom, compassos e acordes. Tem um modo **Melodia** que escreve as notas, inclusive várias ao mesmo tempo (as duas mãos do piano, acorde no fim da frase), com um leitor de notas por IA (Basic Pitch) rodando no próprio navegador. Feito a pedido do meu tio, que quer tocar e já ver a partitura/cifra montada. Teclado (piano, órgão, strings, pad) adicionado em 25/11/2026 a pedido dele: são os timbres que ele mais usa. **Desde 26/11/2026 o foco é o teclado/piano**: ele abre por padrão e vem primeiro no seletor. O violão continua como opção (funciona, o tio aprovou, e o afinador e os diagramas são dele). O nome do repositório (`partitura-violao`) **não muda**, porque o tio já usa esse link.
-
-- Repositório: `duhhdragon-arch/partitura-violao` (público)
-- Site (GitHub Pages, branch `main`, pasta raiz): https://duhhdragon-arch.github.io/partitura-violao/
-- Protótipo também publicado como artefato no Claude: https://claude.ai/artifact/6HwMXfRTGfLsEsAHSqcKb7 (lá o microfone é bloqueado, só funciona enviar arquivo)
-
-## Arquivos
-| Arquivo | Função |
-|---|---|
-| `index.html` | Só o HTML da página (desde 30/11/2026; antes tinha também o CSS e o JS) |
-| `css/app.css` | Todo o visual |
-/`pop`; sons gerados (Karplus-Strong, wavetable, clique, demo); desenho da folha e quadro de acordes; gravar (entrada, microfone, contagem, metrônomo, ao vivo); compartilhar, Gravações e Repertório; afinador; looper |
+| `js/dom.js` `sintese.js` `pauta.js` `gravar.js` `guardar.js` `afinador.js` `looper.js` | **Tela por assunto**: `$`/`pop`; sons gerados (Karplus-Strong, wavetable, clique, demo); desenho da folha e quadro de acordes; gravar (entrada, microfone, contagem, metrônomo, ao vivo); compartilhar, Gravações e Repertório; afinador; looper |
 | `js/estado.js` `harmonia.js` `dsp.js` `ritmo.js` `melodia.js` `analise.js` | **Núcleo** (módulos ES, sem tela): estado e constantes, teoria/acordes, sinal (FFT, quadros, YIN, WAV, latConta), batidas, limpeza das notas da IA, análise completa. Ver "Divisão em módulos" |
 | `manifest.json` | PWA ("adicionar à tela inicial"), nome curto "Partitura" |
 | `icon.svg` | Ícone do app (pauta + nota + "C") |
