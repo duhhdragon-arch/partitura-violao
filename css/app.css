@@ -247,3 +247,5 @@ button,input,.file{touch-action:manipulation}
 .bVol{display:flex;align-items:center;gap:8px;flex:1 1 12em}.bVol input{flex:1;min-width:6em;accent-color:var(--acc);min-height:44px}.bVol output{font:600 13px Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--mute);min-width:4ch;text-align:right}
 .card .bDica{font-size:14px}
 @media(prefers-reduced-motion:reduce){.dot{animation:none}.hl,button,.sheet,h1 em,.tabs .ti{transition:none}.aba,.pop,#score.wr svg,#tbF.rec::after{animation:none!important}}
+/* Bateria: virada a cada 4 compassos (06/12/2026) */
+.bat .bVira{margin-top:2px;min-height:44px}

@@ -7,7 +7,7 @@ import {pedeMic,R,clampB,cntSync,pvStop} from './gravar.js';
 import {enviaArq} from './guardar.js';
 import {stop} from './app.js';
 import {lpAuto,lpRestaura,lpNome} from './lpsalva.js';
-import {BAT,batLp,batLooper,batUI} from './bateria.js';
+import {BAT,batLp,batLooper,batUI,batCompasso} from './bateria.js';
 
 // ---- Looper (pedido do tio, 26/11/2026): para treino, sem partitura. Grava N compassos, repete sem tranco e aceita camadas por cima.
 // Tudo no relógio do áudio. O AudioWorklet carimba cada bloco do microfone com currentFrame (o quadro exato do contexto).
@@ -221,7 +221,8 @@ $('lpUndo').addEventListener('click',()=>{if(lpApagaCamada(LP.layers.length-1))l
 $('lpClr').addEventListener('click',()=>{if(!confirm('Apagar o loop e todas as camadas?'))return;lpHalt();LP.layers=[];LP.click=true;LP.proj=null;lpMsg('');lpUI();lpAuto()});
 $('lpClk').addEventListener('click',()=>{LP.click=!LP.click;lpUI()});
 // Bateria dentro do looper: liga/desliga a guia (o ritmo e o volume são os do cartão do Estúdio). Ligada, substitui o clique.
-$('lpBat').addEventListener('click',()=>{BAT.on=!BAT.on;batUI();if(BAT.on)lpMsg('Bateria ligada: toca junto com o loop no lugar do clique (a contagem continua). Não entra nas camadas nem na exportação. Use fone de ouvido para ela não vazar no microfone.');else lpMsg('')});
+$('lpBat').addEventListener('click',()=>{BAT.on=!BAT.on;if(BAT.on&&!LP.layers.length)batCompasso();batUI(); // sem camada, o compasso ainda pode seguir a levada (valsa: 3/4)
+ if(BAT.on)lpMsg('Bateria ligada: toca junto com o loop no lugar do clique (a contagem continua). Não entra nas camadas nem na exportação. Use fone de ouvido para ela não vazar no microfone.');else lpMsg('')});
 $('lpMo').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b||b.disabled||LP.layers.length||LP.take)return;LP.modo=b.dataset.m=='cont'?'cont':'loop';
  try{localStorage.setItem('partitura.lpModo',LP.modo)}catch(e){}lpUI()});
 try{if(localStorage.getItem('partitura.lpModo')=='cont')LP.modo='cont'}catch(e){}
