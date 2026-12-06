@@ -33,7 +33,7 @@ export function render(){
    for(let p=0;p<st.bpb;p++){const c=b.ch.find(c=>c.pos==p);g+=`<rect class="hit" data-b="${bi}" data-p="${p}" x="${X(p)-9}" y="${top-34}" width="${step}" height="28" rx="7" tabindex="0" role="button" aria-label="Compasso ${bi+1}, tempo ${p+1}${c?': '+chName(c.t,fl):''}. Corrigir acorde"/>`}
    // Nome do acorde: fonte menor quando o tempo é estreito (celular com acorde mudando a cada tempo), para não encavalar
    const cf=Math.round(Math.max(10,Math.min(17,step*.55)));
-   b.ch.forEach(c=>{if(!c.solo)g+=`<text x="${X(c.pos)-4}" y="${top-14}" font-family="Archivo" font-weight="800" font-size="${cf}"${c.ed?' style="fill:var(--acc)"':''}>${chName(c.t,fl)}</text>`});
+   b.ch.forEach(c=>{if(!c.solo&&(c.t||st.ins!='voz'))g+=`<text x="${X(c.pos)-4}" y="${top-14}" font-family="Archivo" font-weight="800" font-size="${cf}"${c.ed?' style="fill:var(--acc)"':''}>${chName(c.t,fl)}</text>`});
    if(st.mode=='cifra'){for(let p=0;p<st.bpb;p++){const x=X(p)+2;g+=`<line x1="${x-5}" y1="${midY+6}" x2="${x+5}" y2="${midY-6}" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>`}}
    else{let hits='';b.notes.forEach((nt,j)=>{const s=nt.sf!==undefined?SV[grand?nt.sf:0]:grand&&nt.m+st.tr+I.tr<60?SV[1]:SV[0],x=X(nt.pos)+4,n=note(x,nt,fl,s.y,G,s.b,I.tr);
      g+=nt.ed?`<g style="color:var(--acc)">${n}</g>`:n;

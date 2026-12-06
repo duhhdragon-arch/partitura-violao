@@ -16,7 +16,9 @@ export {PK,run,setSub,stop,aba,vaiFolha,showDemo,setIns}; // usados pelos outros
 
 // O núcleo só calcula (st.A); a tela desenha. As notas corrigidas à mão (st.ntSalvo) voltam por cima de toda análise
 // nova (a IA terminando de ler, reabrir a gravação), enquanto o número de compassos for o mesmo.
-function analyse(){analiseAuto();const S=st.ntSalvo;st.nedits=0;
+// Voz (05/12/2026, gravação real cantada à capela): a voz sozinha não tem acorde, e a análise inventava um ou dois por
+// compasso, até 4 diferentes no mesmo compasso. Na voz não sai acorde nenhum; quem quiser escreve à mão (tocar no tempo).
+function analyse(){analiseAuto();if(st.ins=='voz')st.A.bars.forEach(b=>{b.ch=[{pos:0,t:null}]});const S=st.ntSalvo;st.nedits=0;
  if(S&&S.nt.length==st.A.bars.length){st.A.bars.forEach((b,i)=>{b.notes=S.nt[i].map(o=>({...o,ms:[...o.ms]}))});st.nedits=S.n}render()}
 // Automático: os números do Órgão servem para quase tudo. Com contagem (andamento conhecido, sem metrônomo seguindo os
 // cliques), analisa também como Piano e fica com quem achou o andamento mais perto do contado (com 1 bpm de folga para o
@@ -86,7 +88,7 @@ $('f').addEventListener('click',e=>{if(st.gravado&&!confirm('Abrir um arquivo tr
 $('play').addEventListener('click',play);
 // Cifra/Melodia aparece na Folha e também na aba Gravar (tio, 29/11/2026: precisa escolher antes de gravar). A escolha fica no aparelho.
 const modoUI=()=>{for(const[c,m]of[['mC','mM']]){$(c).setAttribute('aria-pressed',st.mode=='cifra');$(m).setAttribute('aria-pressed',st.mode=='melodia')}};
-const setMode=m=>{st.mode=m;if(m=='melodia'&&BPS.fail=='rede')BPS.fail=false;modoUI();try{localStorage.setItem('partitura.mode',m)}catch(e){}$('msg').textContent='';render();melodiaIA()};
+const setMode=m=>{st.mode=m;if(m=='melodia'&&BPS.fail=='rede')BPS.fail=false;modoUI();try{localStorage.setItem('partitura.mode',m)}catch(e){}$('msg').textContent=m=='cifra'&&st.ins=='voz'?'A voz sozinha não tem acordes: para escrever um, toque no tempo onde ele entra.':'';render();melodiaIA()};
 for(const[c,m]of[['mC','mM']]){$(c).addEventListener('click',()=>setMode('cifra'));$(m).addEventListener('click',()=>setMode('melodia'))}
 modoUI();
 $('tD').addEventListener('click',()=>{st.tr--;render()});$('tU').addEventListener('click',()=>{st.tr++;render()});
