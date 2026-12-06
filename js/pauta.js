@@ -14,7 +14,7 @@ export function render(){
  const I={...prof(),tr:trEsc(),clef:st.ins=='voz'?(st.vozGrave?'g8':'g'):prof().clef},box=$('score'),W=st.printW||Math.max(300,box.clientWidth),per=W<560?2:4,G=8,top=64;
  // Pautas do sistema: violão = sol com 8; teclado = sol (cifra) ou sol + fá (melodia). b = passo diatônico da linha de baixo
  const grand=I.clef=='grand'&&st.mode=='melodia';
- const SV=grand?[{y:top,c:'g',b:30},{y:top+4*G+48,c:'f',b:18}]:[{y:top,c:I.clef=='g8'?'g8':'g',b:30}];
+ const SV=grand?[{y:top,c:'g',b:30},{y:top+4*G+48,c:'f',b:18}]:I.clef=='f'?[{y:top,c:'f',b:18}]:[{y:top,c:I.clef=='g8'?'g8':'g',b:30}];
  const last=SV[SV.length-1].y+4*G,H=last+54;
  const sys=[];for(let i=0;i<A.bars.length;i+=per)sys.push(A.bars.slice(i,i+per));
  const midY=top+2*G,out=[];

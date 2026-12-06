@@ -67,7 +67,7 @@ export function cifraRep(){const A=st.A,fl=flatKey(A.key),L=[],mmss=t=>Math.floo
  return L.join('\n')}
 export function pacote(titulo,artista){const A=st.A,fl=flatKey(A.key),d=new Date().toLocaleDateString('pt-BR'),I=prof();
  return{v:1,app:'partitura',titulo,artista,tom:nm(A.key.r,fl)+(A.key.mi?'m':''),bpm:String(A.bpm),cifra:cifraRep(),
-  notas:`Cifra tirada no Partitura (${I.clef=='g8'?'violão':st.ins=='voz'?'voz':st.ins=='auto'?'teclado':'teclado, '+I.n.toLowerCase()}) em ${d}. Compasso ${st.bpb}/4.${st.edits?' Com acordes corrigidos à mão.':''} Conferir de ouvido.`}}
+  notas:`Cifra tirada no Partitura (${I.clef=='g8'?'violão':st.ins=='voz'?'voz':st.ins=='baixo'?'baixo':st.ins=='auto'?'teclado':'teclado, '+I.n.toLowerCase()}) em ${d}. Compasso ${st.bpb}/4.${st.edits?' Com acordes corrigidos à mão.':''} Conferir de ouvido.`}}
 $('save').addEventListener('click',()=>{if(!st.A)return;const t=$('ttl').textContent;
  $('svNome').value=/^(Exemplo|Gravação de)/.test(t)?'':t.slice(0,200);$('svArt').value='';
  const A=st.A,fl=flatKey(A.key);$('svI').textContent=`Tom ${nm(A.key.r,fl)}${A.key.mi?'m':''} · ${A.bpm} bpm · ${A.bars.length} compassos. O Repertório abre numa aba nova e pergunta antes de salvar.`;

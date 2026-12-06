@@ -31,7 +31,10 @@ export const INS={
  // fica com quem achou o andamento mais perto do contado (analiseAuto, app.js). Sem o filtro de "tubos" do órgão.
  auto:{n:'Teclado (automático)',clef:'grand',tr:0,lo:36,hi:96,wC:1.2,pen:.15},
  // Voz (05/12/2026): uma nota por vez, só Melodia, uma pauta. Grave (mediana abaixo do G3) é escrita uma oitava acima, com 8.
- voz:{n:'Voz',clef:'voz',tr:0,lo:40,hi:84,wC:0,pen:.12}};
+ voz:{n:'Voz',clef:'voz',tr:0,lo:40,hi:84,wC:0,pen:.12},
+ // Baixo (05/12/2026): uma nota por vez, só Melodia, clave de fá escrita uma oitava acima do som (como se escreve para
+ // baixo). Faixa: B0 (5 cordas) a G4 (casa 24 da corda Sol).
+ baixo:{n:'Baixo',clef:'f',tr:12,lo:23,hi:67,wC:0,pen:.12}};
 
 let saved=null;try{saved=localStorage.getItem('partitura.ins')}catch(e){}
 
@@ -42,6 +45,9 @@ let svMode=null;try{svMode=localStorage.getItem('partitura.mode')}catch(e){}
 export const st={mode:svMode=='melodia'?'melodia':'cifra',tr:0,bpb:4,buf:null,F:null,A:null,lagMul:1,ctx:null,src:null,t0:0,raf:0,ins:okIns(saved)?saved:'auto',BP:null,lastKb:'auto',demo:false,pre:''};
 
 export const prof=()=>INS[st.ins];
+// Instrumentos de uma nota por vez (Voz, Baixo): a tela liga a Melodia e a limpeza da IA usa as regras de melodia
+export const mono=()=>st.ins=='voz'||st.ins=='baixo';
+export const teclado=k=>k!='violao'&&k!='voz'&&k!='baixo';
 // Como escrever (só a pauta): a voz grave sai uma oitava acima, com clave de sol com 8 (st.vozGrave, calculado no render)
 export const trEsc=()=>st.ins=='voz'&&st.vozGrave?12:prof().tr;
 

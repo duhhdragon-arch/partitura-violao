@@ -7,6 +7,7 @@
  --bg:light-dark(#f3f1ea,#0f1115);--paper:light-dark(#fffdf8,#191c22);--soft:light-dark(#e9e6dc,#232730);
  --ink:light-dark(#17161a,#ecebe6);--mute:light-dark(#615e57,#a3a29d);--line:light-dark(#dcd8cc,#30343d);
  --acc:light-dark(#a8480b,#f2a65e);--accbg:light-dark(#fbe7d3,#3a2a1b);--accon:light-dark(#fff,#1a1208)}
+:root[data-ins=baixo]{--acc:light-dark(#0f7a5c,#5fd3a8);--accbg:light-dark(#dcf3ea,#173a2f);--accon:light-dark(#fff,#062018)}
 :root[data-ins=voz]{--acc:light-dark(#a0369a,#e39ade);--accbg:light-dark(#f8e3f6,#4a1f47);--accon:light-dark(#fff,#2a0c28)}
 :root[data-ins=kbd]{--acc:light-dark(#2346d6,#8aa4ff);--accbg:light-dark(#e3e9ff,#1f2c58);--accon:light-dark(#fff,#0c1430)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}

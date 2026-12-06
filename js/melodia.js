@@ -13,7 +13,7 @@ export function limpaIA(){
  // durando quase tanto quanto ela (nota de acorde tocada mais baixinho).
  // Voz (05/12/2026): só a faixa cantável (E2–C6). Voz aguda sintetizada: o G4 saía como G6 (+24), um harmônico forte; e o
  // G4 de verdade, mais fraco que ele, caía no filtro de "fantasma abaixo". Cortando a faixa antes, o harmônico some.
- const fx0=I.clef=='g8'||st.ins=='voz',lo=fx0?I.lo:21,hi=fx0?I.hi:108;
+ const fx0=I.clef!='grand',lo=fx0?I.lo:21,hi=fx0?I.hi:108; // violão, voz e baixo: a faixa do instrumento
  // As batidas estão em quadros do envelope de ataques, que fica ATQ quadros adiantado: t segundos = quadro t*FPS-ATQ
  // (sem isso as notas caíam ~150 ms atrasadas e às vezes meio tempo depois).
  const fq=t=>t*FPS-ATQ,fx=st.F.flux;
@@ -32,7 +32,9 @@ export function limpaIA(){
  const harm=q=>ns.some(h=>h!==q&&[12,19,24,28,31].includes(q.m-h.m)&&h.t<=q.t+.05&&h.t+h.d>=q.t+.05&&h.a>q.a&&(q.d0<.6*h.d0||q.m-h.m==12&&q.a<.4&&h.a>=q.a+.3&&h.t<q.t-.02));
  // Fantasma abaixo (gravação real do tio, 27/11/2026): a IA às vezes "ouve" uma nota uma ou duas oitavas abaixo da que
  // foi tocada, começando junto e bem mais fraca (D5 0,74 → D4 0,40; A4 → A3 0,25–0,44). No teclado ela caía na clave de fá.
- const sub=q=>ns.some(h=>h!==q&&[12,24].includes(h.m-q.m)&&Math.abs(h.t-q.t)<.08&&h.a>=q.a+.15);
+ // No baixo é o contrário: a nota tocada é a de baixo, e o microfone do celular quase não pega a fundamental (E1 = 41 Hz);
+ // o 2º harmônico chega mais forte que ela. Então no baixo não há "fantasma abaixo".
+ const sub=q=>st.ins!='baixo'&&ns.some(h=>h!==q&&[12,24].includes(h.m-q.m)&&Math.abs(h.t-q.t)<.08&&h.a>=q.a+.15);
  // Fantasma acima (gravação real do tio, 28/11/2026, piano pela caixa de som no microfone do celular): o 2º/3º harmônico
  // do baixo da mão esquerda vira nota na clave de sol, DURANDO O MESMO TANTO que o baixo (C3 0,64–0,74 → C4 0,37–0,48 em
  // quase todo compasso). Fraca (< 0,5), 0,12 abaixo de uma nota que já soa uma oitava abaixo. Só a oitava: com 12ª e
@@ -44,7 +46,10 @@ export function limpaIA(){
  // nota de baixo e não é mais forte que ela (12ª e duas oitavas: 0,15 mais fraca; o G4 de um acorde em cima do baixo C3
  // ficava só ~0,1 abaixo e saía junto). Só no timbre Órgão (no piano, oitava tocada junto é comum e fica).
  const tubo=q=>st.ins=='orgao'&&ns.some(h=>h!==q&&[12,19,24].includes(q.m-h.m)&&Math.abs(h.t-q.t)<.06&&q.d0>=.6*h.d0&&q.d0<=1.2*h.d0&&q.a<=h.a+(q.m-h.m==12?.05:-.15));
- return ns.filter(q=>!tubo(q)).filter(q=>q.a>=.55||!harm(q)&&!sub(q)&&!sup(q)&&(q.a>=.5||ns.some(g=>g!==q&&g.a>=.6&&Math.abs(g.t-q.t)<.08&&q.d>=.5*g.d)))}
+ // Baixo (05/12/2026): uma nota por vez. Nota uma oitava/12ª/duas oitavas acima de outra que soa junto é harmônico dela,
+ // a não ser que tenha começado depois e mais forte (oitava tocada de propósito enquanto a anterior ainda soa).
+ const harmB=q=>st.ins=='baixo'&&ns.some(h=>h!==q&&[12,19,24,28,31].includes(q.m-h.m)&&h.t<=q.t+.08&&h.t+h.d>=q.t+.05&&(Math.abs(h.t-q.t)<.08||q.a<=h.a));
+ return ns.filter(q=>!tubo(q)&&!harmB(q)).filter(q=>q.a>=.55||!harm(q)&&!sub(q)&&!sup(q)&&(q.a>=.5||ns.some(g=>g!==q&&g.a>=.6&&Math.abs(g.t-q.t)<.08&&q.d>=.5*g.d)))}
 
 export function notasIA(bars,beatPos,b0,ok){
  const I=prof(),grand=I.clef=='grand',fq=t=>t*FPS-ATQ;
