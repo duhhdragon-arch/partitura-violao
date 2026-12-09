@@ -187,7 +187,13 @@ button,input,.file{touch-action:manipulation}
 .cnt>#cOuv{flex:1 1 100%}#cOuv[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--accon)}@keyframes tapf{from{background:var(--acc);color:var(--accon);border-color:var(--acc)}}
 /* looper */
 .lprow{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end}
-#lpBpm{font:800 19px Archivo,sans-serif;min-width:2.6ch;text-align:center}
+/* bloco Tempo (09/12/2026): andamento, Bater ritmo, compasso, clique/bateria e ritmo no topo do looper */
+.lpTm{border:1px solid var(--line);border-radius:14px;padding:4px 12px 12px;margin:4px 0 8px;display:grid;gap:8px;min-width:0}
+.lpTm legend{padding:0 6px}.lpTr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#lpBpm{width:3.6em}.lpTr>button{flex:1 1 auto;min-height:44px}.lpTr .tog .ic{width:18px;height:18px}
+.lpRit .lbl{flex:none}.lpRit select{flex:1 1 10em;min-width:0;min-height:44px}
+.lpTmI{color:var(--mute);font-size:13px}.lpTmI:empty{display:none}
+.lpCard{border-color:var(--acc)}
 .lpv{display:grid;gap:10px;background:#121318;color:#f3f1ea;border-radius:16px;padding:14px 16px;margin:6px 0;transition:box-shadow .15s}
 .lpst{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:30px}
 .lpv b{font:800 20px Archivo,sans-serif}
@@ -276,8 +282,8 @@ button,input,.file{touch-action:manipulation}
 #score svg{scroll-margin:24px 0 100px}
 /* Bateria (06/12/2026): cartão no Estúdio, no mesmo jeito do metrônomo */
 .bRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px}.bat .bRow button{margin-top:0}
-#bRit{font:600 15px Inter,sans-serif;min-height:44px;flex:1 1 12em;max-width:100%;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);touch-action:manipulation}
-#bRit:focus-visible{outline:3px solid var(--acc);outline-offset:2px}.bInf{color:var(--mute)}#bBpm{width:3.6em}.tmr #bTocar{flex:1}
+#bRit,#lpRit{font:600 15px Inter,sans-serif;min-height:44px;flex:1 1 12em;max-width:100%;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);touch-action:manipulation}
+#bRit:focus-visible,#lpRit:focus-visible{outline:3px solid var(--acc);outline-offset:2px}.bInf{color:var(--mute)}#bBpm{width:3.6em}.tmr #bTocar{flex:1}
 .bVol{display:flex;align-items:center;gap:8px;flex:1 1 12em}.bVol .lbl{flex:none}.bVol input{flex:1;min-width:6em;accent-color:var(--acc);min-height:44px}.bVol output{font:600 13px Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--mute);min-width:4ch;text-align:right}
 .card .bDica{font-size:14px}
 @media(prefers-reduced-motion:reduce){.dot{animation:none}.hl,button,.sheet,h1 em,.tabs .ti,.chev{transition:none}.aba,.pop,#score.wr svg,#tbF.rec::after{animation:none!important}}

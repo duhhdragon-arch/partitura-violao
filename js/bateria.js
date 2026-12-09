@@ -175,14 +175,14 @@ function bolas(){const d=$('bBt');if(!d)return;if(d.children.length!==st.bpb)d.i
  const c=st.ctx,now=c?c.currentTime:0;let k=-1;for(const[t,j]of BAT.bt)if(t<=now)k=j;[...d.children].forEach((x,j)=>x.classList.toggle('on',BAT.on&&!BAT.lp&&j===k));
  if(BAT.on&&!BAT.lp)requestAnimationFrame(bolas)}
 export function batUI(){const r=rit(BAT.r),b=$('bTocar');b.setAttribute('aria-pressed',BAT.on);b.textContent=BAT.on?'■ Parar':'▶︎ Tocar';
- $('bRit').value=BAT.r;const n=r.beats==3?3:4;
+ $('bRit').value=$('lpRit').value=BAT.r;const n=r.beats==3?3:4;
  $('bInf').textContent=r.f+(r.sub==3?' · cada clique do metrônomo vale 3 colcheias':'')+(r.beats==2?' · num compasso de 4 tempos, a levada vai 2 vezes':'')+(r.beats==3&&st.bpb==3?' · o app fica em 3/4':'')+
   (st.bpb!=n?` · o app está em ${st.bpb}/4 por causa da gravação aberta: a levada recomeça a cada compasso (o compasso se troca na aba Partitura)`:'');
  const v=$('bVira');if(v)v.setAttribute('aria-pressed',BAT.vira);$('bSug').textContent=`Voltar a ${r.bpm} bpm`;$('bSug').disabled=!!st.cnt&&st.cnt.bpm==r.bpm; // st.cnt nasce no gravar.js, que roda depois deste
  $('bVol').value=Math.round(BAT.vol*100);$('bVolV').textContent=Math.round(BAT.vol*100)+'%';
  const am=$('bAmb');if(am){am.value=Math.round(BAT.amb*100);$('bAmbV').textContent=Math.round(BAT.amb*100)+'%'}
  const l=$('lpBat');if(l){l.setAttribute('aria-pressed',BAT.on);const t=$('lpBatT')||l;t.textContent='Bateria'+(BAT.on?': '+r.n:'')}}
-$('bRit').innerHTML=RIT.map(r=>`<option value="${r.id}">${r.n} (${r.f.split(' ')[0]})</option>`).join(''); // só nomes fixos desta lista
+for(const id of['bRit','lpRit'])$(id).innerHTML=RIT.map(r=>`<option value="${r.id}">${r.n} (${r.f.split(' ')[0]})</option>`).join(''); // só nomes fixos desta lista (lpRit: o mesmo seletor dentro do looper)
 // Escolher o ritmo já põe o andamento sugerido (tio, 06/12/2026: "pode entrar nessa velocidade, mas dar a opção de alterar");
 // −/+ continuam valendo, e o botão volta ao sugerido. Tocando, a troca vale no próximo passo.
 $('bRit').addEventListener('change',e=>{BAT.r=rit(e.target.value).id;batSalva();st.cnt.bpm=clampB(rit(BAT.r).bpm);batCompasso();cntSync();batUI()});

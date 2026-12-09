@@ -119,7 +119,7 @@ export function tap(b){if(b&&b!==tapB){tapB.textContent='Bater ritmo';tapB=b;tap
  else tapB.textContent='Continue…';
  // Batendo com o metrônomo tocando: ele pausa (para não atrapalhar) e volta no andamento novo
  if(PV.on){pvStop();PV.volta=true}
- clearTimeout(tapT);tapT=setTimeout(()=>{const n=taps.length;tapB.textContent='Bater ritmo';taps=[];if((n>=3&&!BAT.on)||PV.volta){PV.volta=false;pvStart()}},2000)} // com a bateria tocando, ela já segue o andamento batido
+ clearTimeout(tapT);tapT=setTimeout(()=>{const n=taps.length;tapB.textContent='Bater ritmo';taps=[];if(((n>=3&&!BAT.on)||PV.volta)&&!$('lp').open){PV.volta=false;pvStart()}},2000)} // no looper não: o microfone ouviria o clique // com a bateria tocando, ela já segue o andamento batido
 for(const b of[$('cTap'),$('tTap')]){b.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();tap(b)});
  b.addEventListener('click',e=>{if(e.detail===0)tap(b)})} // teclado (Enter/Espaço) gera click com detail 0
 // Ouvir o andamento antes de gravar (tio, 30/11/2026: "a opção de ouvir o metrônomo antes de iniciar a gravação, assim é

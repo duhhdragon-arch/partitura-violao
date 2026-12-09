@@ -3,7 +3,7 @@ import {st} from './estado.js';
 import {wav} from './dsp.js';
 import {$} from './dom.js';
 import {clickAt} from './sintese.js';
-import {pedeMic,R,clampB,cntSync,pvStop} from './gravar.js';
+import {pedeMic,R,clampB,cntSync,pvStop,tap} from './gravar.js';
 import {enviaArq,enviaVarios,crc32} from './guardar.js';
 import {stop} from './app.js';
 import {lpAuto,lpRestaura,lpNome,lpBase} from './lpsalva.js';
@@ -310,8 +310,10 @@ export function lpUI(){const has=LP.layers.length>0,busy=!!LP.take||!!LP.cal||!!
  document.querySelectorAll('#lpMo button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.m===LP.modo);b.disabled=lock});$('lpNg').hidden=cont;$('lpMoD').textContent=cont?'Grava até você tocar em Parar (até 5 min), sem repetir. Cada camada toca a gravação do começo e você grava por cima.':'Grava 1, 2, 4 ou 8 compassos que ficam repetindo. As camadas entram por cima, em fase.';
  $('lpPlay').textContent=LP.T0!=null?'■ Parar':'▶︎ Tocar';$('lpPlay').disabled=(!has&&LP.T0==null)||LP.cal;
  $('lpUndo').disabled=!has||busy;$('lpClr').disabled=$('lpExp').disabled=$('lpExpS').disabled=!has||busy;$('lpCal').disabled=$('lpCalT').disabled=busy||!LP.ctx;
- document.querySelectorAll('#lpN button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.n===LP.n);b.disabled=lock});$('lpDn').disabled=$('lpUp').disabled=lock;
- $('lpBpm').textContent=has?LP.bpm:st.cnt.bpm;$('lpClk').setAttribute('aria-pressed',LP.click);
+ document.querySelectorAll('#lpN button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.n===LP.n);b.disabled=lock});$('lpDn').disabled=$('lpUp').disabled=$('lpBpm').disabled=$('lpTap').disabled=lock;
+ const bi=$('lpBpm'),bv=has?LP.bpm:st.cnt.bpm;if(document.activeElement!==bi||lock)bi.value=bv;const cp=has?LP.bpb:st.bpb;
+ document.querySelectorAll('#lpCp button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.c===cp);b.disabled=lock||(!!st.F&&!st.demo)});
+ $('lpTmI').textContent=has?'Andamento e compasso ficam como o loop foi gravado. Para mudar, apague as camadas.':LP.T0!=null||busy?'':st.F&&!st.demo?'O compasso segue a gravação aberta na aba Partitura.':'Vale para o looper, o metrônomo e a bateria.';$('lpClk').setAttribute('aria-pressed',LP.click);
  $('lpLat').textContent=LP.lat==null?'–':`${LP.lat} ms (${LP.src})`;
  $('lpL').innerHTML=has?LP.layers.map((l,i)=>{const v=Math.round((l.vol??1)*100);return`<div class="lpf"><output>${v}%</output><input type="range" data-i="${i}" min="0" max="${LP_VMAX*100}" step="5" value="${v}" aria-label="Volume da camada ${i+1}"><button type="button" data-i="${i}" aria-pressed="${l.on}" aria-label="Camada ${i+1}: ${l.on?'tocando, toque para silenciar':'silenciada, toque para ligar'}">${i+1} ${l.on?'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>':'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6m0-6-5 6"/></svg>'}</button><button type="button" class="lpx" data-x="${i}" aria-label="Apagar a camada ${i+1}" title="Apagar esta camada"${busy?' disabled':''}>✕</button></div>`}).join(''):'<small>nenhuma ainda</small>';
  // Nome da camada importada (nome do arquivo de outra pessoa): só como texto, nunca no innerHTML acima
@@ -356,6 +358,13 @@ $('lpMo').addEventListener('click',e=>{const b=e.target.closest('button[data-m]'
  try{localStorage.setItem('partitura.lpModo',LP.modo)}catch(e){}lpUI()});
 try{if(localStorage.getItem('partitura.lpModo')=='cont')LP.modo='cont'}catch(e){}
 $('lpN').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(b&&!b.disabled){LP.n=+b.dataset.n;lpUI()}});
+// Bloco Tempo (09/12/2026): número digitável, Bater ritmo, compasso e ritmo da bateria dentro do looper. Mesmo andamento
+// e mesmo compasso do app (st.cnt.bpm, st.bpb pelo botão 3/4·4/4 da aba Partitura). Travados enquanto houver camada.
+$('lpBpm').addEventListener('change',e=>{st.cnt.bpm=clampB(e.target.value);cntSync();lpUI()});
+$('lpTap').addEventListener('pointerdown',e=>{if(e.button||$('lpTap').disabled)return;e.preventDefault();tap($('lpTap'));lpUI()});
+$('lpTap').addEventListener('click',e=>{if(e.detail===0){tap($('lpTap'));lpUI()}}); // teclado (Enter/Espaço)
+$('lpCp').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b||b.disabled)return;$('m'+b.dataset.c).click();setTimeout(lpUI)});
+$('lpRit').addEventListener('change',e=>{const r=$('bRit');r.value=e.target.value;r.dispatchEvent(new Event('change'));lpUI()}); // o mesmo do cartão: andamento sugerido e compasso
 $('lpDn').addEventListener('click',()=>{st.cnt.bpm=clampB(st.cnt.bpm-1);cntSync();lpUI()});$('lpUp').addEventListener('click',()=>{st.cnt.bpm=clampB(st.cnt.bpm+1);cntSync();lpUI()});
 $('lpLd').addEventListener('click',()=>lpSetLat((LP.lat||0)-5,'ajustado'));$('lpLu').addEventListener('click',()=>lpSetLat((LP.lat||0)+5,'ajustado'));
 // Acertar uma camada de ouvido (tio, 29/11/2026: a camada de pad parecia atrasadinha). O pad e as strings demoram a abrir o

@@ -85,6 +85,8 @@
 </section>
 <section class="aba" id="pTreino" role="tabpanel" aria-labelledby="tbT" hidden>
 <div class="cards">
+ <!-- Looper primeiro (09/12/2026, tio: "algumas coisas ficaram muito escondidas"): é o que ele mais usa no Estúdio. -->
+ <div class="card lpCard"><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-2a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v2a4 4 0 0 1-4 4H4"/></svg></span><h2>Looper</h2><p>Grave alguns compassos que ficam repetindo (ou uma gravação contínua) e toque por cima, em camadas. Andamento, compasso, clique e bateria ficam lá dentro, no bloco Tempo.</p><button id="lpBtn" class="pri big" title="Grava alguns compassos e repete, para treinar por cima">Abrir o looper</button></div>
  <div class="card met"><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l4 18H5z"/><path d="M12 15l5-8"/><path d="M7.5 15h9"/></svg></span><h2>Metrônomo</h2><p>Para treinar no tempo. É o mesmo andamento da gravação e do looper: mudou aqui, muda lá.</p>
   <div class="cnt"><div class="seg"><button id="tDn" aria-label="Mais lento">−</button><input id="tBpm" type="number" inputmode="numeric" min="40" max="200" value="80" aria-label="Andamento do metrônomo em bpm"><span class="u">bpm</span><button id="tUp" aria-label="Mais rápido">+</button></div>
   <button id="tTap" title="Bata no ritmo da música algumas vezes">Bater ritmo</button></div>
@@ -99,7 +101,6 @@
   <label class="bVol"><span class="lbl">Ambiente</span><input type="range" id="bAmb" min="0" max="100" step="5" value="40" aria-label="Ambiente da bateria (reverberação da sala)" title="Quanto da sala aparece: 0 é a bateria seca"><output id="bAmbV" for="bAmb">40%</output></label></div>
   <div class="tmr"><button id="bTocar" class="pri big" aria-pressed="false">▶︎ Tocar</button><span class="bts" id="bBt" aria-hidden="true"></span></div>
   <p class="bDica">Prefere a sua própria levada? Grave alguns compassos no looper, no modo Loop: ele fica repetindo enquanto você toca por cima. No looper, a bateria ligada toca junto como guia e não entra nas camadas (use fone de ouvido).</p></div>
- <div class="card"><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-2a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v2a4 4 0 0 1-4 4H4"/></svg></span><h2>Looper</h2><p>Grave 1, 2, 4 ou 8 compassos que ficam repetindo, ou uma gravação contínua até você parar. Dá para gravar outras camadas por cima e exportar o resultado como áudio.</p><button id="lpBtn" class="pri big" title="Grava alguns compassos e repete, para treinar por cima">Abrir o looper</button></div>
  <div class="card"><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-6"/><path d="M12 6v1.5M6.3 8.8l1 1M17.7 8.8l-1 1"/></svg></span><h2>Afinador</h2><p>Toque uma corda (ou nota) de cada vez, perto do microfone. Mostra quanto falta para subir ou descer. Referência: Lá = 440 Hz.</p><button id="tunBtn" class="big" title="Afinador pelo microfone">Abrir o afinador</button></div>
 </div>
 </section>
@@ -149,6 +150,14 @@
 <dialog id="lp" aria-labelledby="lpT"><form method="dialog">
  <h3 id="lpT">Looper</h3>
  <p class="svI">Grave e treine por cima, em camadas. Escolha o modo abaixo.</p>
+ <!-- Tempo (09/12/2026, tio: "a alteração do metrônomo tinha que estar dentro do looper"): andamento digitável, Bater ritmo,
+      compasso e a guia (clique ou bateria, com o ritmo) num bloco só, no topo. O andamento é o do app inteiro (st.cnt.bpm). -->
+ <fieldset class="lpTm" id="lpTm"><legend class="lbl">Tempo</legend>
+  <div class="lpTr"><div class="cnt"><div class="seg"><button type="button" id="lpDn" aria-label="Mais lento">−</button><input id="lpBpm" type="number" inputmode="numeric" min="40" max="200" value="80" aria-label="Andamento do looper em bpm"><span class="u">bpm</span><button type="button" id="lpUp" aria-label="Mais rápido">+</button></div></div><button type="button" id="lpTap" title="Bata no ritmo da música algumas vezes">Bater ritmo</button></div>
+  <div class="lpTr"><div class="seg" id="lpCp" role="group" aria-label="Compasso"><button type="button" data-c="4">4/4</button><button type="button" data-c="3">3/4</button></div><button type="button" id="lpClk" class="tog" aria-pressed="true">♩ Clique</button><button type="button" id="lpBat" class="tog" aria-pressed="false" title="Bateria como guia. Não entra nas camadas nem na exportação"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="10" rx="8" ry="3"/><path d="M4 10v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/><path d="M6 2.5l9 5M18 2.5l-9 5"/></svg><span id="lpBatT">Bateria</span></button></div>
+  <label class="lpTr lpRit"><span class="lbl">Ritmo da bateria</span><select id="lpRit"></select></label>
+  <small class="lpTmI" id="lpTmI"></small>
+ </fieldset>
  <!-- Feedback (28/11/2026): o tio não achou o "Calibrar tocando", que ficava recolhido no fim da janela. Agora fica em cima,
       aberto enquanto ninguém calibrou tocando, e fala em fone de ouvido. -->
  <details class="lpd" id="lpD"><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><path d="M3 14h3v6H4a1 1 0 0 1-1-1zM21 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>Com fone de ouvido? Calibre o atraso antes. Atraso: <b id="lpLat">–</b></summary>
@@ -158,7 +167,6 @@
  <div class="lprow">
   <div class="g"><span class="lbl">Modo</span><div class="seg" id="lpMo" role="group" aria-label="Modo de gravação"><button type="button" data-m="loop">Loop</button><button type="button" data-m="cont">Contínua</button></div></div>
   <div class="g" id="lpNg"><span class="lbl">Compassos</span><div class="seg" id="lpN" role="group" aria-label="Tamanho do loop"><button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="4">4</button><button type="button" data-n="8">8</button></div></div>
-  <div class="g"><span class="lbl">Andamento</span><div class="cnt"><div class="seg"><button type="button" id="lpDn" aria-label="Mais lento">−</button><b id="lpBpm">80</b><span class="u">bpm</span><button type="button" id="lpUp" aria-label="Mais rápido">+</button></div></div></div>
  </div>
  <p class="svI" id="lpMoD"></p>
  <div class="lpv" id="lpV" role="status"><div class="lpst"><b id="lpS">Pronto para gravar</b><span class="bts" id="lpB" aria-hidden="true"></span></div><span class="lpbar"><i id="lpP"></i></span></div>
@@ -166,7 +174,7 @@
  <span class="lbl">Camadas <small>(volume de cada uma; toque no número para silenciar)</small></span>
  <div class="lpl" id="lpL"><small>nenhuma ainda</small></div>
  <div class="lpa" id="lpA" hidden><span class="lbl">Acertar uma camada de ouvido <small>(pad e strings demoram a abrir o som)</small></span><div class="lpar"><select id="lpAs" aria-label="Camada para acertar" title="Camada"></select><div class="seg"><button type="button" id="lpAd" title="Faz a camada soar mais cedo">◀︎ Adiantar</button><button type="button" id="lpAt" title="Faz a camada soar mais tarde">Atrasar ▶︎</button></div><b id="lpAv">0 ms</b></div></div>
- <div class="acts"><button type="button" id="lpClk" class="tog" aria-pressed="true">♩ Clique</button><button type="button" id="lpBat" class="tog" aria-pressed="false" title="Bateria como guia (o ritmo se escolhe no Estúdio). Não entra nas camadas nem na exportação"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="10" rx="8" ry="3"/><path d="M4 10v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/><path d="M6 2.5l9 5M18 2.5l-9 5"/></svg><span id="lpBatT">Bateria</span></button><button type="button" id="lpExp" disabled title="Junta as camadas ligadas num arquivo de áudio (sem o clique)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Exportar</button><button type="button" id="lpClr" disabled>Apagar tudo</button></div>
+ <div class="acts"><button type="button" id="lpExp" disabled title="Junta as camadas ligadas num arquivo de áudio (sem o clique)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Exportar</button><button type="button" id="lpClr" disabled>Apagar tudo</button></div>
  <!-- Importar (06/12/2026): arquivo de áudio/vídeo, vários de uma vez ou o .zip das camadas separadas vira camada -->
  <div class="acts lpImp"><button type="button" id="lpImpB" title="Põe um arquivo de áudio como camada (base de outra pessoa, camadas separadas, .zip exportado pelo app)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 10l5 5 5-5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Importar áudio</button><input type="file" id="lpImp" multiple hidden accept=".mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.amr,.3gp,.mp4,.mov,.webm,.mkv,.zip"></div>
  <div class="acts lpSep"><button type="button" id="lpExpS" disabled title="Um WAV por camada ligada, todas do mesmo tamanho e começando juntas, para mixar em outro programa">Exportar camadas separadas</button></div>
