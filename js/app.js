@@ -198,3 +198,10 @@ aba(ssGet('partitura.aba')||'folha');
 setIns(st.ins);
 // Ao abrir: volta a última gravação guardada (o Android costuma recarregar a aba quando se vai a outro app). Sem nenhuma, a demo.
 if(window.indexedDB)gvList().then(L=>L.length?gvAbrir(L[0].id,true):false).catch(()=>false).then(ok=>{if(!ok&&!st.buf)showDemo()});else showDemo();
+// Estúdio em dois níveis (09/12/2026): Metrônomo e Bateria abrem o painel deles, um de cada vez; tocar de novo no
+// aberto fecha. O escolhido fica guardado (partitura.estudio). Fechar o painel não para o som: o botão mostra um ponto (CSS :has).
+const ESTUDIO={stMet:'mCard',stBat:'bCard'};
+export function estudio(k){for(const [b,c] of Object.entries(ESTUDIO)){const on=b===k;$(c).hidden=!on;$(b).setAttribute('aria-expanded',on)}
+ try{localStorage.setItem('partitura.estudio',k||'-')}catch(e){}}
+for(const b of Object.keys(ESTUDIO))$(b).addEventListener('click',()=>estudio($(b).getAttribute('aria-expanded')==='true'?'':b));
+{let k='stMet';try{const v=localStorage.getItem('partitura.estudio');if(v==='-'||v in ESTUDIO)k=v==='-'?'':v}catch(e){}estudio(k)}

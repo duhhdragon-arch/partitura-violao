@@ -187,6 +187,11 @@ button,input,.file{touch-action:manipulation}
 .cnt>#cOuv{flex:1 1 100%}#cOuv[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--accon)}@keyframes tapf{from{background:var(--acc);color:var(--accon);border-color:var(--acc)}}
 /* looper */
 .lprow{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end}
+/* vinheta Dragon Ventura (09/12/2026, js/vinheta.js): cobre tudo enquanto toca; o app fica escondido até ela sair */
+html.vin,html.vin body{background:#0d1217}html.vin body>*:not(#vin){visibility:hidden}
+#vin{position:fixed;inset:0;z-index:9999;background:#0d1217;cursor:pointer;touch-action:none;transition:opacity .35s ease}
+#vin.sai{opacity:0;pointer-events:none}#vin canvas{display:block}
+@media(prefers-reduced-motion:reduce){#vin{transition-duration:.15s}}
 /* bloco Tempo (09/12/2026): andamento, Bater ritmo, compasso, clique/bateria e ritmo no topo do looper */
 .lpTm{border:1px solid var(--line);border-radius:14px;padding:4px 12px 12px;margin:4px 0 8px;display:grid;gap:8px;min-width:0}
 .lpTm legend{padding:0 6px}.lpTr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -217,6 +222,10 @@ button,input,.file{touch-action:manipulation}
 .lpd{border:1px solid var(--acc);border-radius:14px;padding:4px 12px 8px;margin:4px 0 6px}
 #lp .lpd .acts #lpCalT{flex:1 1 100%;min-height:50px;font-size:16px}#lp .lpd .acts #lpCal{flex:1 1 auto}
 .lpd summary{cursor:pointer;font:600 15px Inter,sans-serif;padding:6px 0}.lpd summary b{color:var(--acc)}
+.lpd.ok:not([open]){border-color:var(--line);padding:0 12px}.lpd.ok:not([open]) summary{font-size:13px;font-weight:500;color:var(--mute);padding:10px 0}
+/* pé da janela do looper, como um pedal (09/12/2026): estado + Gravar/Tocar/Desfazer sempre à mão */
+#lp .lpDock{position:sticky;bottom:0;z-index:2;display:grid;gap:8px;margin:4px -22px 0;padding:10px 22px 12px;background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -14px 24px -20px rgba(0,0,0,.7)}
+#lp .lpDock .lpv{margin:0;padding:10px 14px;gap:8px}#lp .lpDock .lpv b{font-size:18px}
 /* abas */
 .topw{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.topw .tabs{margin-left:auto}
 .tabs{display:flex;gap:3px;background:var(--soft);border-radius:15px;padding:3px}
@@ -296,3 +305,26 @@ button,input,.file{touch-action:manipulation}
 #lpPdA{font:600 14px Inter,sans-serif;color:var(--acc);min-height:1.3em}
 #lpPdA.pisca{animation:pop .35s ease-out}
 @media(prefers-reduced-motion:reduce){#lpPdA.pisca{animation:none}}
+/* Animações leves (09/12/2026): só para quem não pediu "reduzir animações" no aparelho */
+@media(prefers-reduced-motion:no-preference){
+ .lpv.rec{animation:recP 1.1s ease-in-out infinite}
+ @keyframes recP{50%{box-shadow:0 0 0 7px rgba(217,43,30,.35)}}
+ #lpRec.on{animation:recB 1.1s ease-in-out infinite}
+ @keyframes recB{50%{filter:brightness(1.18)}}
+ .bts i{transition:background .06s,transform .12s ease-out}.bts i.on{transform:scale(1.3)}
+ dialog[open]{animation:dlgIn .22s cubic-bezier(.2,.8,.3,1)}
+ @keyframes dlgIn{from{opacity:0;transform:translateY(14px) scale(.98)}}
+ dialog[open]::backdrop{animation:fundoIn .22s ease-out}
+ @keyframes fundoIn{from{opacity:0}}
+ .stB,.card{transition:border-color .15s,background-color .15s,transform .1s}.stB:active{transform:scale(.97)}
+}
+/* Estúdio em dois níveis (09/12/2026): fileira Metrônomo · Bateria · Afinador (mesmo jeito dos botões de instrumento) */
+.stG{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stB{position:relative;flex-direction:column;gap:4px;min-height:72px;padding:6px 4px;border-radius:16px;font:600 14px Inter,sans-serif;color:var(--mute);background:var(--paper)}
+.stB .ic{width:24px;height:24px}
+.stB[aria-expanded=true]{background:var(--accbg);color:var(--ink);border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}.stB[aria-expanded=true] .ic{stroke:var(--acc)}
+/* tocando com o painel fechado: um ponto no botão */
+.cards:has(#tOuv[aria-pressed=true]) #stMet::after,.cards:has(#bTocar[aria-pressed=true]) #stBat::after{content:"";position:absolute;top:9px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--accbg)}
+#mCard,#bCard{grid-column:1/-1}
+#lp .lpDock #lpM{margin:0;font-size:14px;max-height:4.6em;overflow-y:auto}#lp .lpDock #lpM:empty{display:none}#lp .lpDock .lpUb{margin:0}
+.lpCard{grid-column:1/-1}@media(min-width:700px){.lpCard>button{justify-self:start;min-width:18em}}
