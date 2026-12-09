@@ -11,12 +11,16 @@
   try {
     mostra = window.top === window && !/[?&]semvinheta\b/.test(location.search) && sessionStorage.getItem(CH) !== '1';
   } catch (e) { mostra = false; }
-  var fim; window.vinFim = new Promise(function (r) { fim = r; });
-  if (!mostra) { fim(); return; }
+  var fim, calmo; window.vinFim = new Promise(function (r) { fim = r; });
+  // vinCalmo (09/12/2026, travadinha no celular): resolve quando o desenho já está completo (~1,1 s). O app deixa para esse
+  // momento a conta pesada da abertura (~1 s de processador num celular lento: montar a demonstração ou a última gravação).
+  // Se o processador parar ali, a imagem já está pronta e parada; antes, a animação congelava no meio.
+  window.vinCalmo = new Promise(function (r) { calmo = r; });
+  if (!mostra) { fim(); calmo(); return; }
   html.classList.add('vin');
 
   var DUR = 2.0, ESC = 3.0 / DUR; // linha do tempo do original (3 s) comprimida
-  var FUNDO = '#0d1217', VERM = '#e64038';
+  var FUNDO = '#0d1217';
   // Cada letra é um pixel: # corpo, d sombra, s espinhos, h chifre, o olho, n narina, w dentes, m boca, f fogo, y miolo do fogo
   var DR = [
     '..........h................',
@@ -93,16 +97,25 @@
       if (saiu) return; saiu = true;
       try { sessionStorage.setItem(CH, '1'); } catch (e) {}
       removeEventListener('resize', mede); html.classList.remove('vin'); el.classList.add('sai');
-      setTimeout(function () { el.remove(); fim(); }, parado ? 150 : 350);
+      calmo(); setTimeout(function () { el.remove(); fim(); }, parado ? 150 : 350);
     }
     // toque ou tecla pula (o toque não "atravessa" para o botão de baixo: a vinheta consome o pointerdown)
     el.addEventListener('pointerdown', function (e) { e.preventDefault(); sai(); });
     addEventListener('keydown', function k() { removeEventListener('keydown', k, true); sai(); }, true);
-    if (parado) { desenha(g, W, H, 3); setTimeout(sai, 1200); return; }
+    if (parado) { desenha(g, W, H, 3); calmo(); setTimeout(sai, 1200); return; }
+    // Espera o navegador "respirar" antes de começar (3 quadros seguidos sem engasgo, no máximo 0,9 s): no celular lento,
+    // o começo do carregamento (montar a página, ler os módulos) dá travadas de ~300 ms que cortariam o dragão nascendo.
+    var ini = t0, ant = t0, bons = 0;
     (function quadro(agora) {
       if (saiu) return;
+      if (bons < 3) {
+        bons = agora - ant < 40 ? bons + 1 : 0; ant = agora;
+        if (bons < 3 && agora - ini < 900) { desenha(g, W, H, 0); requestAnimationFrame(quadro); return; }
+        bons = 3; t0 = agora;
+      }
       var t = (agora - t0) / 1000;
       desenha(g, W, H, Math.max(0, t) * ESC);
+      if (t >= 1.1) calmo(); // tudo já apareceu (dragão, nome e STUDIOS)
       if (t >= DUR) sai(); else requestAnimationFrame(quadro);
     })(t0);
   }

@@ -328,3 +328,27 @@ html.vin,html.vin body{background:#0d1217}html.vin body>*:not(#vin){visibility:h
 #mCard,#bCard{grid-column:1/-1}
 #lp .lpDock #lpM{margin:0;font-size:14px;max-height:4.6em;overflow-y:auto}#lp .lpDock #lpM:empty{display:none}#lp .lpDock .lpUb{margin:0}
 .lpCard{grid-column:1/-1}@media(min-width:700px){.lpCard>button{justify-self:start;min-width:18em}}
+/* ---- Layout de computador (09/12/2026, ideia do autor) ----
+   Celular: as colunas do looper não existem (display:contents), a ordem é a de sempre. */
+.lpC1,.lpC2{display:contents}
+.lpKb{display:none}
+@media(min-width:1000px) and (hover:hover){
+ /* Estúdio: looper em cima; ferramentas numa barra lateral à esquerda e o painel escolhido à direita */
+ #pTreino .cards{grid-template-columns:230px minmax(0,1fr);align-items:start}
+ #pTreino .lpCard{grid-column:1/-1}
+ #pTreino .stG{grid-column:1;grid-row:2;grid-template-columns:1fr;position:sticky;top:12px}
+ #pTreino .stB{flex-direction:row;justify-content:flex-start;gap:12px;min-height:56px;padding:0 16px;font-size:15px}
+ #pTreino #mCard,#pTreino #bCard{grid-column:2;grid-row:2}
+ /* Looper: janela larga em duas colunas, como uma mesa de estúdio */
+ #lp{width:min(1120px,94vw);max-height:92vh;padding:22px 26px}
+ #lp form{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);column-gap:28px;align-items:start}
+ #lp form>h3,#lp form>.svI,#lp form>.acts{grid-column:1/-1}
+ #lp .lpC1,#lp .lpC2{display:flex;flex-direction:column;gap:8px;min-width:0}
+ #lp .lpC1{grid-column:1}#lp .lpC2{grid-column:2;grid-row:span 1}
+ #lp .lpC2 .lpDock{order:-1;position:static;margin:0;padding:0;border:0;box-shadow:none;background:none}
+ #lp .lpDock .lpv{padding:14px 16px}#lp .lpDock .lpv b{font-size:20px}
+ #lp .lpf input[type=range]{height:170px}
+ #lp .lpl{min-height:230px;background:var(--soft);border-radius:14px;padding:10px}
+ #lp .acts button{flex:1 1 0;white-space:nowrap}
+ .lpKb{display:block;color:var(--mute);font-size:13px}
+}
