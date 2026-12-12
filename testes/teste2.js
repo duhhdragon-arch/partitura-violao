@@ -1,7 +1,7 @@
 const fs=require('fs');let js=require(require('path').resolve(require('path').dirname(process.argv[2]),'testes/carrega.js'))(process.argv[2]); // núcleo (js/*.js) + tela (js/app.js), ver testes/carrega.js
-js=js.replace(/setIns\(st\.ins\);\s*(\/\/[^\n]*\n)?(if\(window\.indexedDB\)[^\n]*|showDemo\(\);)\s*\}\s*$/,'globalThis.T={st,demo,frames,analyse,showDemo,flatKey,chName,cifraTxt,render,openPick,applyPick,PK,TPL,cifraRep,pacote,REP,b64u};}');
+js=require(require('path').resolve(require('path').dirname(process.argv[2]),'testes/carrega.js')).gancho(js,'{st,demo,frames,analyse,showDemo,flatKey,chName,cifraTxt,render,openPick,applyPick,PK,TPL,cifraRep,pacote,REP,b64u}');
 const el=()=>({textContent:'',innerHTML:'',value:'',hidden:false,clientWidth:900,dataset:{},style:{},classList:{add(){},remove(){},toggle(){}},setAttribute(){},addEventListener(){},showModal(){}});const els={};
-globalThis.document={getElementById:id=>els[id]||(els[id]=el()),querySelectorAll:()=>[]};globalThis.ResizeObserver=class{observe(){}};
+globalThis.document={getElementById:id=>els[id]||(els[id]=el()),querySelectorAll:()=>[],documentElement:{dataset:{},classList:{add(){},remove(){},contains:()=>false}}};globalThis.ResizeObserver=class{observe(){}};
 globalThis.addEventListener=()=>{};globalThis.location={pathname:'/partitura-violao/',href:'https://duhhdragon-arch.github.io/partitura-violao/'};globalThis.localStorage={getItem:()=>null,setItem(){}};globalThis.cancelAnimationFrame=()=>{};globalThis.setTimeout=f=>f();
 (0,eval)(js);const {st}=T;
 const seq=()=>{const fl=T.flatKey(st.A.key);return `bpm=${st.A.bpm} bars=${st.A.bars.length} `+st.A.bars.map(b=>b.ch.map(c=>T.chName(c.t,fl)).join(' ')).join(' | ')};

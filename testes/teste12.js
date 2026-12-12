@@ -2,7 +2,7 @@
 // coluna = perfil usado na análise. Cada célula: compassos certos de 120 (5 curvas de andamento do teste4 x com/sem contagem x 12).
 // Uso: node testes/teste12.js index.html
 const fs=require('fs');let js=require(require('path').resolve(require('path').dirname(process.argv[2]),'testes/carrega.js'))(process.argv[2]); // núcleo (js/*.js) + tela (js/app.js), ver testes/carrega.js
-js=js.replace(/setIns\(st\.ins\);\s*(\/\/[^\n]*\n)?(if\(window\.indexedDB\)[^\n]*|showDemo\(\);)\s*\}\s*$/,'globalThis.T={st,demo,frames,analyse,showDemo,flatKey,chName,pluck,kb,setSeed:v=>{seed=v}};}');
+js=require(require('path').resolve(require('path').dirname(process.argv[2]),'testes/carrega.js')).gancho(js,'{st,demo,frames,analyse,showDemo,flatKey,chName,pluck,kb,setSeed:v=>{seed=v}}');
 const el=()=>({textContent:'',innerHTML:'',value:'',hidden:false,clientWidth:900,dataset:{},style:{},classList:{add(){},remove(){},toggle(){}},setAttribute(){},addEventListener(){},showModal(){}});const els={};
 globalThis.document={getElementById:id=>els[id]||(els[id]=el()),querySelectorAll:()=>[],documentElement:{dataset:{}}};globalThis.ResizeObserver=class{observe(){}};
 globalThis.addEventListener=()=>{};globalThis.location={pathname:'/p/',href:'https://x/p/'};globalThis.localStorage={getItem:()=>null,setItem(){}};globalThis.cancelAnimationFrame=()=>{};globalThis.setTimeout=f=>f();

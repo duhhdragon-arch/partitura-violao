@@ -15,3 +15,13 @@ module.exports = (html) => {
   return ORDEM.filter((m) => fs.existsSync(js(m + '.js'))).map((m) => tira(fs.readFileSync(js(m + '.js'), 'utf8')))
     .concat(app.startsWith('{') ? app : '{\n' + app + '\n}').join('\n');
 };
+
+// Gancho dos testes Node (12/12/2026): troca só a ABERTURA do app.js (demo ou última gravação, que precisa de window e
+// IndexedDB) pela exposição do objeto T, sem depender do que vem depois dela no arquivo (antes a regex exigia que a
+// abertura fosse a última linha e quebrou quando o Estúdio ganhou código no fim). Falha alto se não achar.
+// Uso: js = gancho(js, '{st,demo,frames}')
+module.exports.gancho = (js, expo) => {
+  const re = /(setIns\(st\.ins\);)[\s\S]*?\n(\(window\.vinCalmo[^\n]*|if\(window\.indexedDB\)[^\n]*|showDemo\(\);)\n/;
+  if (!re.test(js)) throw new Error('carrega.gancho: não achei a abertura (setIns(st.ins) ... vinCalmo) no js/app.js; ajuste a regex');
+  return js.replace(re, (_, a) => a + 'globalThis.T=' + expo + ';\n');
+};
