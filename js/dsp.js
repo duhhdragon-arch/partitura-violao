@@ -75,3 +75,26 @@ export function yin(x,sr){const W=x.length>>1,lo=Math.floor(sr/1200),hi=Math.min
  let L=-1;for(let l=lo;l<=hi;l++)if(c[l]<.12){while(l+1<=hi&&c[l+1]<c[l])l++;L=l;break}
  if(L<0){let m=1;for(let l=lo;l<=hi;l++)if(c[l]<m){m=c[l];L=l}if(m>.3)return null}
  const a=c[L-1],b=c[L],g=c[L+1],den=a-2*b+g,p=den?L+(a-g)/(2*den):L;return{f:sr/p,conf:1-b}}
+// ---- Tocar mais devagar sem mudar o tom (12/12/2026, ideia 16: tirar música de ouvido). WSOLA (Waveform Similarity
+// Overlap-Add): janelas de Hann de N amostras (~46 ms a 22050 Hz) coladas a cada HS na saída; na entrada, a janela k
+// "deveria" começar em k·HS·a, mas pode andar até ±TOL para a onda continuar igual à que a janela anterior traria
+// (correlação normalizada), e é isso que evita o som "picotado" ou com eco metálico. a < 1 = mais devagar (a 0,7 o
+// áudio fica 1/0,7 = 1,43× mais longo); a altura das notas não muda porque cada janela é tocada na velocidade original.
+// Busca em duas etapas (passo 4 em atraso e amostra, depois ±3 fino) para 4 min de música levarem ~1 s.
+// prog(f) opcional: chamado de tempos em tempos com a fração pronta; aí a função também cede a vez ao navegador.
+export const WS_N=1024,WS_HS=512,WS_TOL=256;
+export async function estica(x,a,prog){const n=x.length;if(!(a>0)||a===1||n<WS_N*2)return Float32Array.from(x);
+ const N=WS_N,HS=WS_HS,O=N-HS,TOL=WS_TOL,L=Math.floor(n/a),K=Math.ceil(L/HS)+1,y=new Float32Array(K*HS+N),w=new Float32Array(N);
+ for(let i=0;i<N;i++)w[i]=.5-.5*Math.cos(2*Math.PI*i/N); // Hann periódica: com passo N/2 soma exatamente 1
+ const cor=(p,t,st)=>{let c=0,e=0;for(let i=0;i<O;i+=st){const v=x[p+i];c+=v*x[t+i];e+=v*v}return e>1e-12?c/Math.sqrt(e):-1};
+ let prev=0,t0=performance.now();
+ for(let k=0;k<K;k++){let pos=Math.round(k*HS*a);
+  if(k>0){const t=prev+HS,lo=Math.max(0,pos-TOL),hi=Math.min(n-N,pos+TOL);
+   if(t+O<=n&&lo<=hi){let et=0;for(let i=0;i<O;i+=4)et+=x[t+i]*x[t+i];
+    if(et>1e-9){let b=pos<lo?lo:pos>hi?hi:pos,bc=-Infinity;for(let p=lo;p<=hi;p+=4){const c=cor(p,t,4);if(c>bc){bc=c;b=p}}
+     const f0=Math.max(lo,b-3),f1=Math.min(hi,b+3);bc=-Infinity;let bf=b;for(let p=f0;p<=f1;p++){const c=cor(p,t,1);if(c>bc){bc=c;bf=p}}pos=bf}
+    else pos=Math.min(Math.max(pos,lo),hi)}}
+  if(pos+N>n)pos=Math.max(0,n-N);const o=k*HS;for(let i=0;i<N&&pos+i<n;i++)y[o+i]+=x[pos+i]*w[i];prev=pos;
+  if(prog&&performance.now()-t0>40){prog(k/K);await new Promise(r=>setTimeout(r));t0=performance.now()}}
+ // A 1ª janela só tem a metade de subida da Hann: o começo ganha um fade de entrada de 23 ms (imperceptível)
+ return y.subarray(0,L)}

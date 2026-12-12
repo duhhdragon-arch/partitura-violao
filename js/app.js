@@ -2,7 +2,7 @@
 // inicialização. O resto está nos módulos importados abaixo; o núcleo da análise não toca na tela.
 import {SR,okIns,st,prof,BPS,trEsc,teclado} from './estado.js';
 import {SH,FL,Q,flatKey} from './harmonia.js';
-import {frames,latConta} from './dsp.js';
+import {frames,latConta,estica} from './dsp.js';
 import {analise} from './analise.js';
 import {$} from './dom.js';
 import {clickAt,demo,kb,pluck,setSeed} from './sintese.js';
@@ -77,9 +77,27 @@ function setSub(pre){st.pre=pre;$('sub').textContent=pre+subNote()}
 
 function showDemo(){$('ttl').textContent=st.ins=='voz'?'Exemplo: melodia cantada':st.ins=='baixo'?'Exemplo: linha de baixo em C – Am – F – G':'Exemplo: C – Am – F – G'+(st.ins=='violao'?'':' · '+(st.ins=='auto'?'Piano':prof().n));st.demo=true;st.gravado=false;st.grid=null;st.gidP=null;setSub('gravação de demonstração gerada aqui mesmo · ');run(demo())}
 
-function stop(){if(st.src){try{st.src.stop()}catch(e){}st.src=null}cancelAnimationFrame(st.raf);$('play').textContent='▶︎ Ouvir';document.querySelectorAll('.hl.on').forEach(r=>r.classList.remove('on'));cursor(-1)}
-function play(){if(st.src){stop();return}try{st.ctx=st.ctx||new AudioContext();st.ctx.resume();const b=st.ctx.createBuffer(1,st.buf.length,SR);b.copyToChannel(st.buf,0);const s=st.ctx.createBufferSource();s.buffer=b;s.connect(st.ctx.destination);s.start();st.src=s;st.t0=st.ctx.currentTime;s.onended=()=>{if(st.src===s)stop()};$('play').textContent='❚❚ Parar';tick()}catch(e){$('msg').textContent='O navegador não deixou tocar o áudio aqui.'}}
-function tick(){const t=st.ctx.currentTime-st.t0,bi=st.A?st.A.bars.findIndex(b=>t>=b.t0&&t<b.t1):-1;document.querySelectorAll('.hl').forEach(r=>r.classList.toggle('on',+r.dataset.b===bi));cursor(bi,t);st.raf=requestAnimationFrame(tick)}
+// Ouvir, com velocidade (12/12/2026, ideia 16: "tocar mais devagar sem mudar o tom", para tirar música de ouvido).
+// st.vel = 1 / 0,85 / 0,7 / 0,5 (não é guardado: abrir o app sempre volta a 100%, para ninguém estranhar a música lenta).
+// O áudio esticado (estica, WSOLA em dsp.js) fica em VEL.m por velocidade, enquanto o st.buf for o mesmo. O cursor e o
+// destaque do compasso continuam no tempo da música: t = começo + tempo tocado × velocidade.
+st.vel=1;const VEL={buf:null,m:new Map(),tk:0};
+async function velBuf(v){if(v===1)return st.buf;if(VEL.buf!==st.buf){VEL.buf=st.buf;VEL.m.clear()}
+ if(VEL.m.has(v))return VEL.m.get(v);const tk=VEL.tk,pc=Math.round(v*100);$('play').textContent='Preparando…';
+ const y=await estica(st.buf,v,f=>{$('msg').textContent=`Preparando a música em ${pc}%… ${Math.round(f*100)}%`});
+ if(VEL.buf===st.buf)VEL.m.set(v,y);if(tk!==VEL.tk)return null;$('msg').textContent='';return y}
+function para(){if(st.src){const s=st.src;st.src=null;try{s.onended=null;s.stop()}catch(e){}}}
+function stop(){VEL.tk++;para();cancelAnimationFrame(st.raf);$('play').textContent='▶︎ Ouvir';document.querySelectorAll('.hl.on').forEach(r=>r.classList.remove('on'));cursor(-1)}
+const tAgora=()=>st.off+(st.ctx.currentTime-st.t0)*st.vp; // posição na música (s), em qualquer velocidade
+function play(){if(st.src||$('play').textContent==='Preparando…'){stop();return}toca(0)}
+async function toca(de){const tk=++VEL.tk,v=st.vel;let x;try{x=await velBuf(v)}catch(e){x=null}if(!x||tk!==VEL.tk){if(tk===VEL.tk)stop();return}
+ try{st.ctx=st.ctx||new AudioContext();st.ctx.resume();const b=st.ctx.createBuffer(1,x.length,SR);b.copyToChannel(x,0);const s=st.ctx.createBufferSource();s.buffer=b;s.connect(st.ctx.destination);
+  s.start(0,Math.min(de/v,b.duration));st.src=s;st.t0=st.ctx.currentTime;st.off=de;st.vp=v;s.onended=()=>{if(st.src===s)stop()};$('play').textContent='❚❚ Parar';cancelAnimationFrame(st.raf);tick()}
+ catch(e){$('msg').textContent='O navegador não deixou tocar o áudio aqui.'}}
+// Trocar a velocidade tocando: continua do mesmo ponto da música, na velocidade nova
+document.querySelectorAll('#vel button').forEach(b=>b.addEventListener('click',()=>{const v=+b.dataset.v;if(![1,.85,.7,.5].includes(v)||v===st.vel)return;st.vel=v;
+ document.querySelectorAll('#vel button').forEach(o=>o.setAttribute('aria-pressed',o===b));if(st.src){const t=tAgora();para();toca(t)}}));
+function tick(){const t=tAgora(),bi=st.A?st.A.bars.findIndex(b=>t>=b.t0&&t<b.t1):-1;document.querySelectorAll('.hl').forEach(r=>r.classList.toggle('on',+r.dataset.b===bi));cursor(bi,t);st.raf=requestAnimationFrame(tick)}
 
 $('rec').addEventListener('click',()=>R.on?recStop():recStart());$('recX').addEventListener('click',recCancel);
 $('f').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)load(f)});
