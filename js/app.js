@@ -12,6 +12,7 @@ import {gvList,gvNovo,gvMeta,gvAbrir} from './guardar.js';
 import {LP,notch,lpOnset,lpExporta,CT,lpCalT} from './looper.js';
 import {BAT,RIT,VOZ,passo,batPara} from './bateria.js';
 import {tunLe} from './afinador.js'; // liga os botões do afinador; tunLe só vai para o gancho de teste
+import {ouPara} from './ouvido.js'; // treino de ouvido (aba Ouvido)
 import './novidades.js'; // mini tutorial do que mudou, uma vez por versão
 export {PK,run,setSub,stop,aba,vaiFolha,showDemo,setIns}; // usados pelos outros módulos da tela
 
@@ -180,9 +181,10 @@ if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.
 if(location.hostname=='127.0.0.1')window.__P={st,run,analyse,setMode,setIns,kb,pluck,forma,BPS,setSeed,LP,lpOnset,notch,lpCalT,CT,gvNovo,gvList,lpExporta,latConta,clickAt,BAT,RIT,VOZ,passo,tunLe};
 // ---- Abas (29/11/2026). Gravar · Folha · Treino · Sobre. A aba atual fica no sessionStorage: sobrevive quando o Android
 // recarrega a aba do navegador, mas não vaza para outras abas nem fica guardada depois de fechar.
-const ABAS=['folha','treino','sobre']; // folha = "Partitura" (gravar + folha), treino = "Estúdio"
+const ABAS=['folha','treino','ouvido','sobre']; // folha = "Partitura" (gravar + folha), treino = "Estúdio", ouvido = treino de ouvido
 const ssGet=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},ssSet=(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}};
 function aba(n,foco){if(!ABAS.includes(n))n='folha';let mudou=false;if(n!=PV.aba)pvStop();if(n!='treino')batPara(); // a bateria fica no Estúdio, como o metrônomo de lá
+ if(n!='ouvido')ouPara(); // o microfone do treino de ouvido não fica ligado fora da aba
  document.querySelectorAll('[role=tab]').forEach(t=>{const on=t.dataset.aba==n,p=$(t.getAttribute('aria-controls'));t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;
   if(p.hidden==on){p.hidden=!on;mudou=true}if(on&&foco)t.focus()});
  st.aba=n;ssSet('partitura.aba',n);if(mudou&&typeof scrollTo=='function'&&scrollY>0)scrollTo({top:0});if(n=='folha'&&st.wrP)escreve()}

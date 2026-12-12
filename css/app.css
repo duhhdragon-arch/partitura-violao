@@ -352,3 +352,34 @@ html.vin,html.vin body{background:#0d1217}html.vin body>*:not(#vin){visibility:h
  #lp .acts button{flex:1 1 0;white-space:nowrap}
  .lpKb{display:block;color:var(--mute);font-size:13px}
 }
+/* Treino de ouvido (12/12/2026) */
+.ouCard{max-width:720px}
+.ouRow{display:flex;flex-wrap:wrap;gap:8px 12px}.ouRow .seg{flex-wrap:wrap}
+.ouNvI{color:var(--mute);font-size:13px;margin-top:-2px}
+.ouPl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
+.ouPl span{background:var(--soft);border-radius:12px;padding:8px 6px;text-align:center;font-size:12px;color:var(--mute);line-height:1.2}
+.ouPl b{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+.ouSl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:68px;margin-top:10px}
+.ouS{display:grid;place-items:center;align-content:center;min-width:64px;min-height:60px;padding:4px 8px;border-radius:14px;border:2px dashed var(--line);font:700 18px/1.1 Archivo,sans-serif;color:var(--mute)}
+.ouS small{font:500 12px Inter,sans-serif;color:var(--mute)}
+.ouS i{font:500 10px Inter,sans-serif;font-style:normal;color:var(--mute);margin-top:2px}
+.ouS.ref{border-style:solid;color:var(--ink)}
+.ouS.on{border-style:solid;border-color:var(--acc);color:var(--acc);background:var(--accbg)}
+.ouS.ok{border-style:solid;border-color:#2f9e5b;background:light-dark(#e2f5ea,#16301f);color:light-dark(#1d6b3c,#8fe0ad)}
+.ouS.rv{border-style:solid;border-color:light-dark(#c0392b,#ff8a7a);color:light-dark(#a3271b,#ff9d8f)}
+.ouM{text-align:center;min-height:2.6em}
+.ouA button{flex:1 1 0}
+.card>.ouMic{justify-self:center}
+.ouK{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));height:150px;margin-top:10px;user-select:none;touch-action:manipulation}
+.card .ouK button{margin:0;justify-self:stretch;min-width:0;border-radius:0 0 10px 10px;padding:0 0 10px;align-items:flex-end;justify-content:center;font-size:13px;min-height:0}
+.ouW{height:150px;background:#fff;color:#333;border:1px solid #bbb}
+.card .ouK .ouB{position:absolute;top:0;z-index:1;height:92px;width:9%;margin-left:-4.5%;background:#222;color:#eee;border:1px solid #000;font-size:10px;padding-bottom:6px}
+.ouB[data-pc="1"]{left:14.286%}.ouB[data-pc="3"]{left:28.571%}.ouB[data-pc="6"]{left:57.143%}.ouB[data-pc="8"]{left:71.429%}.ouB[data-pc="10"]{left:85.714%}
+.ouK button:active:not(:disabled){filter:brightness(.82)}
+.ouK button:disabled{opacity:.55}
+.ouTom{text-align:center;margin-top:8px;font:700 15px Archivo,sans-serif;color:var(--acc)}
+.ouG{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.card .ouG button{margin:0;justify-self:stretch;min-height:64px;flex-direction:column;gap:2px;font:800 20px Archivo,sans-serif}
+.ouG small{font:500 13px Inter,sans-serif;color:var(--mute)}
+.ouG button:disabled{opacity:.55}
+@media(max-width:420px){.ouPl b{font-size:17px}.ouS{min-width:56px;font-size:16px}.ouRow .seg button{padding:0 11px}}

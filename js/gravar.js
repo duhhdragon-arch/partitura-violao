@@ -102,7 +102,7 @@ $('cOn').addEventListener('click',()=>{st.cnt.on=!st.cnt.on;cntSync()});
 $('cMet').addEventListener('click',()=>{const v=!(st.cnt.on&&st.cnt.met);st.cnt.met=v;if(v)st.cnt.on=true;cntSync()});
 $('cDn').addEventListener('click',()=>{st.cnt.bpm=clampB(st.cnt.bpm-1);cntSync()});$('cUp').addEventListener('click',()=>{st.cnt.bpm=clampB(st.cnt.bpm+1);cntSync()});
 $('cBpm').addEventListener('change',e=>{st.cnt.bpm=clampB(e.target.value);cntSync()});
-// Metrônomo também na aba Treino (Fabrício, 05/12/2026: "ter que voltar na primeira página é ruim; gravar em camadas e
+// Metrônomo também na aba Treino (tio, 05/12/2026: "ter que voltar na primeira página é ruim; gravar em camadas e
 // reproduzir uma partitura são funções distintas"). Os mesmos controles, o MESMO andamento (st.cnt.bpm): vale no Gravar,
 // no looper e aqui. O clique tem o tempo 1 mais agudo pelo compasso escolhido (st.bpb).
 $('tDn').addEventListener('click',()=>{st.cnt.bpm=clampB(st.cnt.bpm-1);cntSync()});$('tUp').addEventListener('click',()=>{st.cnt.bpm=clampB(st.cnt.bpm+1);cntSync()});

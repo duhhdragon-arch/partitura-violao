@@ -26,7 +26,7 @@ export const INS={
  orgao:{n:'Órgão',clef:'grand',tr:0,lo:36,hi:96,wC:1.2,pen:.15},
  strings:{n:'Strings',clef:'grand',tr:0,lo:36,hi:96,wC:2,pen:.18},
  pad:{n:'Pad',clef:'grand',tr:0,lo:36,hi:96,wC:2,pen:.18},
- // Automático (05/12/2026, Fabrício: "não precisar escolher o timbre"): os números do Órgão, que nos testes acertam quase
+ // Automático (05/12/2026, tio: "não precisar escolher o timbre"): os números do Órgão, que nos testes acertam quase
  // tudo (teste12: 600/600; troca a cada 2 tempos só falha em strings/pad). Com contagem, a tela também tenta o Piano e
  // fica com quem achou o andamento mais perto do contado (analiseAuto, app.js). Sem o filtro de "tubos" do órgão.
  auto:{n:'Teclado (automático)',clef:'grand',tr:0,lo:36,hi:96,wC:1.2,pen:.15},

@@ -17,13 +17,14 @@
 <nav class="tabs" role="tablist" aria-label="Partes do app">
  <button role="tab" id="tbF" data-aba="folha" aria-controls="pFolha" aria-selected="true"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></span><span>Partitura</span></button>
  <button role="tab" id="tbT" data-aba="treino" aria-controls="pTreino" aria-selected="false" tabindex="-1"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21v-7M5 10V3M12 21v-9M12 8V3M19 21v-5M19 12V3M2.5 14h5M9.5 8h5M16.5 16h5"/></svg></span><span>Estúdio</span></button>
+ <button role="tab" id="tbO" data-aba="ouvido" aria-controls="pOuvido" aria-selected="false" tabindex="-1"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9a5.5 5.5 0 0 1 11 0c0 3.2-2.4 4.2-3.3 5.8-.8 1.4-.7 3.2-2.4 4.4a2.6 2.6 0 0 1-3.6-.6"/><path d="M9.6 9.2a2.4 2.4 0 0 1 4.8 0c0 1.4-1.4 1.8-1.8 2.9"/></svg></span><span>Ouvido</span></button>
  <button role="tab" id="tbS" data-aba="sobre" aria-controls="pSobre" aria-selected="false" tabindex="-1"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></span><span>Sobre</span></button>
 </nav>
 <button type="button" id="nvTopo" class="nvTopo" aria-label="Novidades desta versão" title="Novidades desta versão"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg></button>
 </div></header>
 <main class="band app"><div class="wrap">
 <div id="msg" role="status"></div>
-<!-- Abas (05/12/2026, Fabrício): Gravar e Folha viraram uma aba só, "Partitura" (gravar gera a partitura); Treino virou
+<!-- Abas (05/12/2026, tio): Gravar e Folha viraram uma aba só, "Partitura" (gravar gera a partitura); Treino virou
      "Estúdio" (looper, metrônomo, afinador). Os id dos botões continuam os mesmos.
      Visual Ouvido Fino (06/12/2026): de cima para baixo, instrumento, Gravar, Ajustes (recolhido) e a folha. -->
 <section class="aba" id="pFolha" role="tabpanel" aria-labelledby="tbF">
@@ -107,6 +108,26 @@
   <p class="bDica">Prefere a sua própria levada? Grave alguns compassos no looper, no modo Loop: ele fica repetindo enquanto você toca por cima. No looper, a bateria ligada toca junto como guia e não entra nas camadas (use fone de ouvido).</p></div>
 </div>
 </section>
+<!-- Treino de ouvido (12/12/2026, pedido do tio): o app toca, a pessoa repete no instrumento (microfone) ou nas teclas. js/ouvido.js -->
+<section class="aba" id="pOuvido" role="tabpanel" aria-labelledby="tbO" hidden>
+<div class="cards">
+ <div class="card ouCard"><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9a5.5 5.5 0 0 1 11 0c0 3.2-2.4 4.2-3.3 5.8-.8 1.4-.7 3.2-2.4 4.4a2.6 2.6 0 0 1-3.6-.6"/><path d="M9.6 9.2a2.4 2.4 0 0 1 4.8 0c0 1.4-1.4 1.8-1.8 2.9"/></svg></span><h2>Treino de ouvido</h2>
+  <p>O app toca e você responde: no instrumento (ligue Responder tocando, o microfone confere) ou nos botões aqui embaixo. A 1ª nota (ou o 1º acorde) aparece escrita. Acertou de primeira, 10 pontos; depois 7, 4 e 2. No 4º erro ele mostra a resposta e toca de novo.</p>
+  <div class="ouRow"><div class="seg" id="ouEx" role="group" aria-label="Exercício"><button type="button" data-e="int">Intervalos</button><button type="button" data-e="fra">Frases</button><button type="button" data-e="prog">Progressões</button></div>
+   <div class="seg" id="ouNv" role="group" aria-label="Nível"><button type="button" data-n="0">Fácil</button><button type="button" data-n="1">Médio</button><button type="button" data-n="2">Difícil</button></div></div>
+  <small class="ouNvI" id="ouNvI"></small>
+  <div class="ouPl"><span>Exercício <b id="ouN">–</b> de 10</span><span>Pontos <b id="ouPt">0</b></span><span>Recorde <b id="ouRc">0</b></span><span>Dias seguidos <b id="ouDs">0</b></span></div>
+  <b class="ouTom" id="ouTom" hidden></b>
+  <div class="ouSl" id="ouSl" aria-label="Notas do exercício e a sua resposta"></div>
+  <p class="ouM" id="ouM" role="status" aria-live="polite">Toque em Começar.</p>
+  <div class="acts ouA"><button type="button" class="pri big" id="ouGo">▶︎ Começar</button><button type="button" id="ouOuv" disabled>Ouvir de novo</button></div>
+  <button type="button" class="tog ouMic" id="ouMic" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span id="ouMicT">Responder tocando</span></button>
+  <div class="ouK" id="ouK" role="group" aria-label="Teclas para responder"></div>
+  <div class="ouG" id="ouG" role="group" aria-label="Acordes do tom para responder" hidden></div>
+  <div class="acts"><button type="button" id="ouDel" disabled>↶ Apagar nota</button></div>
+ </div>
+</div>
+</section>
 <section class="aba" id="pSobre" role="tabpanel" aria-labelledby="tbS" hidden>
 <div class="sobreT"><img src="icon.svg" alt="" class="sobreI"><div><h1>Ouvido <em>Fino</em></h1><p class="lede">Do teclado, do violão, da voz e do baixo para a partitura.</p></div></div>
 <button type="button" id="nvBtn" class="nvB"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>Novidades desta versão</button>
@@ -173,6 +194,7 @@
  <div class="lprow">
   <div class="g"><span class="lbl">Modo</span><div class="seg" id="lpMo" role="group" aria-label="Modo de gravação"><button type="button" data-m="loop">Loop</button><button type="button" data-m="cont">Contínua</button></div></div>
   <div class="g" id="lpNg"><span class="lbl">Compassos</span><div class="seg" id="lpN" role="group" aria-label="Tamanho do loop"><button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="4">4</button><button type="button" data-n="8">8</button></div></div>
+   <div class="g" id="lpMtg" hidden><span class="lbl">Metrônomo</span><div class="seg" id="lpMt" role="group" aria-label="Metrônomo na gravação contínua"><button type="button" data-t="com">Com</button><button type="button" data-t="sem">Sem</button></div></div>
  </div>
  <p class="svI" id="lpMoD"></p>
  </div>
