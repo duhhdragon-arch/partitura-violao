@@ -6,7 +6,12 @@ import {$} from './dom.js';
 import {aba} from './app.js';
 
 const ic=p=>`<svg viewBox="0 0 120 72" aria-hidden="true">${p}</svg>`;
-export const NOV={id:'2026-12-12c',passos:[
+export const NOV={id:'2026-12-13',passos:[
+ {t:'Treino de ouvido: histórico e onde você erra',d:'Na aba Ouvido, embaixo do teclado, abra "Histórico e padrões de erro". Cada rodada completa vira uma barra com o aproveitamento, e a lista mostra as últimas (a estrela marca o seu melhor). O app também observa as respostas e avisa quando aparece um padrão, por exemplo "na 4ª justa você costuma responder 5ª justa" ou "descendo você acerta menos", com uma dica para ouvir a diferença.',
+  img:ic('<path d="M10 8v54h100" fill="none" stroke="currentColor" stroke-width="2"/><g fill="var(--acc)"><rect x="18" y="38" width="12" height="24" rx="3" opacity=".55"/><rect x="36" y="30" width="12" height="32" rx="3" opacity=".55"/><rect x="54" y="34" width="12" height="28" rx="3" opacity=".55"/><rect x="72" y="20" width="12" height="42" rx="3" opacity=".55"/><rect x="90" y="12" width="12" height="50" rx="3"/></g><text x="96" y="9" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor" font-family="Inter,sans-serif">90%</text>'),
+  ir:'Mostrar onde fica',fn:()=>{aba('ouvido');const h=$('ouH');h.open=true;h.scrollIntoView({block:'center'})}}]};
+
+export const NOV_5={id:'2026-12-12c',passos:[
  {t:'Ouvir mais devagar, no mesmo tom',d:'Para tirar uma música de ouvido: na aba Partitura, embaixo do Ouvir, escolha a velocidade (85%, 70% ou 50%). A música fica mais lenta e as notas continuam na mesma altura, então dá para tocar junto no tom certo. Pode trocar a velocidade com a música tocando: ela continua do mesmo ponto. Ao abrir o app, volta sempre para 100%.',
   img:ic('<rect x="8" y="10" width="104" height="22" rx="11" fill="none" stroke="currentColor" stroke-width="2"/><rect x="60" y="13" width="24" height="16" rx="8" fill="var(--acc)"/><g text-anchor="middle" font-size="9" font-weight="700" font-family="Inter,sans-serif"><text x="23" y="24" fill="currentColor">100</text><text x="47" y="24" fill="currentColor">85</text><text x="72" y="24" fill="#fff">70</text><text x="97" y="24" fill="currentColor">50</text></g><path d="M10 54c8-10 14-10 22 0s14 10 22 0 14-10 22 0 14 10 22 0 14-10 12-4" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linecap="round"/><path d="M50 44h20M64 40l6 4-6 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'),
   ir:'Mostrar onde fica',fn:()=>{aba('folha');const v=$('vel');v.scrollIntoView({block:'center'});v.querySelector('[data-v="0.7"]').focus()}}]};

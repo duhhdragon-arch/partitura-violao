@@ -385,6 +385,20 @@ html.vin,html.vin body{background:#0d1217}html.vin body>*:not(#vin){visibility:h
 .card .ouG button{margin:0;justify-self:stretch;min-height:64px;flex-direction:column;gap:2px;font:800 20px Archivo,sans-serif}
 .ouG small{font:500 13px Inter,sans-serif;color:var(--mute)}
 .ouG button:disabled{opacity:.55}
+.ouH{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+.ouH summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font:700 15px Archivo,sans-serif}
+.ouH h4{margin:14px 0 4px;font:700 13px Inter,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.ouHgT,.ouHtd{margin:6px 0;font-size:13px;color:var(--mute)}
+.ouHg{display:flex;align-items:flex-end;gap:2px;height:110px;padding-top:16px;border-bottom:1px solid var(--line)}
+.ouHg:empty{display:none}
+.ouHb{flex:1 1 0;max-width:36px;height:100%;display:flex;flex-direction:column;justify-content:flex-end}
+.ouHb i{display:block;background:var(--acc);opacity:.55;border-radius:4px 4px 0 0}
+.ouHb.top i{opacity:1}
+.ouHb small{text-align:center;font:600 11px Inter,sans-serif;color:var(--ink);white-space:nowrap;min-height:14px}
+.ouPd,.ouHl{margin:0;padding-left:18px;font-size:14px;line-height:1.45}
+.ouPd li+li,.ouHl li+li{margin-top:4px}.ouPd li.vz{list-style:none;margin-left:-18px;color:var(--mute)}
+.ouHl{font-variant-numeric:tabular-nums}
+.ouHn{display:block;margin-top:10px;color:var(--mute)}
 @media(max-width:420px){.ouPl b{font-size:17px}.card .ouK button{font-size:9.5px;padding-bottom:8px}.ouS{min-width:56px;font-size:16px}.ouRow .seg button{padding:0 11px}}
 
 /* Velocidade do Ouvir (12/12/2026): mais devagar sem mudar o tom */

@@ -11,7 +11,8 @@
 // está o aproveitamento; cada tentativa vai computando acerto ou erro e gerando o percentual"): cada resposta completa é
 // uma tentativa, certa ou errada, e o placar mostra acertos de tentativas e o percentual. Até 4 tentativas por exercício;
 // no 4º erro mostra a resposta e toca de novo. Rodada de 10 exercícios; melhor aproveitamento por exercício e nível e dias
-// seguidos ficam só no aparelho (localStorage partitura.ouvido, validado ao ler). O microfone só liga com o botão e desliga ao sair da aba, com a página
+// seguidos ficam só no aparelho (localStorage partitura.ouvido, validado ao ler; desde 13/12/2026 também o histórico
+// das rodadas e a estatística dos erros, ver "Histórico e padrões"). O microfone só liga com o botão e desliga ao sair da aba, com a página
 // no fundo ou no fim da rodada.
 import {$} from './dom.js';
 import {SR,st} from './estado.js';
@@ -20,7 +21,7 @@ import {kb,pluck} from './sintese.js';
 import {yin} from './dsp.js';
 import {pedeMic,R,pvStop} from './gravar.js';
 
-export const OU_TENT=4,OU_RODADA=10,OU_EX=['int','fra','prog'];
+export const OU_TENT=4,OU_RODADA=10,OU_HMAX=60,OU_EX=['int','fra','prog'];
 const OU_SOLF=['Dó','Dó♯','Ré','Ré♯','Mi','Fá','Fá♯','Sol','Sol♯','Lá','Lá♯','Si'],OU_SOLB=['Dó','Ré♭','Ré','Mi♭','Mi','Fá','Sol♭','Sol','Lá♭','Lá','Si♭','Si'];
 export const OU_INT=['uníssono','2ª menor','2ª maior','3ª menor','3ª maior','4ª justa','trítono','5ª justa','6ª menor','6ª maior','7ª menor','7ª maior','oitava'];
 const OU_MAI=[0,2,4,5,7,9,11];
@@ -63,10 +64,23 @@ const ouTocaAlvo=()=>{if(!OU.alvo)return;if(OU.ex=='prog')ouToca(OU.alvo.map(g=>
 // ---- Placar guardado no aparelho
 const ouHoje=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 // ap: melhor aproveitamento (%) de uma rodada inteira, por exercício e nível. O antigo "rec" (pontos) é ignorado.
-export function ouLe(){let o=null;try{o=JSON.parse(localStorage.getItem('partitura.ouvido'))}catch(e){}const r={ap:{},dia:'',seq:0};
+export function ouLe(){let o=null;try{o=JSON.parse(localStorage.getItem('partitura.ouvido'))}catch(e){}const r={ap:{},dia:'',seq:0,h:[],er:{}};
  if(o&&typeof o=='object'){if(o.ap&&typeof o.ap=='object')for(const e of OU_EX)for(const n of[0,1,2]){const k=e+n,v=Math.round(+o.ap[k]);if(v>0&&v<=100)r.ap[k]=v}
   if(typeof o.dia=='string'&&/^\d{4}-\d\d-\d\d$/.test(o.dia))r.dia=o.dia;const s=Math.round(+o.seq);if(s>0&&s<10000)r.seq=s;
-  if(OU_EX.includes(o.ex))OU.ex=o.ex;if([0,1,2].includes(o.nv))OU.nv=o.nv}
+  if(OU_EX.includes(o.ex))OU.ex=o.ex;if([0,1,2].includes(o.nv))OU.nv=o.nv;
+  if(Array.isArray(o.h))for(const x of o.h.slice(-OU_HMAX)){if(!x||typeof x!='object')continue;const n=Math.round(+x.n),a=Math.round(+x.a),t=Math.round(+x.t);
+   if(typeof x.d=='string'&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&OU_EX.includes(x.e)&&[0,1,2].includes(n)&&t>0&&t<1000&&a>=0&&a<=t)r.h.push({d:x.d,e:x.e,n,a,t})}
+  if(o.er&&typeof o.er=='object')for(const e of OU_EX){const q=o.er[e];if(q&&typeof q=='object')r.er[e]=ouValEr(q,e)}}
+ return r}
+// Estatística de erros por exercício (validada ao ler: só chaves no formato esperado e números inteiros; uma chave como
+// "__proto__" nunca passa no teste, então não há como um dado adulterado mexer nos objetos do app).
+//  c: trocas "esperado>respondido" (intervalo em semitons com sinal; nas progressões, o grau) e quantas vezes
+//  i: [acertos, tentativas] por item (intervalo, passo da frase ou grau); x: extras (direção trocada, saltos × vizinhas)
+function ouValEr(q,e){const r={c:{},i:{},x:{}},K=e=='prog'?/^[0-5]>[0-5]$/:/^-?\d{1,2}>-?\d{1,2}$/,I=e=='prog'?/^[0-5]$/:/^-?\d{1,2}$/,X=/^(dir|viz|sal|sobe|desce)$/;
+ const n=v=>{v=Math.round(+v);return v>0&&v<1e6?v:0};
+ if(q.c&&typeof q.c=='object')for(const[k,v]of Object.entries(q.c))if(K.test(k)&&n(v))r.c[k]=n(v);
+ for(const[o,re]of[['i',I],['x',X]])if(q[o]&&typeof q[o]=='object')for(const[k,v]of Object.entries(q[o])){if(!re.test(k))continue;
+  if(k=='dir'){if(n(v))r.x.dir=n(v);continue}if(Array.isArray(v)){const a=Math.round(+v[0])||0,t=n(v[1]);if(t&&a>=0&&a<=t)r[o][k]=[a,t]}}
  return r}
 let OU_PL=ouLe();
 const ouSalva=()=>{try{localStorage.setItem('partitura.ouvido',JSON.stringify({...OU_PL,ex:OU.ex,nv:OU.nv}))}catch(e){}};
@@ -96,7 +110,7 @@ export function ouUI(){const pr=OU.ex=='prog';
  const meio=!!a&&!OU.feito;$('ouOuv').disabled=!a;$('ouDel').disabled=!meio||OU.resp.length<=1;$('ouDel').textContent=pr?'↶ Apagar acorde':'↶ Apagar nota';
  document.querySelectorAll('#ouK button,#ouG button').forEach(b=>{b.disabled=!meio});
  const g=$('ouGo');g.textContent=!a?'▶︎ Começar':!OU.feito?'Responda…':OU.n>=OU_RODADA?'▶︎ Nova rodada':'Próximo ▶︎';g.disabled=meio;
- $('ouMic').setAttribute('aria-pressed',OU.mic);$('ouMicT').textContent=OU.mic?'Ouvindo o instrumento':'Responder tocando'}
+ $('ouMic').setAttribute('aria-pressed',OU.mic);$('ouMicT').textContent=OU.mic?'Ouvindo o instrumento':'Responder tocando';ouHist()}
 const ouMsg=t=>{$('ouM').textContent=t};
 export function ouNovo(){if(OU.n>=OU_RODADA&&OU.feito){OU.n=0;OU.ac=0;OU.tt=0}
  OU.n++;OU.alvo=ouSorteia(OU.ex,OU.nv);OU.ton=ouRnd(12);OU.erros=0;OU.feito=false;OU.ok=false;
@@ -111,14 +125,71 @@ export function ouNota(c){if(!OU.alvo||OU.feito||OU.resp.length>=OU.alvo.length)
  OU.resp.push(c);ouUI();if(OU.resp.length==OU.alvo.length)ouConfere()}
 export function ouConfere(){const n=OU.alvo.length,certas=OU.resp.filter((c,i)=>i>0&&c===ouCod(i)).length,tot=n-1,
   det=OU.ex=='int'?OU_INT[Math.abs(OU.alvo[1]-OU.alvo[0])]+(OU.alvo[1]<OU.alvo[0]?', descendo':''):OU.ex=='prog'?OU.alvo.map(g=>OU_GR[g].n).join(' – '):'';
- OU.tt++;
+ OU.tt++;ouRegistra();ouSalva();
  if(certas==tot){OU.ac++;OU.ok=true;OU.feito=true;ouContaDia();ouMsg(`Acertou${OU.erros?` na ${OU.erros+1}ª tentativa`:' de primeira'}!${det?' · '+det:''}.`);ouFim();return}
  OU.erros++;
  if(OU.erros>=OU_TENT){OU.feito=true;OU.ok=false;ouMsg(`Não foi dessa vez: a resposta está aí em cima${det?' ('+det+')':''}. Ouça de novo.`);ouFim();setTimeout(ouTocaAlvo,600);return}
  OU.resp=[ouCod(0)];ouUI();const q=OU.ex=='prog'?['acorde certo','acordes certos']:['nota certa','notas certas'];
  ouMsg(`Ainda não: ${certas} de ${tot} ${certas==1||tot==1?q[0]:q[1]}. Tentativa ${OU.erros+1} de ${OU_TENT}. Toque em Ouvir de novo se quiser.`)}
-function ouFim(){if(OU.n>=OU_RODADA){const k=ouChave(),p=ouPct()||0,rec=p>(OU_PL.ap[k]||0);if(rec)OU_PL.ap[k]=p;ouSalva();ouMic(false);
+function ouFim(){if(OU.n>=OU_RODADA){const k=ouChave(),p=ouPct()||0,rec=p>(OU_PL.ap[k]||0);if(rec)OU_PL.ap[k]=p;
+  OU_PL.h.push({d:ouHoje(),e:OU.ex,n:OU.nv,a:OU.ac,t:OU.tt});if(OU_PL.h.length>OU_HMAX)OU_PL.h.splice(0,OU_PL.h.length-OU_HMAX);ouSalva();ouMic(false);
   ouMsg($('ouM').textContent+` Fim da rodada: ${OU.ac} ${OU.ac==1?'acerto':'acertos'} em ${OU.tt} tentativas, aproveitamento de ${p}%${rec?'. Seu melhor até agora!':'.'}`)}ouUI()}
+// ---- Histórico e padrões de erro (13/12/2026, ideia do autor e do tio: "criar um histórico com os resultados" e
+// "indicar se há algum padrão nos erros"). Cada tentativa conta passo a passo (cada nota ou acorde a partir do 2º):
+// intervalos e frases guardam o intervalo esperado e o respondido, em semitons com sinal, medidos a partir da nota de
+// antes (a CERTA, para um erro não contaminar o passo seguinte); progressões guardam o grau esperado e o respondido.
+// A resposta é só a classe de altura (a oitava não conta), então a mesma nota serve para dois intervalos: Sol depois de Dó
+// é 5ª subindo ou 4ª descendo. Fica a leitura mais perto do intervalo esperado (quem erra costuma errar por pouco; empate:
+// a direção esperada). Onde tudo sobe (intervalos fácil e médio), só a leitura subindo. "Direção trocada" = a mesma
+// distância na direção contrária, o que só aparece em passos pequenos (2ª subindo respondida como 2ª descendo).
+const ouEr=e=>OU_PL.er[e]||(OU_PL.er[e]={c:{},i:{},x:{}});
+const ouSoma=(o,k,ok)=>{const v=o[k]||(o[k]=[0,0]);v[1]++;if(ok)v[0]++};
+export function ouLeIv(esp,dpc,soSobe){const up=dpc||12,dn=-((12-dpc)||12);if(soSobe)return up;const du=Math.abs(up-esp),dd=Math.abs(dn-esp);return du<dd||du==dd&&esp>0?up:dn}
+function ouRegistra(){const E=ouEr(OU.ex),a=OU.alvo;
+ for(let i=1;i<a.length;i++){const r=OU.resp[i];if(r==null)continue;
+  if(OU.ex=='prog'){const ok=r===a[i];ouSoma(E.i,a[i],ok);if(!ok){const k=a[i]+'>'+r;E.c[k]=(E.c[k]||0)+1}continue}
+  const p=OU.ex=='int'?a[0]:a[i-1],esp=a[i]-p,ok=r===ouPc(a[i]),resp=ok?esp:ouLeIv(esp,ouPc(r-p),OU.ex=='int'&&OU.nv<2);
+  ouSoma(E.i,esp,ok);if(OU.ex=='fra'){ouSoma(E.x,Math.abs(esp)<=2?'viz':'sal',ok);ouSoma(E.x,esp>0?'sobe':'desce',ok)}
+  else if(OU.nv==2)ouSoma(E.x,esp>0?'sobe':'desce',ok);
+  if(!ok){const k=esp+'>'+resp;E.c[k]=(E.c[k]||0)+1;if(Math.sign(resp)!=Math.sign(esp)&&Math.abs(resp)==Math.abs(esp))E.x.dir=(E.x.dir||0)+1}}}
+const ouIvN=(d,fr)=>OU_INT[Math.abs(d)]+(d<0?(fr?' descendo':' descendo'):fr?' subindo':'');
+const ouPp=(a,t)=>Math.round(100*a/t);
+// Frases sobre os erros do exercício (todos os níveis juntos). Só aparece com dado suficiente: troca repetida 3 vezes
+// ou mais, item com 5 tentativas ou mais, diferença de 20 pontos entre dois grupos com 5 ou mais cada.
+export function ouPadroes(e){const E=OU_PL.er[e];if(!E)return[];const out=[],fr=e=='fra',pg=e=='prog',nm=k=>pg?OU_GR[+k].n:ouIvN(+k,fr||OU.nv==2||+k<0);
+ const tr=Object.entries(E.c).filter(([,v])=>v>=3).sort((x,y)=>y[1]-x[1]).slice(0,2);
+ for(const[k,v]of tr){const[a,b]=k.split('>');
+  if(!pg&&Math.sign(+a)!=Math.sign(+b)&&Math.abs(+a)==Math.abs(+b))continue; // vai na frase da direção
+  out.push(pg?`Quando é o ${OU_GR[+a].n}, você costuma responder ${OU_GR[+b].n} (${v} vezes).${ouDica(+a,+b)}`:
+   `${fr?'Num passo de':'Na'} ${nm(a)}, você costuma ${fr?'ir':'responder'} ${fr?'uma ':''}${nm(b)} (${v} vezes).${ouDicaIv(+a,+b)}`)}
+ if((E.x.dir||0)>=3)out.push(`Em ${E.x.dir} respostas a distância estava certa, mas na direção contrária: preste atenção se a nota ${fr?'seguinte ':''}sobe ou desce.`);
+ const g=(p,q,tp,tq)=>{const A=E.x[p],B=E.x[q];if(A&&B&&A[1]>=5&&B[1]>=5){const x=ouPp(...A),y=ouPp(...B);if(Math.abs(x-y)>=20)out.push(x<y?tp(x,y):tq(y,x))}};
+ if(fr)g('sal','viz',(x,y)=>`Os saltos pesam mais: neles você acerta ${x}%, nas notas vizinhas ${y}%.`,(x,y)=>`Curioso: nas notas vizinhas você acerta ${x}%, nos saltos ${y}%.`);
+ g('desce','sobe',(x,y)=>`Descendo você acerta ${x}%, subindo ${y}%.`,(x,y)=>`Subindo você acerta ${x}%, descendo ${y}%.`);
+ const it=Object.entries(E.i).filter(([,v])=>v[1]>=5).map(([k,v])=>[k,ouPp(...v),v]).sort((x,y)=>x[1]-y[1]);
+ if(it.length>=2){const[k,p,v]=it[0],[k2,p2]=it[it.length-1];if(p<70)out.push(`Mais difícil até agora: ${nm(k)} (${v[0]} de ${v[1]}, ${p}%).`);if(p2>=80&&k2!=k)out.push(`Mais seguro: ${nm(k2)} (${p2}%).`)}
+ return out.slice(0,4)}
+// Dicas curtas para as trocas mais comuns
+function ouDicaIv(a,b){const s=[Math.abs(a),Math.abs(b)].sort((x,y)=>x-y).join(),D={'5,7':' A 4ª soa "aberta e suspensa"; a 5ª, mais "cheia" (o começo de "Brilha, brilha estrelinha").','3,4':' Maior soa alegre; menor, triste.','8,9':' Maior soa alegre; menor, triste.','10,11':' A 7ª maior fica a meio tom da oitava e "pede" para subir.','1,2':' A 2ª menor é a distância de uma tecla para a vizinha (a do "Tubarão").','11,12':' A 7ª maior fica a meio tom da oitava e "pede" para subir.','6,7':' O trítono soa tenso; a 5ª, estável.','5,6':' O trítono soa tenso; a 4ª, estável.'};return D[s]||''}
+function ouDica(a,b){const s=[a,b].sort().join(),D={'1,3':' O ii e o IV têm duas notas em comum: o ii é menor (mais triste).','2,4':' O iii e o V têm duas notas em comum: o V pede para voltar ao I.','0,5':' O I e o vi têm duas notas em comum: o vi é menor (mais triste).','3,4':' Os dois são maiores; o V "pede" para voltar ao I, o IV soa como um respiro.','0,2':' O I e o iii têm duas notas em comum: o iii é menor.','1,5':' Os dois são menores; o ii costuma ir para o V, o vi costuma vir depois do I ou do V.'};return D[s]||''}
+const ouNvN=['Fácil','Médio','Difícil'];
+// Histórico: as rodadas completas do exercício escolhido (barras = aproveitamento; o nível atual em destaque), lista das
+// últimas e as frases de padrão. Tudo por textContent/createElement: nada daqui vira HTML.
+export function ouHist(){const box=$('ouH');if(!box)return;const H=OU_PL.h.filter(x=>x.e==OU.ex),g=$('ouHg'),l=$('ouHl'),p=$('ouPd');
+ g.replaceChildren();l.replaceChildren();p.replaceChildren();
+ const B=H.filter(x=>x.n==OU.nv).slice(-12),mel=Math.max(0,...B.map(x=>ouPp(x.a,x.t)));
+ $('ouHgT').textContent=B.length?`${OU_NIVEIS_N[OU.ex]} · ${ouNvN[OU.nv]}: ${B.length==1?'1 rodada':'últimas '+B.length+' rodadas'}`:`Nenhuma rodada completa em ${OU_NIVEIS_N[OU.ex]} · ${ouNvN[OU.nv]} ainda.`;
+ B.forEach((x,i)=>{const v=ouPp(x.a,x.t),c=document.createElement('span'),b=document.createElement('i'),s=document.createElement('small');
+  c.className='ouHb'+(v==mel?' top':'');c.title=`${ouData(x.d)}: ${x.a} de ${x.t}, ${v}%`;b.style.height=Math.max(3,v)+'%';
+  s.textContent=i==B.length-1||v==mel?v+'%':'';c.append(s,b);g.append(c)});
+ if(B.length>=4){const a=B.slice(-3),z=B.slice(0,-3),m=y=>Math.round(y.reduce((q,x)=>q+ouPp(x.a,x.t),0)/y.length),d=m(a)-m(z);
+  $('ouHtd').textContent=`Média das 3 últimas: ${m(a)}%${Math.abs(d)>=5?(d>0?`, ${d} pontos acima das anteriores.`:`, ${-d} pontos abaixo das anteriores.`):', parecida com as anteriores.'}`}else $('ouHtd').textContent='';
+ for(const x of H.slice(-8).reverse()){const li=document.createElement('li'),v=ouPp(x.a,x.t);li.textContent=`${ouData(x.d)} · ${ouNvN[x.n]} · ${x.a} de ${x.t} · ${v}%${v==OU_PL.ap[x.e+x.n]?' ★':''}`;l.append(li)}
+ const P=ouPadroes(OU.ex);if(!P.length){const li=document.createElement('li');li.textContent='Ainda poucas respostas para ver um padrão. Quanto mais você treinar, mais o app consegue dizer onde você erra.';li.className='vz';p.append(li)}
+ for(const t of P){const li=document.createElement('li');li.textContent=t;p.append(li)}
+ $('ouHz').disabled=!OU_PL.h.length&&!Object.keys(OU_PL.er).length}
+const OU_NIVEIS_N={int:'Intervalos',fra:'Frases',prog:'Progressões'};
+const ouData=d=>d.slice(8,10)+'/'+d.slice(5,7);
 // ---- Microfone. Notas: YIN a cada 30 ms; nota nova = 4 leituras seguidas iguais (~120 ms) e diferente da anterior (ou
 // depois de um silêncio, que separa a mesma nota tocada duas vezes). Acordes: croma a cada 50 ms (ouCroma), acorde novo =
 // 6 leituras seguidas com o mesmo vencedor (~300 ms). Enquanto o app toca, não escuta.
@@ -175,6 +246,7 @@ $('ouGo').addEventListener('click',()=>{if(OU.alvo&&!OU.feito)return;ouNovo()});
 $('ouOuv').addEventListener('click',ouTocaAlvo);
 $('ouDel').addEventListener('click',()=>{if(!OU.feito&&OU.resp.length>1){OU.resp.pop();ouUI()}});
 $('ouMic').addEventListener('click',()=>ouMic(!OU.mic));
+$('ouHz').addEventListener('click',()=>{if(!confirm('Apagar o histórico de rodadas e os padrões de erro de todos os exercícios? Os recordes e os dias seguidos ficam.'))return;OU_PL.h=[];OU_PL.er={};ouSalva();ouHist()});
 const ouTroca=(sel,f)=>$(sel).addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;f(b);OU.n=0;OU.ac=0;OU.tt=0;OU.alvo=null;OU.resp=[];OU.feito=false;
  if(OU.ex=='prog')ouGraus();else ouTeclas();if(OU.mic)ouMicModo();ouSalva();ouUI();ouMsg('Toque em Começar.')});
 ouTroca('ouEx',b=>{OU.ex=OU_EX.includes(b.dataset.e)?b.dataset.e:'int'});
@@ -182,4 +254,4 @@ ouTroca('ouNv',b=>{const n=+b.dataset.n;OU.nv=[0,1,2].includes(n)?n:0});
 export const ouPara=()=>ouMic(false); // ao sair da aba
 if(typeof document!='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.hidden)ouMic(false)});
 ouGraus();ouUI();
-if(typeof location!='undefined'&&location.hostname=='127.0.0.1')window.__OU={OU,ouSorteia,ouTeclas,ouJanela,ouPct,ouNota,ouLeitura,ouNovo,ouLe,OU_INT,OU_GR,ouAcMs,ouAcNome,ouCroma,ouAcLe};
+if(typeof location!='undefined'&&location.hostname=='127.0.0.1')window.__OU={OU,ouPadroes,ouLeIv,ouHist,ouSorteia,ouTeclas,ouJanela,ouPct,ouNota,ouLeitura,ouNovo,ouLe,OU_INT,OU_GR,ouAcMs,ouAcNome,ouCroma,ouAcLe};
