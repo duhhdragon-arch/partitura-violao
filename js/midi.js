@@ -35,11 +35,11 @@ export function midiDe(A,nome='Ouvido Fino'){
  const ac=[],seg=[];let cur=null,t0=0;
  const troca=(t,c)=>{if(cur)seg.push({t0,t1:t,c:cur});cur=c;t0=t};
  A.bars.forEach((b,i)=>{if(b.ch.some(c=>c.solo)){troca(bar(i),null);return}
-  for(const c of [...b.ch].sort((p,q)=>p.pos-q.pos)){const t=bar(i)+T(c.pos);if(c.t&&cur&&cur.r==c.t.r&&cur.qi==c.t.qi)continue;troca(t,c.t||null)}});
+  for(const c of [...b.ch].sort((p,q)=>p.pos-q.pos)){const t=bar(i)+T(c.pos);if(c.t&&cur&&cur.r==c.t.r&&cur.qi==c.t.qi&&cur.bx==c.t.bx)continue;troca(t,c.t||null)}});
  troca(fim,null);
  for(const s of seg){const r=((s.c.r+tr)%12+12)%12,iv=Q[s.c.qi].iv;
   c0.push({t:s.t0,o:2,d:meta(6,txt(chName(s.c,fl)))});
-  nota(ac,2,(r>=4?36:48)+r,s.t0,s.t1,72); // tônica no grave, de Mi2 a Ré#3
+  const rb=s.c.bx!=null?((s.c.bx+tr)%12+12)%12:r;nota(ac,2,(rb>=4?36:48)+rb,s.t0,s.t1,72); // baixo (tônica ou o do C/E), de Mi2 a Ré#3
   for(const i of iv)nota(ac,2,55+((r+i-7)%12+12)%12,s.t0,s.t1,64)} // acorde fechado de Sol3 a Fá#4
  // Notas da folha, pauta de cima e de baixo (sf = 1: clave de fá)
  const mel=[],esq=[];A.bars.forEach((b,i)=>b.notes.forEach(n=>{const a=bar(i)+T(n.pos),z=a+T(n.dur);

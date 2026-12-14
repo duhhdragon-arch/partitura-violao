@@ -14,10 +14,10 @@ console.log('YIN: pior erro',worst.toFixed(3),'cents; sem leitura:',falhas,linha
 console.log('silêncio ->',T.yin(new Float32Array(4096),sr),'; ruído ->',(()=>{const x=new Float32Array(4096).map(()=>.2*(Math.random()*2-1));const r=T.yin(x,sr);return r?('f='+r.f.toFixed(1)+' conf='+r.conf.toFixed(2)):null})());
 // 2) Formas de violão
 const N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];let ruins=[];
-for(let r=0;r<12;r++)for(let q=0;q<4;q++){const {f}=T.forma(r,q),ns=f.map((v,i)=>v<0?null:T.CORDAS[i]+v).filter(v=>v!==null),pcs=new Set(ns.map(m=>m%12)),chord=T.Q[q].iv.map(i=>(r+i)%12);
- const fora=[...pcs].filter(p=>!chord.includes(p)),falta=[0,1,3].filter(k=>chord[k]!==undefined&&!pcs.has(chord[k])),grave=Math.min(...ns)%12;
+for(let r=0;r<12;r++)for(let q=0;q<T.Q.length;q++){const {f}=T.forma(r,q),ns=f.map((v,i)=>v<0?null:T.CORDAS[i]+v).filter(v=>v!==null),pcs=new Set(ns.map(m=>m%12)),chord=T.Q[q].iv.map(i=>(r+i)%12);
+ const fora=[...pcs].filter(p=>!chord.includes(p)),falta=chord.filter((p,k)=>T.Q[q].iv[k]!==7&&!pcs.has(p)),grave=Math.min(...ns)%12;
  if(fora.length||falta.length||grave!==r||Math.max(...f)>15)ruins.push(`${N[r]}${T.Q[q].s} ${JSON.stringify(f)} fora=${fora} falta=${falta} grave=${N[grave]}`)}
-console.log('Formas: 48 testadas, problemas:',ruins.length,ruins);
+console.log('Formas: '+12*T.Q.length+' testadas, problemas:',ruins.length,ruins);
 console.log('exemplos:',['0:0','5:0','10:1','6:2','1:3'].map(k=>{const[r,q]=k.split(':').map(Number);return N[r]+T.Q[q].s+'='+JSON.stringify(T.forma(r,q).f)}).join('  '));
 T.st.ins='violao';T.showDemo();console.log('quadro violão:',(els.chd.innerHTML.match(/class="cc"/g)||[]).length,'cartões');
 T.st.ins='piano';T.showDemo();T.st.tr=2;T.render();console.log('quadro teclado (tr+2):',(els.chd.innerHTML.match(/<b>[^<]+<\/b>/g)||[]).join(' '));

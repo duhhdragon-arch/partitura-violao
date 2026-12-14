@@ -1,6 +1,6 @@
 // Junta tudo: quadros → batidas → acordes (Viterbi) → tom → compassos → notas. Não desenha: quem chama faz o render().
 import {FPS,PRE,ATQ,IA_W,IA_MEL,SOLO_F,st,prof,BPS} from './estado.js';
-import {tomNotas,TPL} from './harmonia.js';
+import {tomNotas,TPL,Q} from './harmonia.js';
 import {beatsOf} from './ritmo.js';
 import {limpaIA,notasIA} from './melodia.js';
 
@@ -33,7 +33,7 @@ export function analise(){
  // fit: o quanto os acordes escolhidos explicam o som (média, nos tempos com som). Serve ao modo Automático.
  let fs=0,fc=0;path.forEach((s,i)=>{if(s<TPL.length){fs+=em[i][s];fc++}});const fit=fc?fs/fc:0;
  const cnt=new Float32Array(TPL.length);path.forEach(s=>{if(s<TPL.length)cnt[s]++});
- const ci=(r,mi)=>{let s=0;for(let q=0;q<4;q++)s+=cnt[q*12+((r%12)+12)%12]*((q%2==1)==mi?1:0);return s};
+ const ci=(r,mi)=>{let s=0;for(let q=0;q<Q.length;q++)if(Q[q].mi===mi)s+=cnt[q*12+((r%12)+12)%12];return s};
  let key={r:0,mi:false},kb=-1;for(let r=0;r<12;r++){const dia=ci(r,false)+ci(r+2,true)+ci(r+4,true)+ci(r+5,false)+ci(r+7,false)+ci(r+9,true);
   const mj=dia+.6*ci(r,false)+.2*ci(r+7,false),mn=dia+.6*ci(r+9,true)+ci(r+4,false);
   if(mj>kb){kb=mj;key={r,mi:false}}if(mn>kb){kb=mn;key={r:(r+9)%12,mi:true}}}
@@ -49,10 +49,23 @@ export function analise(){
  const bt=i=>((i<beats.length?beats[i]:beats[beats.length-1]+(i-beats.length+1)*per)+ATQ)/FPS;
  // Tempo de solo não ganha acorde novo: antes do acompanhamento entrar no compasso fica sem nome; depois, o acorde só continua.
  // Compasso inteiro de solo: marca solo (sem nome na pauta; em branco no Repertório, e não "%", que repetiria o anterior).
+ // Baixo trocado (C/E, 14/12/2026): só pelas notas da IA já limpas (ok), quando a Melodia já leu. A cada 20 ms, a nota mais
+ // grave abaixo de BX; vira "/E" se ela domina o trecho do acorde (55% das leituras), é do acorde, não é a tônica, e a tônica
+ // quase não aparece no grave (até 20%). Pelo áudio cru não: a fundamental grave sai fraca (violão, microfone de celular) e a
+ // 2ª nota do baixo "ganha" (no teste12, som de violão com perfil de teclado caiu de 120 para 113 compassos certos).
+ // No violão só a terça: num acorde batido a 6ª corda solta daria "Am/E" sem ninguém querer.
+ const fimB=j=>j<beats.length?beats[j]:beats[beats.length-1]+(j-beats.length+1)*per;
+ const baixo=(j0,j1,t)=>{if(!ok)return null;const h=new Float32Array(12),a=(fimB(j0)+ATQ)/FPS,b=(fimB(j1)+ATQ)/FPS;let tot=0,lidos=0;
+  for(let x=a;x<b;x+=.02){tot++;let m=999;for(const q of ok)if(q.t<=x&&x<q.t+q.d&&q.m<m)m=q.m;if(m<BX){h[m%12]++;lidos++}}
+  if(lidos<4||lidos<.4*tot)return null;let p=0;for(let k=1;k<12;k++)if(h[k]>h[p])p=k;const rel=(p-t.r+12)%12;
+  if(!rel||!Q[t.qi].iv.includes(rel)||h[p]<.55*lidos||h[t.r]>.2*lidos)return null;
+  if(prof().clef=='g8'&&rel!=3&&rel!=4)return null;return p};
  let nSom=0,nSolo=0;
  const bars=[];for(let i=b0;i<=last;i+=st.bpb){const ch=[];let pv=-1,so=0;for(let k=0;k<st.bpb;k++){const s=path[i+k];if(s===undefined)break;
   if(s<TPL.length){nSom++;if(!acc[i+k]){nSolo++;so++;continue}if(s!==pv)ch.push({pos:k,t:TPL[s]})}else if(k==0)ch.push({pos:0,t:null});pv=s}
-  if(so&&ch.every(c=>!c.t))ch.splice(0,9,{pos:0,t:null,solo:true});bars.push({t0:bt(i),t1:bt(i+st.bpb),ch,notes:[]})}
+  if(so&&ch.every(c=>!c.t))ch.splice(0,9,{pos:0,t:null,solo:true});
+  ch.forEach((c,j)=>{if(!c.t)return;const k1=j+1<ch.length?ch[j+1].pos:st.bpb,bx=baixo(i+c.pos,i+k1,c.t);if(bx!=null)c.t={r:c.t.r,qi:c.t.qi,v:c.t.v,b:c.t.b,bx}});
+  bars.push({t0:bt(i),t1:bt(i+st.bpb),ch,notes:[]})}
  if(ok&&ok.length>=4&&nSolo>nSom/2)key=tomNotas(ok)||key;
  const beatPos=f=>{let lo=0,hi=beats.length-1;if(f<=beats[0])return(f-beats[0])/per;if(f>=beats[hi])return hi+(f-beats[hi])/per;while(hi-lo>1){const m=(lo+hi)>>1;if(beats[m]<=f)lo=m;else hi=m}return lo+(f-beats[lo])/(beats[hi]-beats[lo])};
  if(st.BP)notasIA(bars,beatPos,b0,ok);else if(BPS.fail){

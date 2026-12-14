@@ -1,12 +1,12 @@
 // Entrada do app: a tela principal (abas, Ouvir, Cifra/Melodia, transpor, correção de acorde, instrumento) e a
 // inicialização. O resto está nos módulos importados abaixo; o núcleo da análise não toca na tela.
 import {SR,okIns,st,prof,BPS,trEsc,teclado} from './estado.js';
-import {SH,FL,Q,flatKey} from './harmonia.js';
+import {SH,FL,Q,flatKey,acValido} from './harmonia.js';
 import {frames,latConta,estica} from './dsp.js';
 import {analise} from './analise.js';
 import {$} from './dom.js';
 import {clickAt,demo,kb,pluck,setSeed} from './sintese.js';
-import {render,cifraTxt,escreve,cursor,forma,hearChord,tocaMs,nomeNota} from './pauta.js';
+import {render,cifraTxt,escreve,cursor,forma,hearChord,tocaMs,nomeNota,pautaDe,melGrand} from './pauta.js';
 import {R,recStart,recCancel,recStop,pvStop,PV} from './gravar.js';
 import {gvList,gvNovo,gvMeta,gvAbrir} from './guardar.js';
 import {LP,notch,lpOnset,lpExporta,CT,lpCalT} from './looper.js';
@@ -70,7 +70,7 @@ function run(x,o){st.buf=x;st.ntSalvo=o?ntValida(o.nt,o.ned):null;$("shr").disab
  setTimeout(()=>{let m=0;for(const v of x)m=Math.max(m,Math.abs(v));if(m>0&&m<.5){const g=.5/m;for(let i=0;i<x.length;i++)x[i]*=g}
   if(o&&o.lagMul>=.1&&o.lagMul<=10)st.lagMul=o.lagMul;
   st.F=frames(x);analyse();
-  if(o&&Array.isArray(o.ch)&&o.ch.length==st.A.bars.length&&o.ch.every(Array.isArray)){st.A.bars.forEach((b,i)=>{b.ch=o.ch[i]});st.edits=Math.max(1,o.ed|0);render()}
+  if(o&&Array.isArray(o.ch)&&o.ch.length==st.A.bars.length&&o.ch.every(Array.isArray)){st.A.bars.forEach((b,i)=>{b.ch=o.ch[i].filter(c=>c&&Number.isInteger(c.pos)&&c.pos>=0&&c.pos<st.bpb).map(c=>({pos:c.pos,t:acValido(c.t),...(c.ed?{ed:true}:{}),...(c.solo?{solo:true}:{})}))});st.edits=Math.max(1,o.ed|0);render()}
   $('msg').textContent=o&&o.msg||'Pronto. Confira ouvindo: o compasso que está tocando fica destacado.';escreve();melodiaIA()},30)}
 
 const subNote=()=>prof().clef=='g8'?'violão soa uma oitava abaixo do escrito':st.ins=='voz'?'voz · voz grave é escrita uma oitava acima':st.ins=='baixo'?'baixo soa uma oitava abaixo do escrito':st.ins=='auto'?'teclado, timbre automático · soa como está escrito':prof().n.toLowerCase()+' · teclado soa como está escrito';
@@ -163,51 +163,75 @@ if(teclado(st.ins))st.lastKb=st.ins;
 
 // ---- Correção de acorde: toque num tempo da folha, escolha nota e tipo, ouça e aplique.
 // PK.r é a nota como aparece na tela (já transposta); ao salvar, desconta a transposição.
-let PK={b:0,p:0,r:0,q:0,src:null};
+let PK={b:0,p:0,r:0,q:0,bx:null,src:null};
 function openPick(b,p){const A=st.A;if(!A||!A.bars[b])return;const fl=flatKey(A.key);
  let cur=null;for(let i=b;i>=0&&!cur;i--){const cs=A.bars[i].ch.filter(c=>i<b||c.pos<=p);if(cs.length)cur=cs[cs.length-1]}
- const t=cur&&cur.t;PK.b=b;PK.p=p;PK.r=t?(t.r+st.tr+120)%12:0;PK.q=t?t.qi:0;
+ const t=cur&&cur.t;PK.b=b;PK.p=p;PK.r=t?(t.r+st.tr+120)%12:0;PK.q=t?t.qi:0;PK.bx=t&&t.bx!=null?(t.bx+st.tr+120)%12:null;
+ $('pkB').innerHTML='<option value="">na tônica</option>'+(fl?FL:SH).map((n,i)=>`<option value="${i}">${n}</option>`).join(''); // nomes fixos
  $('pkT').textContent=`Compasso ${b+1} · tempo ${p+1}`;
  $('pkR').innerHTML=(fl?FL:SH).map((n,i)=>`<button type="button" data-r="${i}">${n}</button>`).join(''); // só nomes fixos da lista, nada vindo do usuário
  pkSync();$('pk').returnValue='';$('pk').showModal()}
 function pkSync(){const fl=flatKey(st.A.key);document.querySelectorAll('#pkR button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.r==PK.r));
- document.querySelectorAll('#pkQ button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.q==PK.q));$('pkN').textContent=(fl?FL:SH)[PK.r]+Q[PK.q].s}
+ document.querySelectorAll('#pkQ button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.q==PK.q));const N=fl?FL:SH;if(PK.bx===PK.r)PK.bx=null;$('pkB').value=PK.bx==null?'':String(PK.bx);const nome=N[PK.r]+Q[PK.q].s+(PK.bx==null?'':'/'+N[PK.bx]);$('pkN').textContent=nome;$('pkN').classList.toggle('lg',nome.length>5)}
 
 function applyPick(v){const bar=st.A.bars[PK.b];if(!bar)return;const i=bar.ch.findIndex(c=>c.pos==PK.p);
- if(v=='ok'){const c={pos:PK.p,t:{r:((PK.r-st.tr)%12+12)%12,qi:PK.q},ed:true};if(i>=0)bar.ch[i]=c;else{bar.ch.push(c);bar.ch.sort((a,b)=>a.pos-b.pos)}}
+ if(v=='ok'){const c={pos:PK.p,t:{r:((PK.r-st.tr)%12+12)%12,qi:PK.q,...(PK.bx==null?{}:{bx:((PK.bx-st.tr)%12+12)%12})},ed:true};if(i>=0)bar.ch[i]=c;else{bar.ch.push(c);bar.ch.sort((a,b)=>a.pos-b.pos)}}
  else{if(i>=0)bar.ch.splice(i,1);if(PK.p==0)bar.ch.unshift({pos:0,t:null,ed:true})}
  st.edits++;render();gvMeta();$('msg').textContent='Acorde corrigido. Os corrigidos ficam coloridos; "Copiar cifra" já leva a correção.'}
 $('pkR').addEventListener('click',e=>{const x=e.target.closest('button[data-r]');if(x){PK.r=+x.dataset.r;pkSync();hearChord()}});
 $('pkQ').addEventListener('click',e=>{const x=e.target.closest('button[data-q]');if(x){PK.q=+x.dataset.q;pkSync();hearChord()}});
 $('pkHear').addEventListener('click',hearChord);
+$('pkB').addEventListener('change',()=>{const v=$('pkB').value;PK.bx=v===''?null:+v;pkSync();hearChord()});
 $('pk').addEventListener('close',()=>{const v=$('pk').returnValue;if(v=='ok'||v=='del')applyPick(v)});
-const hitOf=e=>e.target.closest&&e.target.closest('.hit, .nhit');
+const hitOf=e=>e.target.closest&&e.target.closest('.hit, .nhit, .ehit');
 const abreHit=h=>h.classList.contains('nhit')?openNota(+h.dataset.b,+h.dataset.n):openPick(+h.dataset.b,+h.dataset.p);
-$('score').addEventListener('click',e=>{const h=hitOf(e);if(h)abreHit(h)});
-$('score').addEventListener('keydown',e=>{const h=hitOf(e);if(h&&(e.key=='Enter'||e.key==' ')){e.preventDefault();abreHit(h)}});
+$('score').addEventListener('click',e=>{const h=hitOf(e);if(!h)return;if(h.classList.contains('ehit'))novaNota(h,e);else abreHit(h)});
+$('score').addEventListener('keydown',e=>{const h=hitOf(e);if(h&&!h.classList.contains('ehit')&&(e.key=='Enter'||e.key==' ')){e.preventDefault();abreHit(h)}});
 
 // ---- Correção de nota da Melodia (05/12/2026, ideia 4 da lista; o tio: a IA às vezes erra uma nota). Toque na nota:
 // sobe/desce ½ tom ou oitava, ouve e aplica, ou apaga. Num acorde, escolhe antes qual nota dele. NK.ms em altura real.
-const NK={b:0,n:0,h:0,ms:[],m0:[]};
+// 14/12/2026: também a duração (NK.dur) e nota nova (NK.novo = {pos, sf}: tocar num espaço vazio da pauta; só entra ao Aplicar).
+const NK={b:0,n:0,h:0,ms:[],m0:[],dur:1,d0:1,pos:0,pa:0,novo:null};
 const SOLF=['Dó','Dó♯','Ré','Ré♯','Mi','Fá','Fá♯','Sol','Sol♯','Lá','Lá♯','Si'],SOLB=['Dó','Ré♭','Ré','Mi♭','Mi','Fá','Sol♭','Sol','Lá♭','Lá','Si♭','Si'];
 function openNota(b,n){const nt=st.A&&st.A.bars[b]&&st.A.bars[b].notes[n];if(!nt)return;
  if(BPS.busy){$('msg').textContent='Espere o leitor de notas terminar para corrigir.';return}
- NK.b=b;NK.n=n;NK.ms=[...(nt.ms||[nt.m])];NK.m0=[...NK.ms];NK.h=NK.ms.length-1;
+ NK.b=b;NK.n=n;NK.ms=[...(nt.ms||[nt.m])];NK.m0=[...NK.ms];NK.h=NK.ms.length-1;NK.dur=NK.d0=nt.dur;NK.pos=nt.pos;NK.pa=pautaDe(nt,melGrand());NK.novo=null;
  $('nkT').textContent=`Compasso ${b+1} · tempo ${Math.floor(nt.pos)+1}${nt.pos%1?' e meio':''}`;nkSync();$('nk').returnValue='';$('nk').showModal()}
+// Nota nova: o tempo vem da posição do toque (meio em meio tempo) e a altura da linha ou espaço tocado (nota natural, como
+// escrita; ½ tom na janela). Se já começa uma nota ali naquela pauta, abre ela.
+function novaNota(h,e){const b=+h.dataset.b,bar=st.A&&st.A.bars[b];if(!bar)return;
+ if(BPS.busy){$('msg').textContent='Espere o leitor de notas terminar para acrescentar notas.';return}
+ const sv=h.ownerSVGElement,ct=sv&&sv.getScreenCTM&&sv.getScreenCTM();if(!ct)return;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(ct.inverse());
+ const pos=Math.max(0,Math.min(st.bpb-.5,Math.round((p.x-+h.dataset.x)/+h.dataset.st*2)/2)),pa=+h.dataset.s,gr=melGrand();
+ const j=bar.notes.findIndex(o=>o.pos==pos&&pautaDe(o,gr)==pa);if(j>=0){openNota(b,j);return}
+ const k=Math.round(+h.dataset.bs+(+h.dataset.y-p.y)*2/8),oc=Math.floor(k/7),w=(oc+1)*12+[0,2,4,5,7,9,11][((k%7)+7)%7];
+ const m=Math.max(21,Math.min(108,w-st.tr-trEsc()));
+ NK.b=b;NK.n=-1;NK.ms=[m];NK.m0=[];NK.h=0;NK.pos=pos;NK.pa=pa;NK.novo={pos,sf:gr?pa:undefined};NK.dur=NK.d0=0;
+ const lim=nkLim();NK.dur=Math.max(...FIGS.filter(f=>f<=Math.min(1,lim)));
+ $('nkT').textContent=`Nova nota · compasso ${b+1} · tempo ${Math.floor(pos)+1}${pos%1?' e meio':''}`;nkSync();$('nk').returnValue='';$('nk').showModal();tocaMs([m+st.tr])}
+// Até onde a nota pode durar: a próxima nota da mesma pauta, ou o fim do compasso
+function nkLim(){const bar=st.A.bars[NK.b],gr=melGrand();let l=st.bpb;for(const o of bar.notes)if(o.pos>NK.pos&&pautaDe(o,gr)==NK.pa)l=Math.min(l,o.pos);return l-NK.pos}
 function nkSync(){const fl=flatKey(st.A.key),m=NK.ms[NK.h],w=m+st.tr+trEsc(),ac=NK.ms.length>1;
  $('nkHw').hidden=!ac;$('nkH').innerHTML=ac?NK.ms.map((x,i)=>`<button type="button" data-h="${i}" aria-pressed="${i==NK.h}">${nomeNota(x,fl)}</button>`).join(''):''; // só nomes fixos
  $('nkN').textContent=nomeNota(m,fl);$('nkS').textContent=(fl?SOLB:SOLF)[((w%12)+12)%12];
- $('nkDel').textContent=ac?'Apagar esta nota':'Apagar nota';
+ $('nkDel').textContent=ac?'Apagar esta nota':'Apagar nota';$('nkDel').hidden=!!NK.novo&&!ac;
+ const lim=nkLim();document.querySelectorAll('#nkD button').forEach(x=>{const f=+x.dataset.f;x.disabled=f>lim+1e-9;x.setAttribute('aria-pressed',f==NK.dur)});
+ $('nkAdd').disabled=NK.ms.length>=6;
  document.querySelectorAll('#nkP button').forEach(x=>{const v=m+ +x.dataset.d;x.disabled=v<21||v>108})}
 const nkOuve=()=>tocaMs(NK.ms.map(m=>m+st.tr));
 $('nkH').addEventListener('click',e=>{const x=e.target.closest('button[data-h]');if(x){NK.h=+x.dataset.h;nkSync();tocaMs([NK.ms[NK.h]+st.tr])}});
 $('nkP').addEventListener('click',e=>{const x=e.target.closest('button[data-d]');if(!x||x.disabled)return;NK.ms[NK.h]+=+x.dataset.d;nkSync();nkOuve()});
 $('nkHear').addEventListener('click',nkOuve);
-$('nk').addEventListener('close',()=>{const v=$('nk').returnValue,bar=st.A&&st.A.bars[NK.b],nt=bar&&bar.notes[NK.n];if(!nt||(v!='ok'&&v!='del'))return;
- if(v=='del')NK.ms.splice(NK.h,1);else if(NK.ms.join()==NK.m0.join())return;
- const ms=[...new Set(NK.ms)].sort((a,c)=>a-c);if(!ms.length)bar.notes.splice(NK.n,1);else Object.assign(nt,{ms,m:ms[ms.length-1],ed:true});
+$('nkD').addEventListener('click',e=>{const x=e.target.closest('button[data-f]');if(!x||x.disabled)return;NK.dur=+x.dataset.f;nkSync()});
+// Nota junto: uma terça maior acima da mais aguda (ou abaixo da mais grave, se não couber); depois é só subir/descer
+$('nkAdd').addEventListener('click',()=>{const hi=Math.max(...NK.ms),lo=Math.min(...NK.ms),m=hi+4<=108?hi+4:lo-3;if(m<21||NK.ms.includes(m))return;NK.ms.push(m);NK.h=NK.ms.length-1;nkSync();nkOuve()});
+$('nk').addEventListener('close',()=>{const v=$('nk').returnValue,bar=st.A&&st.A.bars[NK.b],nt=bar&&(NK.novo?{}:bar.notes[NK.n]);if(!nt||(v!='ok'&&v!='del'))return;
+ if(v=='del')NK.ms.splice(NK.h,1);else if(NK.ms.join()==NK.m0.join()&&NK.dur==NK.d0)return;
+ const ms=[...new Set(NK.ms)].sort((a,c)=>a-c);
+ if(NK.novo){if(!ms.length)return;bar.notes.push({pos:NK.novo.pos,dur:NK.dur,m:ms[ms.length-1],ms,ed:true,...(NK.novo.sf!==undefined?{sf:NK.novo.sf}:{})});bar.notes.sort((a,c)=>a.pos-c.pos)}
+ else if(!ms.length)bar.notes.splice(NK.n,1);else Object.assign(nt,{ms,m:ms[ms.length-1],dur:NK.dur,ed:true});
  st.nedits++;st.ntSalvo={nt:st.A.bars.map(b=>b.notes.map(o=>({...o,ms:[...(o.ms||[o.m])]}))),n:st.nedits};render();gvMeta();
- $('msg').textContent=v=='del'?'Nota apagada.':'Nota corrigida. As corrigidas ficam coloridas e ficam guardadas com a gravação.'});
+ $('msg').textContent=v=='del'?'Nota apagada.':NK.novo?'Nota acrescentada. Ela fica colorida e guardada com a gravação.':'Nota corrigida. As corrigidas ficam coloridas e ficam guardadas com a gravação.'});
 
 // ---- Imprimir / PDF: a folha é redesenhada na largura do papel A4 e volta ao normal depois
 $('print').addEventListener('click',()=>window.print());

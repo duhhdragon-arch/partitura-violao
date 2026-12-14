@@ -13,7 +13,12 @@ export function tomNotas(ok){const h=new Float32Array(12);for(const q of ok)h[q.
 
 export const SH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],FL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 
-export const Q=[{s:'',iv:[0,4,7],b:0},{s:'m',iv:[0,3,7],b:0},{s:'7',iv:[0,4,7,10],b:-.04},{s:'m7',iv:[0,3,7,10],b:-.04}];
+// Tipos de acorde. Os 4 primeiros são os de sempre (o índice qi fica guardado nas gravações: tipo novo só entra no fim).
+// mi: conta como acorde maior (false) ou menor (true) para achar o tom; null não conta (diminuto).
+// b: viés no reconhecimento. Os tipos novos (14/12/2026: sus4, 9 = com nona, como na cifra brasileira, e diminuto) têm
+// viés maior que as sétimas, para o app só escrever "Csus4" quando o som pede mesmo; senão fica a tríade.
+export const Q=[{s:'',iv:[0,4,7],b:0,mi:false},{s:'m',iv:[0,3,7],b:0,mi:true},{s:'7',iv:[0,4,7,10],b:-.04,mi:false},{s:'m7',iv:[0,3,7,10],b:-.04,mi:true},
+ {s:'sus4',iv:[0,5,7],b:-.07,mi:false},{s:'9',iv:[0,2,4,7],b:-.07,mi:false},{s:'dim',iv:[0,3,6],b:-.07,mi:null}];
 
 export const TPL=[];Q.forEach((q,qi)=>{for(let r=0;r<12;r++){const v=new Float32Array(12);q.iv.forEach((i,j)=>[0,0,7,0,4].forEach((o,hh)=>v[(r+i+o)%12]+=(j==0?1:.85)*.6**hh));let n=Math.hypot(...v);TPL.push({r,qi,v:v.map(x=>x/n),b:q.b})}});
 
@@ -21,7 +26,11 @@ export const flatKey=k=>{const r=(k.r+st.tr+120)%12;return k.mi?[2,7,0,5,10,3].i
 
 export const nm=(r,fl)=>(fl?FL:SH)[(r+st.tr+120)%12];
 
-export const chName=(t,fl)=>t?nm(t.r,fl)+Q[t.qi].s:'—';
+// bx: baixo trocado (C/E). Só aparece quando é uma nota do acorde que não é a tônica.
+export const chName=(t,fl)=>t?nm(t.r,fl)+Q[t.qi].s+(t.bx!=null&&t.bx!==t.r?'/'+nm(t.bx,fl):''):'—';
+// Acorde vindo de fora (gravação guardada): só passa {r, qi, bx} com números válidos; o resto vira "sem acorde"
+export const acValido=t=>t&&Number.isInteger(t.r)&&t.r>=0&&t.r<12&&Number.isInteger(t.qi)&&Q[t.qi]?
+ {r:t.r,qi:t.qi,...(Number.isInteger(t.bx)&&t.bx>=0&&t.bx<12&&t.bx!==t.r?{bx:t.bx}:{})}:null;
 
 // Tom para a voz de quem canta (14/12/2026, ideia 15). mel = [grave, agudo] da melodia no tom original (MIDI, como soa);
 // voz = [grave, agudo] confortável de quem canta. Tenta as transposições de −6 a +6 (e a melodia uma oitava acima ou abaixo,

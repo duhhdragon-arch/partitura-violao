@@ -5,6 +5,9 @@ import {$} from './dom.js';
 import {TB,kb,pluck} from './sintese.js';
 import {PK,repUI} from './app.js';
 
+// Em qual pauta do sistema a nota vai (0 = de cima, 1 = clave de fá no piano): a que a IA escolheu (sf) ou pela altura escrita
+export const pautaDe=(nt,grand)=>nt.sf!==undefined?(grand?nt.sf:0):grand&&nt.m+st.tr+trEsc()<60?1:0;
+export const melGrand=()=>prof().clef=='grand'&&st.mode=='melodia'&&st.ins!='voz';
 export function render(){
  const A=st.A;if(!A)return;const fl=flatKey(A.key);
  $('kKey').textContent=nm(A.key.r,fl)+(A.key.mi?' menor':' maior');$('kBpm').textContent=A.bpm+' bpm';$('kBars').textContent=A.bars.length+(A.bars.length==1?' compasso':' compassos');$('kTr').textContent=(st.tr>0?'+':'')+st.tr;$('kTrW').hidden=!st.tr;
@@ -35,7 +38,11 @@ export function render(){
    const cf=Math.round(Math.max(10,Math.min(17,step*.55)));
    b.ch.forEach(c=>{if(!c.solo&&(c.t||st.ins!='voz'))g+=`<text x="${X(c.pos)-4}" y="${top-14}" font-family="Archivo" font-weight="800" font-size="${cf}"${c.ed?' style="fill:var(--acc)"':''}>${chName(c.t,fl)}</text>`});
    if(st.mode=='cifra'){for(let p=0;p<st.bpb;p++){const x=X(p)+2;g+=`<line x1="${x-5}" y1="${midY+6}" x2="${x+5}" y2="${midY-6}" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>`}}
-   else{let hits='';b.notes.forEach((nt,j)=>{const s=nt.sf!==undefined?SV[grand?nt.sf:0]:grand&&nt.m+st.tr+I.tr<60?SV[1]:SV[0],x=X(nt.pos)+4,n=note(x,nt,fl,s.y,G,s.b,I.tr);
+   else{let hits='';
+    // Espaço vazio da pauta (14/12/2026): tocar acrescenta uma nota ali (tempo pela posição, altura pela linha ou espaço).
+    // Fica por baixo das notas; os números (x da posição 0, largura do tempo, linha de baixo) vão nos data- para o clique.
+    SV.forEach((s,si2)=>{const y0=si2==0?top-6:s.y-24,y1=s.y+4*G+24;g+=`<rect class="ehit" data-b="${bi}" data-s="${si2}" data-x="${X(0)+4}" data-st="${step}" data-y="${s.y+4*G}" data-bs="${s.b}" x="${X(0)-10}" y="${y0}" width="${x0+bw-X(0)+6}" height="${y1-y0}"/>`});
+    b.notes.forEach((nt,j)=>{const s=SV[pautaDe(nt,grand)],x=X(nt.pos)+4,n=note(x,nt,fl,s.y,G,s.b,I.tr);
      g+=nt.ed?`<g style="color:var(--acc)">${n}</g>`:n;
      // Área de toque da nota (05/12/2026): para corrigir a altura ou apagar. Na pauta de cima começa abaixo da área do acorde.
      const w=Math.max(12,Math.min(24,step*.5)),y0=s===SV[0]?top-6:s.y-24,y1=s.y+4*G+24;
@@ -80,23 +87,29 @@ export function cursor(bi,t){const r=bi>=0?document.querySelector('.hl[data-b="'
 // Abertas para os acordes comuns; o resto vira pestana na forma de Mi (tônica na 6ª) ou de Lá (tônica na 5ª), a que ficar mais perto da cabeça.
 export const ABERTOS={'0:0':[-1,3,2,0,1,0],'0:2':[-1,3,2,3,1,0],'2:0':[-1,-1,0,2,3,2],'2:1':[-1,-1,0,2,3,1],'2:2':[-1,-1,0,2,1,2],'2:3':[-1,-1,0,2,1,1],
  '4:0':[0,2,2,1,0,0],'4:1':[0,2,2,0,0,0],'4:2':[0,2,0,1,0,0],'4:3':[0,2,0,0,0,0],'7:0':[3,2,0,0,0,3],'7:2':[3,2,0,0,0,1],
- '9:0':[-1,0,2,2,2,0],'9:1':[-1,0,2,2,1,0],'9:2':[-1,0,2,0,2,0],'9:3':[-1,0,2,0,1,0],'11:2':[-1,2,1,2,0,2]};
-export const FORMA_MI=[[0,2,2,1,0,0],[0,2,2,0,0,0],[0,2,0,1,0,0],[0,2,0,0,0,0]],FORMA_LA=[[-1,0,2,2,2,0],[-1,0,2,2,1,0],[-1,0,2,0,2,0],[-1,0,2,0,1,0]];
+ '9:0':[-1,0,2,2,2,0],'9:1':[-1,0,2,2,1,0],'9:2':[-1,0,2,0,2,0],'9:3':[-1,0,2,0,1,0],'11:2':[-1,2,1,2,0,2],
+ // sus4, 9 (com nona) e dim abertos (14/12/2026)
+ '2:4':[-1,-1,0,2,3,3],'4:4':[0,2,2,2,0,0],'9:4':[-1,0,2,2,3,0],'0:5':[-1,3,2,0,3,0],'4:5':[0,2,2,1,0,2],'7:5':[3,2,0,2,0,3],'9:5':[-1,0,2,4,2,0],
+ '2:6':[-1,-1,0,1,3,1],'4:6':[0,1,2,0,-1,-1],'9:6':[-1,0,1,2,1,-1]};
+export const FORMA_MI=[[0,2,2,1,0,0],[0,2,2,0,0,0],[0,2,0,1,0,0],[0,2,0,0,0,0],[0,2,2,2,0,0],[0,2,2,1,0,2],[0,1,2,0,-1,-1]],
+ FORMA_LA=[[-1,0,2,2,2,0],[-1,0,2,2,1,0],[-1,0,2,0,2,0],[-1,0,2,0,1,0],[-1,0,2,2,3,0],[-1,0,2,4,2,0],[-1,0,1,2,1,-1]];
 export const CORDAS=[40,45,50,55,59,64];
 export function forma(r,q){const k=r+':'+q;if(ABERTOS[k])return{f:ABERTOS[k],pest:0};
  const fe=((r-4)%12+12)%12||12,fa=((r-9)%12+12)%12||12,e=fe<=fa;const f=e?fe:fa;
  return{f:(e?FORMA_MI:FORMA_LA)[q].map(v=>v<0?-1:v+f),pest:f}}
 // Notas de um acorde para tocar: violão = as cordas da forma (rasgueado); teclado = baixo + acorde na região média
-export const notasAcorde=(r,q)=>prof().clef=='g8'?forma(r,q).f.map((v,i)=>v<0?null:CORDAS[i]+v).filter(v=>v!==null):[48+r-12,...Q[q].iv.map(i=>60+r+i)];
+// bx (baixo trocado): no teclado, o baixo é ele; no violão, ele no grave (6ª ou 5ª corda) e a forma do acorde só acima dele
+export const notasAcorde=(r,q,bx)=>{if(prof().clef!='g8')return[36+(bx??r),...Q[q].iv.map(i=>60+r+i)];
+ const ns=forma(r,q).f.map((v,i)=>v<0?null:CORDAS[i]+v).filter(v=>v!==null);if(bx==null)return ns;const b=40+((bx-4+12)%12);return[b,...ns.filter(m=>m>b)]};
 export let somAcorde=null;
-export function playChord(r,q){tocaMs(notasAcorde(r,q))}
+export function playChord(r,q,bx){tocaMs(notasAcorde(r,q,bx))}
 // Toca notas (MIDI, altura real) no timbre do instrumento: o acorde da correção e a nota da correção de melodia
 export function tocaMs(ns){try{st.ctx=st.ctx||new AudioContext();st.ctx.resume();if(somAcorde)try{somAcorde.stop()}catch(e){}
  const vio=prof().clef=='g8',tim=vio?'':(TB[st.ins]?st.ins:'piano'),x=new Float32Array(Math.round((vio?1.8:1.6)*SR));
  ns.forEach((m,i)=>vio?pluck(x,i*Math.round(.022*SR),m,Math.round(1.6*SR),.25):kb(x,0,m,Math.round(1*SR),.2,tim));
  let mx=0;for(const v of x)mx=Math.max(mx,Math.abs(v));if(mx>0)for(let i=0;i<x.length;i++)x[i]*=.45/mx;
  const b=st.ctx.createBuffer(1,x.length,SR);b.copyToChannel(x,0);const s=st.ctx.createBufferSource();s.buffer=b;s.connect(st.ctx.destination);s.start();somAcorde=s}catch(e){}}
-export function hearChord(){playChord(PK.r,PK.q)}
+export function hearChord(){playChord(PK.r,PK.q,PK.bx)}
 // ---- Desenhos (SVG gerado só com números e nomes fixos)
 export function svgViolao(r,q){const {f,pest}=forma(r,q),on=f.filter(v=>v>0),base=Math.max(...on)>4?Math.min(...on):1,X=i=>14+i*15,Y=j=>24+j*17;
  let g=`<svg viewBox="0 0 106 116" role="img" aria-label="Posição no violão">`;
@@ -108,15 +121,16 @@ export function svgViolao(r,q){const {f,pest}=forma(r,q),on=f.filter(v=>v>0),bas
   else if(v==0)g+=`<circle cx="${X(i)}" cy="${Y(0)-9}" r="3.6" fill="none" stroke="currentColor" stroke-width="1.3"/>`;
   else if(v!=pest)g+=`<circle cx="${X(i)}" cy="${Y(v-base)+8.5}" r="5.4" fill="currentColor"/>`});
  return g+'</svg>'}
-export function svgTeclado(r,q){const WW=8,BW=5.4,on=new Set(Q[q].iv.map(i=>r+i)),WI=[0,0,1,1,2,3,3,4,4,5,5,6],BL={1:0,3:1,6:3,8:4,10:5};
+// Com baixo trocado, as teclas começam no baixo (a inversão: C/E = Mi Sol Dó)
+export function svgTeclado(r,q,bx){const WW=8,BW=5.4,on=new Set(Q[q].iv.map(i=>bx==null?r+i:bx+((r+i-bx)%12+12)%12)),WI=[0,0,1,1,2,3,3,4,4,5,5,6],BL={1:0,3:1,6:3,8:4,10:5};
  let w='',b='';for(let s=0;s<24;s++){const o=Math.floor(s/12),pc=s%12;
-  if(!(pc in BL)){const x=(o*7+WI[pc])*WW;w+=`<rect class="kw" x="${x}" y="0" width="${WW}" height="44"/>`;if(on.has(s))w+=`<circle class="kon${s==r?' krt':''}" cx="${x+WW/2}" cy="36" r="3.6"/>`}
-  else{const x=(o*7+BL[pc]+1)*WW-BW/2;b+=`<rect class="kbk" x="${x}" y="0" width="${BW}" height="27"/>`;if(on.has(s))b+=`<circle class="kon${s==r?' krt':''}" cx="${x+BW/2}" cy="21" r="2.6"/>`}}
+  if(!(pc in BL)){const x=(o*7+WI[pc])*WW;w+=`<rect class="kw" x="${x}" y="0" width="${WW}" height="44"/>`;if(on.has(s))w+=`<circle class="kon${s%12==r?' krt':''}" cx="${x+WW/2}" cy="36" r="3.6"/>`}
+  else{const x=(o*7+BL[pc]+1)*WW-BW/2;b+=`<rect class="kbk" x="${x}" y="0" width="${BW}" height="27"/>`;if(on.has(s))b+=`<circle class="kon${s%12==r?' krt':''}" cx="${x+BW/2}" cy="21" r="2.6"/>`}}
  return`<svg viewBox="-1 -1 114 47" role="img" aria-label="Teclas do acorde">${w}${b}</svg>`}
 // Quadro "Acordes desta música": um cartão por acorde diferente, na ordem em que aparecem (já transpostos)
 export function renderChords(fl){const A=st.A,box=$('chd');if(!A)return;const vist=new Set(),L=[];
- A.bars.forEach(b=>b.ch.forEach(c=>{if(!c.t)return;const r=(c.t.r+st.tr+120)%12,k=r+':'+c.t.qi;if(!vist.has(k)){vist.add(k);L.push([r,c.t.qi])}}));
+ A.bars.forEach(b=>b.ch.forEach(c=>{if(!c.t)return;const r=(c.t.r+st.tr+120)%12,bx=c.t.bx!=null&&c.t.bx!==c.t.r?(c.t.bx+st.tr+120)%12:null,k=r+':'+c.t.qi+':'+bx;if(!vist.has(k)){vist.add(k);L.push([r,c.t.qi,bx])}}));
  if(!L.length){box.innerHTML='';return}const vio=prof().clef=='g8',N=fl?FL:SH;
  box.innerHTML=`<h4>Acordes desta música <small>${vio?'posição no violão':'teclas no teclado (laranja = tônica)'} · toque para ouvir</small></h4><div class="chg">`+
-  L.map(([r,q])=>`<button type="button" class="cc" data-r="${r}" data-q="${q}" aria-label="Ouvir ${N[r]+Q[q].s}"><b>${N[r]+Q[q].s}</b>${vio?svgViolao(r,q):svgTeclado(r,q)}<small>${Q[q].iv.map(i=>N[(r+i)%12]).join(' · ')}</small></button>`).join('')+'</div>'}
-$('chd').addEventListener('click',e=>{const c=e.target.closest('.cc');if(c)playChord(+c.dataset.r,+c.dataset.q)});
+  L.map(([r,q,bx])=>{const nome=N[r]+Q[q].s+(bx==null?'':'/'+N[bx]);return`<button type="button" class="cc" data-r="${r}" data-q="${q}" data-x="${bx??''}" aria-label="Ouvir ${nome}"><b>${nome}</b>${vio?svgViolao(r,q):svgTeclado(r,q,bx)}<small>${Q[q].iv.map(i=>N[(r+i)%12]).join(' · ')}${bx==null?'':' · baixo '+N[bx]}</small></button>`}).join('')+'</div>'}
+$('chd').addEventListener('click',e=>{const c=e.target.closest('.cc');if(c)playChord(+c.dataset.r,+c.dataset.q,c.dataset.x===''||c.dataset.x==null?null:+c.dataset.x)});
