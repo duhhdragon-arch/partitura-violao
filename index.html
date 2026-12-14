@@ -93,16 +93,16 @@
 <section class="aba" id="pTreino" role="tabpanel" aria-labelledby="tbT" hidden>
 <div class="cards">
  <!-- Looper primeiro (09/12/2026, tio: "algumas coisas ficaram muito escondidas"): é o que ele mais usa no Estúdio. -->
- <div class="card lpCard"><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-2a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v2a4 4 0 0 1-4 4H4"/></svg></span><h2>Looper</h2><p>Grave alguns compassos que ficam repetindo (ou uma gravação contínua) e toque por cima, em camadas. Andamento, compasso, clique e bateria ficam lá dentro, no bloco Tempo.</p><button id="lpBtn" class="pri big" title="Grava alguns compassos e repete, para treinar por cima">Abrir o looper</button></div>
+ <div class="card lpCard"><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-2a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v2a4 4 0 0 1-4 4H4"/></svg></span><h2>Looper</h2><p class="ajd">Grave alguns compassos que ficam repetindo (ou uma gravação contínua) e toque por cima, em camadas. Andamento, compasso, clique e bateria ficam lá dentro, no bloco Tempo.</p><button id="lpBtn" class="pri big" title="Grava alguns compassos e repete, para treinar por cima">Abrir o looper</button></div>
 <!-- Estúdio em dois níveis (09/12/2026): o looper grande em cima; Metrônomo e Bateria abrem o painel deles aqui embaixo
      (um de cada vez, lembrado em partitura.estudio) e o Afinador abre a janela dele. Tocando, o botão mostra um ponto. -->
  <div class="stG" role="group" aria-label="Ferramentas do Estúdio"><button type="button" class="stB" id="stMet" aria-expanded="true" aria-controls="mCard"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l4 18H5z"/><path d="M12 15l5-8"/><path d="M7.5 15h9"/></svg><span>Metrônomo</span></button><button type="button" class="stB" id="stBat" aria-expanded="false" aria-controls="bCard"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="10" rx="8" ry="3"/><path d="M4 10v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/><path d="M6 2.5l9 5M18 2.5l-9 5"/></svg><span>Bateria</span></button><button type="button" class="stB" id="tunBtn" title="Afinador pelo microfone"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-6"/><path d="M12 6v1.5M6.3 8.8l1 1M17.7 8.8l-1 1"/></svg><span>Afinador</span></button></div>
- <div class="card met" id="mCard"><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l4 18H5z"/><path d="M12 15l5-8"/><path d="M7.5 15h9"/></svg></span><h2>Metrônomo</h2><p>Para treinar no tempo. É o mesmo andamento da gravação e do looper: mudou aqui, muda lá.</p>
+ <div class="card met" id="mCard"><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l4 18H5z"/><path d="M12 15l5-8"/><path d="M7.5 15h9"/></svg></span><h2>Metrônomo</h2><p class="ajd">Para treinar no tempo. É o mesmo andamento da gravação e do looper: mudou aqui, muda lá.</p>
   <div class="cnt"><div class="seg"><button id="tDn" aria-label="Mais lento">−</button><input id="tBpm" type="number" inputmode="numeric" min="40" max="200" value="80" aria-label="Andamento do metrônomo em bpm"><span class="u">bpm</span><button id="tUp" aria-label="Mais rápido">+</button></div>
   <button id="tTap" title="Bata no ritmo da música algumas vezes">Bater ritmo</button></div>
   <div class="tmr"><button id="tOuv" class="pri big" aria-pressed="false">▶︎ Tocar</button><span class="bts" id="tBt" aria-hidden="true"></span></div></div>
  <!-- Bateria (06/12/2026, pedido de um músico): levadas sintetizadas no próprio app. Andamento = o do metrônomo. -->
- <div class="card met bat" id="bCard" hidden><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="10" rx="8" ry="3"/><path d="M4 10v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/><path d="M6 2.5l9 5M18 2.5l-9 5"/></svg></span><h2>Bateria</h2><p>Uma levada para acompanhar, tocada aqui mesmo. O andamento é o mesmo do metrônomo: mudou aqui, muda lá.</p>
+ <div class="card met bat" id="bCard" hidden><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="10" rx="8" ry="3"/><path d="M4 10v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/><path d="M6 2.5l9 5M18 2.5l-9 5"/></svg></span><h2>Bateria</h2><p class="ajd">Uma levada para acompanhar, tocada aqui mesmo. O andamento é o mesmo do metrônomo: mudou aqui, muda lá.</p>
   <div class="bRow"><select id="bRit" aria-label="Ritmo da bateria"></select><button type="button" id="bSug" title="Volta ao andamento sugerido para este ritmo">Voltar</button></div>
   <small class="bInf" id="bInf"></small>
   <button type="button" id="bVira" class="tog bVira" aria-pressed="false" title="No último tempo de cada 4º compasso, uma virada de caixa e tons; o prato marca o 1 seguinte">Virada a cada 4 compassos</button>
@@ -110,14 +110,14 @@
   <label class="bVol"><span class="lbl">Volume</span><input type="range" id="bVol" min="0" max="100" step="5" value="80" aria-label="Volume da bateria"><output id="bVolV" for="bVol">80%</output></label>
   <label class="bVol"><span class="lbl">Ambiente</span><input type="range" id="bAmb" min="0" max="100" step="5" value="40" aria-label="Ambiente da bateria (reverberação da sala)" title="Quanto da sala aparece: 0 é a bateria seca"><output id="bAmbV" for="bAmb">40%</output></label></div>
   <div class="tmr"><button id="bTocar" class="pri big" aria-pressed="false">▶︎ Tocar</button><span class="bts" id="bBt" aria-hidden="true"></span></div>
-  <p class="bDica">Prefere a sua própria levada? Grave alguns compassos no looper, no modo Loop: ele fica repetindo enquanto você toca por cima. No looper, a bateria ligada toca junto como guia e não entra nas camadas (use fone de ouvido).</p></div>
+  <p class="bDica ajd">Prefere a sua própria levada? Grave alguns compassos no looper, no modo Loop: ele fica repetindo enquanto você toca por cima. No looper, a bateria ligada toca junto como guia e não entra nas camadas (use fone de ouvido).</p></div>
 </div>
 </section>
 <!-- Treino de ouvido (12/12/2026, pedido do tio): o app toca, a pessoa repete no instrumento (microfone) ou nas teclas. js/ouvido.js -->
 <section class="aba" id="pOuvido" role="tabpanel" aria-labelledby="tbO" hidden>
 <div class="cards">
  <div class="card ouCard"><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9a5.5 5.5 0 0 1 11 0c0 3.2-2.4 4.2-3.3 5.8-.8 1.4-.7 3.2-2.4 4.4a2.6 2.6 0 0 1-3.6-.6"/><path d="M9.6 9.2a2.4 2.4 0 0 1 4.8 0c0 1.4-1.4 1.8-1.8 2.9"/></svg></span><h2>Treino de ouvido</h2>
-  <p>O app toca e você responde: no instrumento (ligue Responder tocando, o microfone confere) ou nos botões aqui embaixo. A 1ª nota (ou o 1º acorde) aparece escrita e fica marcada no teclado. Cada resposta conta como uma tentativa, certa ou errada, e o placar mostra o seu aproveitamento. No 4º erro ele mostra a resposta e toca de novo.</p>
+  <p class="ajd">O app toca e você responde: no instrumento (ligue Responder tocando, o microfone confere) ou nos botões aqui embaixo. A 1ª nota (ou o 1º acorde) aparece escrita e fica marcada no teclado. Cada resposta conta como uma tentativa, certa ou errada, e o placar mostra o seu aproveitamento. No 4º erro ele mostra a resposta e toca de novo.</p>
   <div class="ouRow"><div class="seg" id="ouEx" role="group" aria-label="Exercício"><button type="button" data-e="int">Intervalos</button><button type="button" data-e="fra">Frases</button><button type="button" data-e="prog">Progressões</button></div>
    <div class="seg" id="ouNv" role="group" aria-label="Nível"><button type="button" data-n="0">Fácil</button><button type="button" data-n="1">Médio</button><button type="button" data-n="2">Difícil</button></div></div>
   <small class="ouNvI" id="ouNvI"></small>
@@ -178,7 +178,7 @@
 </form></dialog>
 <dialog id="tun" aria-labelledby="tunT"><form method="dialog">
  <h3 id="tunT">Afinador</h3>
- <p class="svI">Toque uma corda (ou nota) de cada vez, perto do microfone. Referência: Lá = 440 Hz.</p>
+ <p class="svI ajd">Toque uma corda (ou nota) de cada vez, perto do microfone. Referência: Lá = 440 Hz.</p>
  <div class="tbig"><b id="tnN">–</b><span id="tnO"></span></div>
  <div class="meter" aria-hidden="true"><i class="z"></i><i id="tnNd" class="nd"></i><span>−50</span><span>0</span><span>+50</span></div>
  <p class="tst" id="tnS" role="status">Esperando som…</p>
@@ -187,7 +187,7 @@
 </form></dialog>
 <dialog id="vz" aria-labelledby="vzT"><form method="dialog">
  <h3 id="vzT">Tom para a minha voz</h3>
- <p class="svI">Meça a sua voz uma vez: cante devagar do mais grave ao mais agudo que sai confortável (uma escala ou uma "sirene"). Depois o app diz em que tom a melodia da folha cabe nela. A extensão fica guardada só neste aparelho.</p>
+ <p class="svI ajd">Meça a sua voz uma vez: cante devagar do mais grave ao mais agudo que sai confortável (uma escala ou uma "sirene"). Depois o app diz em que tom a melodia da folha cabe nela. A extensão fica guardada só neste aparelho.</p>
  <div class="tbig" id="vzNb" aria-hidden="true" hidden><b id="vzN">–</b></div>
  <p class="tst" id="vzS" role="status"></p>
  <div class="vzE">
@@ -200,7 +200,7 @@
 </form></dialog>
 <dialog id="lp" aria-labelledby="lpT"><form method="dialog">
  <h3 id="lpT">Looper</h3>
- <p class="svI">Grave e treine por cima, em camadas. Escolha o modo abaixo.</p>
+ <p class="svI ajd">Grave e treine por cima, em camadas. Escolha o modo abaixo.</p>
 <!-- Mesa larga no PC (09/12/2026): duas colunas a partir de 1000 px. No celular as duas divs são display:contents
       e a ordem fica a de sempre. -->
  <div class="lpC1">
@@ -248,14 +248,14 @@
 </form></dialog>
 <dialog id="lpPj" aria-labelledby="lpPjT"><form method="dialog">
  <h3 id="lpPjT">Projetos do looper</h3>
- <p class="svI">Ficam só neste aparelho, com as camadas, os volumes e os ajustes. O último loop também volta sozinho quando você abre o looper.</p>
+ <p class="svI ajd">Ficam só neste aparelho, com as camadas, os volumes e os ajustes. O último loop também volta sozinho quando você abre o looper.</p>
  <div id="lpPjS" class="lpPjS"><label class="fld"><span class="lbl">Salvar o loop atual como</span><input id="lpPjN" maxlength="60" autocomplete="off" enterkeyhint="done"></label><button type="button" class="pri" id="lpPjG">Salvar</button></div>
  <div id="lpPjL" class="gvL"></div>
  <div class="acts"><button value="x" class="push">Fechar</button></div>
 </form></dialog>
 <dialog id="gv" aria-labelledby="gvT"><form method="dialog">
  <h3 id="gvT">Gravações</h3>
- <p class="svI">As últimas 8 gravações e arquivos abertos ficam guardados só neste aparelho, com as correções de acorde. Toque numa para abrir.</p>
+ <p class="svI ajd">As últimas 8 gravações e arquivos abertos ficam guardados só neste aparelho, com as correções de acorde. Toque numa para abrir.</p>
  <div id="gvL" class="gvL"></div>
  <div class="acts"><button type="button" id="gvDemo">Ver o exemplo</button><button value="x" class="pri push">Fechar</button></div>
 </form></dialog>

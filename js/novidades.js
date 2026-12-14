@@ -6,7 +6,11 @@ import {$} from './dom.js';
 import {aba} from './app.js';
 
 const ic=p=>`<svg viewBox="0 0 120 72" aria-hidden="true">${p}</svg>`;
-export const NOV={id:'2026-12-14',passos:[
+// 2026-12-14b: o passo do "?" entrou na frente dos 3 de 2026-12-14 (quem ainda não tinha visto aquelas, vê tudo junto)
+export const NOV={id:'2026-12-14b',passos:[
+ {t:'Menos texto na tela',d:'As explicações de cada parte (Looper, Metrônomo, Bateria, Treino de ouvido e as janelas) agora ficam guardadas atrás do botão "?" ao lado do título. Toque no "?" para ler como funciona e toque de novo para esconder. Assim os botões aparecem logo de cara, sem precisar rolar.',
+  img:ic('<rect x="14" y="8" width="92" height="56" rx="10" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="24" y="18" width="14" height="14" rx="4" fill="var(--acc)" opacity=".35"/><path d="M44 25h30" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="86" cy="25" r="8" fill="var(--acc)"/><text x="86" y="29" text-anchor="middle" font-size="11" font-weight="800" fill="#fff" font-family="Inter,sans-serif">?</text><rect x="24" y="42" width="34" height="12" rx="6" fill="currentColor" opacity=".8"/><rect x="62" y="42" width="34" height="12" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>'),
+  ir:'Mostrar onde fica',fn:()=>{aba('ouvido');const b=document.querySelector('#pOuvido .ajdB');if(b){b.scrollIntoView({block:'center'});b.focus()}}},
  {t:'Repetir um trecho',d:'Para treinar uma parte difícil: na aba Partitura, embaixo da velocidade, ligue Repetir trecho e escolha do compasso tal ao tal. O Ouvir fica dando a volta só nesse pedaço, sem emenda, e ele aparece marcado na folha. Junto com 85%, 70% ou 50%, dá para tirar a parte devagar. Se ligar com a música tocando, ele pega o compasso de agora e o seguinte.',
   img:ic('<g stroke="currentColor" stroke-width="1.5"><path d="M6 22h108M6 28h108M6 34h108M6 40h108M6 46h108"/><path d="M6 22v24M42 22v24M78 22v24M114 22v24"/></g><rect x="42" y="16" width="36" height="36" rx="4" fill="var(--acc)" opacity=".22"/><path d="M50 62h20a6 6 0 0 0 0-12" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linecap="round"/><path d="M54 57l-5 5 5 5" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'),
   ir:'Mostrar onde fica',fn:()=>{aba('folha');const r=$('rep');r.scrollIntoView({block:'center'});r.focus()}},

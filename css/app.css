@@ -420,3 +420,15 @@ html.vin,html.vin body{background:#0d1217}html.vin body>*:not(#vin){visibility:h
 .vzE .seg button{padding:0 12px}.vzE .u{min-width:3.6em;text-align:center;font:700 15px Inter,sans-serif;display:inline-flex;align-items:center;justify-content:center}
 #vz .acts #vzMic{flex:1 1 100%;min-height:50px;font-size:16px}#vz .acts #vzMic[aria-pressed=true]{background:#d92b1e;border-color:#d92b1e;color:#fff}
 .vzR{font-size:14px;line-height:1.45;margin:4px 0;min-height:1.4em}
+
+/* Ajuda escondida atrás do "?" no título (14/12/2026). Alvo de toque de 44 px, círculo de 28 px desenhado por dentro. */
+:is(h2,h3):has(>.ajdB){display:flex;align-items:center;gap:2px}
+:is(h2,h3)>.ajdB{flex:none;width:44px;height:44px;min-height:44px;padding:0;margin:-8px -8px -8px 0;border:0;background:none;border-radius:50%;
+ display:inline-grid;place-items:center;font:800 15px/1 Inter,sans-serif;color:var(--mute);position:relative}
+:is(h2,h3)>.ajdB::before{content:"";position:absolute;inset:8px;border:1.5px solid currentColor;border-radius:50%}
+:is(h2,h3)>.ajdB:hover{color:var(--acc)}
+:is(h2,h3)>.ajdB[aria-expanded=true]{color:var(--accon);background:radial-gradient(circle,var(--acc) 0 13.5px,transparent 14.5px)}:is(h2,h3)>.ajdB[aria-expanded=true]::before{border-color:var(--acc)}
+:is(h2,h3)>.ajdB:focus-visible{outline:2px solid var(--acc);outline-offset:-4px}
+.ajd:not([hidden]){animation:ajdIn .18s ease-out}@keyframes ajdIn{from{opacity:0;transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){.ajd{animation:none!important}}
+@media print{.ajdB{display:none}}
