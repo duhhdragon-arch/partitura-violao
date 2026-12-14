@@ -30,16 +30,24 @@ $('inSel').addEventListener('change',e=>{IN_ID=e.target.value;inSalva();ajResumo
 if(typeof navigator!='undefined'&&navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',inLista);
 inLista();
 export let R={on:false};
+// RF.fakeIn(ctx, {t1, spb, n}): só nos testes (127.0.0.1), troca o microfone por um som pronto (ex.: a contagem com atraso conhecido)
+export const RF={fakeIn:null};
 export async function recStart(){
  pvStop();batPara(); // a bateria também para: o microfone ouviria (e a contagem marca o tempo)
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('msg').textContent='Este navegador não deixa usar o microfone. Abra pelo site (https) no Chrome ou Safari.';return}
  let ms;try{ms=await pedeMic()}catch(e){$('msg').textContent='Microfone bloqueado. Libere o acesso nas permissões do navegador (dentro do Claude ele não funciona: use o site).';return}
- stop();const ctx=new AudioContext();await ctx.resume();const src=ctx.createMediaStreamSource(ms),sp=ctx.createScriptProcessor(4096,1,1),mute=ctx.createGain();mute.gain.value=0;
+ stop();const ctx=new AudioContext();await ctx.resume();const mute=ctx.createGain();mute.gain.value=0;
+ // Captura (14/12/2026): AudioWorklet (o mesmo processador do looper, js/lp-worklet.js), que manda cada bloco com o quadro
+ // exato do relógio do áudio. Antes era o ScriptProcessorNode (obsoleto), cuja hora era a do callback (~10 ms fixos de erro
+ // no corte da contagem). Navegador sem AudioWorklet (Safari antigo) ou se o módulo não carregar: o caminho antigo.
+ let wk=null;if(window.AudioWorkletNode)try{await ctx.audioWorklet.addModule('js/lp-worklet.js');wk=new AudioWorkletNode(ctx,'lp-rec',{numberOfInputs:1,numberOfOutputs:1,channelCount:1,channelCountMode:'explicit'})}catch(e){wk=null}
+ const sp=wk?null:ctx.createScriptProcessor(4096,1,1);
  // Contagem: agenda os cliques no relógio do áudio (preciso) e só guarda o som a partir de PRE s antes do fim da contagem
  const met=st.cnt.on&&st.cnt.met,bpm=st.cnt.on?st.cnt.bpm:0,spb=bpm?60/bpm:0,t1=ctx.currentTime+.2,cEnd=bpm?t1+st.bpb*spb:0;
  if(bpm)for(let i=0;i<st.bpb;i++){clickAt(ctx,t1+i*spb,i==0);setTimeout(()=>{if(R.on&&R.cut){$('lvC').textContent=i+1;pop($('lvC'))}},Math.max(0,(t1+i*spb-ctx.currentTime)*1000))}
  const lat=(ctx.outputLatency||0)+(ctx.baseLatency||0)+((ms.getAudioTracks()[0]?.getSettings?.().latency)||0);
- R={on:true,lat,ctx,ms,sp,src,chunks:[],len:0,rate:ctx.sampleRate,hist:[],last:'',t0:performance.now()+Math.max(0,cEnd-ctx.currentTime)*1000,cut:bpm?cEnd-PRE:0,grid:bpm,met,
+ const src=RF.fakeIn?RF.fakeIn(ctx,{t1,spb,n:bpm?st.bpb:0}):ctx.createMediaStreamSource(ms);
+ R={on:true,lat,ctx,ms,sp:wk||sp,src,chunks:[],len:0,rate:ctx.sampleRate,hist:[],last:'',t0:performance.now()+Math.max(0,cEnd-ctx.currentTime)*1000,cut:bpm?cEnd-PRE:0,grid:bpm,met,
   pc:[],pcl:0,cl:bpm?{t1,spb,cut:cEnd-PRE}:null};
  // Metrônomo: agendador com folga (o setInterval só acorda; quem marca a hora exata é o relógio do áudio)
  if(met){let k=st.bpb;R.mt=setInterval(()=>{while(t1+k*spb<ctx.currentTime+.15){clickAt(ctx,t1+k*spb,k%st.bpb==0,.7);k++}},40)}
@@ -47,12 +55,15 @@ export async function recStart(){
  const bx=$('lvB');bx.innerHTML='<i></i>'.repeat(st.bpb);bx.hidden=!bpm;
  if(bpm){const dots=[...bx.children];const pulse=()=>{if(!R.on)return;const i=Math.floor((ctx.currentTime-t1)/spb);
   if(!met&&i>=st.bpb){bx.hidden=true;return}dots.forEach((d,j)=>d.classList.toggle('on',i>=0&&j==i%st.bpb));R.raf=requestAnimationFrame(pulse)};pulse()}
- sp.onaudioprocess=e=>{if(!R.on)return;let d=new Float32Array(e.inputBuffer.getChannelData(0));
+ // d: amostras; tS: hora (relógio do áudio) da 1ª amostra do bloco
+ const recebe=(d,tS)=>{if(!R.on)return;
   // O som da contagem não entra na gravação, mas fica guardado à parte (R.pc) para medir o atraso (latConta)
-  if(R.cut){const tE=ctx.currentTime,tS=tE-d.length/R.rate;if(tE<=R.cut){R.pc.push(d);R.pcl+=d.length;return}
+  if(R.cut){const tE=tS+d.length/R.rate;if(tE<=R.cut){R.pc.push(d);R.pcl+=d.length;return}
    if(tS<R.cut){const k=Math.floor((R.cut-tS)*R.rate);R.pc.push(d.slice(0,k));R.pcl+=k;d=d.slice(k)}R.cut=0;$('lvH').textContent='';$('lvC').textContent='…'}
   R.chunks.push(d);R.len+=d.length;if(R.len>R.rate*240)recStop()};
- src.connect(sp);sp.connect(mute);mute.connect(ctx.destination);
+ if(wk)wk.port.onmessage=e=>{const m=e.data;if(m&&m.d instanceof Float32Array&&Number.isFinite(m.f))recebe(m.d,m.f/R.rate)};
+ else sp.onaudioprocess=e=>{const d=new Float32Array(e.inputBuffer.getChannelData(0));recebe(d,ctx.currentTime-d.length/R.rate)};
+ src.connect(wk||sp);(wk||sp).connect(mute);mute.connect(ctx.destination);
  $('recL').textContent='Parar';$('rec').classList.add('on');$('recX').hidden=false;$('live').hidden=false;$('lvC').textContent=bpm?'':'…';$('lvH').textContent=bpm?'contagem: comece a tocar no próximo 1':'';
  $('msg').textContent=bpm?`Contando ${st.bpb} tempos a ${bpm} bpm. Comece a tocar logo depois.${met?' O metrônomo continua até você parar.':''}`:'Ouvindo. Toque a música e aperte Parar no fim.';
  R.lb=(ms.getAudioTracks()[0]?.label||'').trim();if(R.lb)$('msg').textContent+=` Som entrando por: ${R.lb}.`;

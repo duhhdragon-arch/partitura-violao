@@ -12,7 +12,7 @@ const FASE=async function(){const P=window.__P,st=P.st,$=id=>document.getElement
  const opc=id=>[...$(id).options].map(o=>o.textContent).join(',');
  // olha o compasso destacado por ms milissegundos; devolve a sequência sem repetições seguidas
  const olha=async ms=>{const seq=[];const fim=performance.now()+ms;while(performance.now()<fim){const o=document.querySelector('.hl.on');const b=o?+o.dataset.b+1:0;if(b&&seq[seq.length-1]!==b)seq.push(b);await esp(40)}return seq.join(' ')};
- $('tbF').click();await esp(200);
+ $('tbF').click();await esp(200);if(!st.demo){P.showDemo();await esp(1500)} // o perfil pode ter aberto a última gravação
  const n=st.A.bars.length,d=st.A.bars[1].t1-st.A.bars[0].t0;out.demo=n+' compassos, 2 compassos = '+d.toFixed(2)+' s';
  $('rep').click();await esp(50);out.ligaParado='pressed='+$('rep').getAttribute('aria-pressed')+' seletores visíveis='+!$('repF').hidden+' de='+$('repDe').value+' ao='+$('repAte').value+' marcados='+rp()+' (esperado 1,2)';
  $('repDe').value='4';$('repDe').dispatchEvent(new Event('change'));await esp(50);
@@ -21,6 +21,9 @@ const FASE=async function(){const P=window.__P,st=P.st,$=id=>document.getElement
  $('repAte').value='5';$('repAte').dispatchEvent(new Event('change'));await esp(50);out.volta='marcados='+rp()+' (esperado 5,6)';
  $('play').click();await esp(300);const s=st.src;
  out.fonte='loop='+s.loop+' loopStart='+s.loopStart.toFixed(3)+' (compasso 5 começa '+st.A.bars[4].t0.toFixed(3)+') loopEnd='+s.loopEnd.toFixed(3)+' (compasso 6 termina '+st.A.bars[5].t1.toFixed(3)+')';
+ // emenda: degrau da última amostra do trecho para a 1ª (a volta) com a mistura × sem ela (o áudio guardado)
+ {const y=s.buffer.getChannelData(0),x=st.buf,r=s.buffer.sampleRate,a0=Math.round(s.loopStart*r),e0=Math.round(s.loopEnd*r),pas=[];for(let i=a0+1;i<e0;i+=7)pas.push(Math.abs(x[i]-x[i-1]));pas.sort((p,q)=>p-q);
+  out.emenda='degrau na volta '+Math.abs(y[e0-1]-y[a0]).toFixed(4)+' (sem a mistura '+Math.abs(x[e0-1]-x[a0]).toFixed(4)+'; o próprio áudio ali: '+Math.abs(x[a0]-x[a0-1]).toFixed(4)+'; passo típico '+pas[pas.length>>1].toFixed(4)+') · antes do começo igual: '+(Math.abs(y[e0-1]-x[a0-1])<.02)+' · guardado intacto: '+(x[e0-1]!==y[e0-1]||x[e0-2]!==y[e0-2])}
  out.toca100=await olha(d*2.3*1000)+'  (esperado só 5 6, dando a volta 2×)';
  // 50%: o trecho leva o dobro
  document.querySelector('#vel [data-v="0.5"]').click();let k=0;while((!st.src||st.vp!==.5)&&k++<200)await esp(50);

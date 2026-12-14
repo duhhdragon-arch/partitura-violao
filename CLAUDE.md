@@ -213,6 +213,12 @@ Para tirar música de ouvido. Seletor `#vel` (100 / 85 / 70 / 50%, `data-v`) log
 - `pautaDe(nt, grand)` e `melGrand()` (pauta.js): a regra de qual pauta, num lugar só (render e janela).
 - `testes/teste26.js` (Chrome, IA na demo do piano): nova nota no Sol4 pelo toque, Cancelar não acrescenta, +½ e Aplicar, tocar no mesmo tempo abre a existente, maior duração permitida + nota junto (68,72), clave de fá (Sol2, `sf` 1), coloridas, transpor não muda o guardado; CSP só com o bloqueio esperado do tf.
 
+## Gravação pelo AudioWorklet e emenda do Repetir trecho (14/12/2026)
+- **Captura** (`recStart`, gravar.js): `AudioWorkletNode` com o mesmo processador do looper (`js/lp-worklet.js`, `'lp-rec'`), que manda blocos de ~2048 amostras com o quadro exato (`currentFrame`) da 1ª amostra; `recebe(d, tS)` faz o corte da contagem (`R.cut`, `R.pc`) com essa hora. Antes: `ScriptProcessorNode` (obsoleto), hora = a do callback. Sem `AudioWorkletNode` ou se o módulo não carregar: o caminho antigo continua. `R.sp` é o nó que estiver em uso (o `recEnd` desliga).
+- **Gancho de teste** `RF.fakeIn(ctx, {t1, spb, n})` (só em 127.0.0.1, como o `LP.fakeIn`): troca o microfone; `__P` ganhou `RF`, `R` (getter, porque o `R` é reatribuído a cada gravação) e `showDemo`. `testes/teste28.js`: a contagem passando por um `DelayNode` de 150/390/600 ms + um acorde por tempo; o atraso medido (`latConta`) sai com **1 ms** de erro nos três, e sem AudioWorklet (forçado) cai no ScriptProcessor e mede 249 para 250. `teste8` tudo ok. O `cdp3` grava certo mas quebra na captura de tela de um elemento (`shot`); **já quebrava antes** desta mudança (conferido na cópia do commit anterior).
+- **Emenda do Repetir trecho**: na cópia que vai tocar (não no áudio guardado), os últimos `REP_F` = 20 ms do trecho viram mistura em potência igual (cos/sen) com os 20 ms ANTES do começo dele; `loopStart`/`loopEnd` em amostras exatas. A volta passa a ter o degrau que o próprio áudio tem ali (`teste21`: 0,0527 × 0,0525 do áudio; sem a mistura, 0,1252). Áudio novo também volta o trecho para os compassos 1–2 (antes ficava preso no de uma música curta).
+- Novidades `2026-12-14c` (acordes, nota nova/duração, MusicXML; a anterior virou `NOV_7`).
+
 ## Baixar MusicXML (14/12/2026, ideias 3, 9 e 17)
 - Botão `#mxml` em "Levar a música", ao lado do MIDI; `xmlDe(A, nome, hoje)` em `js/musicxml.js` (núcleo). MusicXML 4.0 `score-partwise`, uma parte, 2 divisões por semínima. Arquivo `.musicxml` sem compressão (`application/vnd.recordare.musicxml+xml`), pelo `enviaArq`.
 - Diferente do MIDI, leva a **cifra como cifra** (`<harmony>`: kind major/minor/dominant/minor-seventh/suspended-fourth/diminished; o "9" é major + `<degree>` add 9; baixo trocado em `<bass>`; `<offset>` quando muda no meio do compasso; acorde que continua no compasso seguinte é escrito de novo no tempo 1, como na folha; solo não escreve nada) e a **escrita** com ♯/♭ do tom (`flatKey`, armadura de `armadura()` do midi.js, agora exportada).
@@ -359,6 +365,8 @@ Rodar da pasta do projeto. Os testes 2 a 5 carregam núcleo + `js/app.js` por `t
 - `node testes/teste13.js <pasta que contém partitura-violao/> <porta> [atraso ms]`: gravação contínua (perfil novo ou qualquer, ele escolhe o modo).
 - `node testes/teste18.js <pasta que contém partitura-violao/> <porta> [atraso ms]`: contínua sem metrônomo (perfil novo).
 - `node testes/teste20.js <pasta que contém partitura-violao/> <porta> [pasta das capturas]`: histórico e padrões de erro do treino de ouvido (perfil novo).
+- `node testes/teste24.mjs` (acordes novos, núcleo), `node testes/teste27.mjs` (MusicXML, núcleo): rápidos, sem Chrome.
+- `node testes/teste25.js`, `teste26.js`, `teste28.js` `<pasta que contém partitura-violao/> <porta>`: janela de acorde/MusicXML, nota nova/duração (precisa do piano: o teste escolhe), gravação pelo AudioWorklet com atraso conhecido.
 - `node testes/teste19.js <pasta que contém partitura-violao/> <porta> [pasta das capturas]`: treino de ouvido (perfil novo; ~1,5 min).
 - **Consertados (12/12/2026)**: os testes Node 2, 3, 4 e 12 tinham parado (stub de DOM sem `document.documentElement` e a regex que cortava a abertura do `js/app.js` exigia que ela fosse a última linha). Agora o corte é `gancho(js, '{...}')` de `testes/carrega.js`: troca só a abertura (`setIns(st.ins);` … linha do `vinCalmo`) pelo objeto `T` e **falha com mensagem** se não achar. Conferido contra o código de 1ddf101 com os mesmos testes: `teste2` idêntico, `teste4` idêntico (600/600 com os 5 timbres), `teste3` com a mesma variação aleatória de sempre, `teste12` com a matriz desta página.
 - `node testes/teste12.js index.html`: timbre errado, matriz 5×5 de perfis (~3 min).
@@ -409,7 +417,7 @@ Tudo em 25/11/2026.
 - O rastreador acompanha variação gradual (~±20% ao longo da música). Mudança brusca de andamento (ex.: "ritornello" lento → rápido) ainda pode errar.
 - Alto-falante de celular perde o grave e o baixo do acorde pode sair errado. Caixinha de som ajuda.
 - Compassos ainda não detectam anacruse (a música começa sempre no tempo 1).
-- `ScriptProcessorNode` é obsoleto. Migrar para `AudioWorklet`.
+- ~~`ScriptProcessorNode` é obsoleto~~: a gravação usa `AudioWorklet` desde 14/12/2026 (o ScriptProcessor fica só como reserva para navegador sem AudioWorklet).
 
 ## Próximos passos (ideias)
 1. Testar com gravações reais e ajustar limiares (silêncio 6% / faixa 4%, penalidade Viterbi 0,12, onset 1,6×, rastreador LAM 60 / MU 2–10).
