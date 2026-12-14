@@ -13,8 +13,9 @@ import {LP,notch,lpOnset,lpExporta,CT,lpCalT} from './looper.js';
 import {BAT,RIT,VOZ,passo,batPara} from './bateria.js';
 import {tunLe} from './afinador.js'; // liga os botões do afinador; tunLe só vai para o gancho de teste
 import {ouPara} from './ouvido.js'; // treino de ouvido (aba Ouvido)
+import {VZ,vzLe,faixaMel} from './voz.js'; // tom para a voz de quem canta (painel Mais)
 import './novidades.js'; // mini tutorial do que mudou, uma vez por versão
-export {PK,run,setSub,stop,aba,vaiFolha,showDemo,setIns}; // usados pelos outros módulos da tela
+export {PK,repUI,setMode,run,setSub,stop,aba,vaiFolha,showDemo,setIns}; // usados pelos outros módulos da tela
 
 // O núcleo só calcula (st.A); a tela desenha. As notas corrigidas à mão (st.ntSalvo) voltam por cima de toda análise
 // nova (a IA terminando de ler, reabrir a gravação), enquanto o número de compassos for o mesmo.
@@ -65,7 +66,7 @@ async function load(file){
   const x=r.getChannelData(0);vaiFolha();gvNovo(x,false);run(x)}catch(e){$('msg').textContent='Não consegui ler esse arquivo. Tente MP3, M4A, WAV ou um vídeo MP4.'}}
 
 // o (opcional, ao reabrir uma gravação guardada): {lagMul, ch (acordes por compasso, com as correções), ed, nt (notas), ned, msg}
-function run(x,o){st.buf=x;st.ntSalvo=o?ntValida(o.nt,o.ned):null;$("shr").disabled=!!st.demo;st.BP=null;st.tr=0;st.lagMul=1;$('msg').textContent='Analisando…';$('play').disabled=false;
+function run(x,o){st.buf=x;st.ntSalvo=o?ntValida(o.nt,o.ned):null;$("shr").disabled=!!st.demo;st.BP=null;st.tr=0;st.lagMul=1;$('msg').textContent='Analisando…';$('play').disabled=false;st.rep.on=false;
  setTimeout(()=>{let m=0;for(const v of x)m=Math.max(m,Math.abs(v));if(m>0&&m<.5){const g=.5/m;for(let i=0;i<x.length;i++)x[i]*=g}
   if(o&&o.lagMul>=.1&&o.lagMul<=10)st.lagMul=o.lagMul;
   st.F=frames(x);analyse();
@@ -88,10 +89,29 @@ async function velBuf(v){if(v===1)return st.buf;if(VEL.buf!==st.buf){VEL.buf=st.
  if(VEL.buf===st.buf)VEL.m.set(v,y);if(tk!==VEL.tk)return null;$('msg').textContent='';return y}
 function para(){if(st.src){const s=st.src;st.src=null;try{s.onended=null;s.stop()}catch(e){}}}
 function stop(){VEL.tk++;para();cancelAnimationFrame(st.raf);$('play').textContent='▶︎ Ouvir';document.querySelectorAll('.hl.on').forEach(r=>r.classList.remove('on'));cursor(-1)}
-const tAgora=()=>st.off+(st.ctx.currentTime-st.t0)*st.vp; // posição na música (s), em qualquer velocidade
-function play(){if(st.src||$('play').textContent==='Preparando…'){stop();return}toca(0)}
+// Posição na música (s), em qualquer velocidade. Repetindo um trecho, o áudio dá a volta sozinho (loopStart/loopEnd)
+// e a conta dá a mesma volta: passou do fim do trecho, volta para o começo dele.
+const tAgora=()=>{let t=st.off+(st.ctx.currentTime-st.t0)*st.vp;const L=st.lpT;if(L&&t>=L.b)t=L.a+(t-L.a)%(L.b-L.a);return t};
+function play(){if(st.src||$('play').textContent==='Preparando…'){stop();return}const L=repT();toca(L?L.a:0)}
+// Repetir trecho (14/12/2026, ideia 16b: tirar música de ouvido, junto com o "mais devagar"). st.rep = {on, de, ate} em
+// índices de compasso; não é guardado (cada música tem os seus compassos). repT() = o trecho em segundos da música.
+st.rep={on:false,de:0,ate:1};
+function repT(){const A=st.A;if(!st.rep.on||!A||!A.bars.length)return null;const n=A.bars.length,de=Math.min(st.rep.de,n-1),ate=Math.min(Math.max(st.rep.ate,de),n-1);
+ const a=A.bars[de].t0,b=A.bars[ate].t1;return b-a>.2?{a,b}:null}
+// Chamado no fim de cada render (pauta.js): o número de compassos pode ter mudado (½×, 2×, compasso, IA terminando)
+function repUI(){const A=st.A,n=A?A.bars.length:0,r=st.rep;if(!n)r.on=false;r.de=Math.max(0,Math.min(r.de,n-1));r.ate=Math.max(r.de,Math.min(r.ate,n-1));
+ $('rep').setAttribute('aria-pressed',r.on);$('rep').disabled=!n;$('repF').hidden=!r.on;if(!r.on)return;
+ for(const[id,v,lo]of[['repDe',r.de,0],['repAte',r.ate,r.de]]){const s=$(id);let h='';for(let i=lo;i<n;i++)h+=`<option value="${i}">${i+1}</option>`;if(s.dataset.k!==lo+'/'+n){s.innerHTML=h;s.dataset.k=lo+'/'+n}s.value=v}}
+// Trocou o trecho tocando: continua de onde está, se estiver dentro do trecho novo; senão, do começo dele
+function repMuda(){render();if(!st.src)return;const L=repT();let t=tAgora();if(L&&(t<L.a||t>=L.b))t=L.a;para();toca(t)}
+$('rep').addEventListener('click',()=>{const r=st.rep;r.on=!r.on;
+ if(r.on&&st.src&&st.A){const t=tAgora(),i=st.A.bars.findIndex(b=>t>=b.t0&&t<b.t1);if(i>=0){r.de=i;r.ate=Math.min(i+1,st.A.bars.length-1)}} // tocando: o compasso de agora e o seguinte
+ repMuda()});
+$('repDe').addEventListener('change',e=>{const v=+e.target.value;if(!Number.isInteger(v))return;const k=st.rep.ate-st.rep.de;st.rep.de=v;st.rep.ate=Math.max(v,Math.min(v+k,st.A.bars.length-1));repMuda()});
+$('repAte').addEventListener('change',e=>{const v=+e.target.value;if(!Number.isInteger(v))return;st.rep.ate=Math.max(st.rep.de,v);repMuda()});
 async function toca(de){const tk=++VEL.tk,v=st.vel;let x;try{x=await velBuf(v)}catch(e){x=null}if(!x||tk!==VEL.tk){if(tk===VEL.tk)stop();return}
  try{st.ctx=st.ctx||new AudioContext();st.ctx.resume();const b=st.ctx.createBuffer(1,x.length,SR);b.copyToChannel(x,0);const s=st.ctx.createBufferSource();s.buffer=b;s.connect(st.ctx.destination);
+  const L=repT();st.lpT=L&&de>=L.a&&de<L.b?L:null;if(st.lpT){s.loop=true;s.loopStart=L.a/v;s.loopEnd=Math.min(L.b/v,b.duration)}
   s.start(0,Math.min(de/v,b.duration));st.src=s;st.t0=st.ctx.currentTime;st.off=de;st.vp=v;s.onended=()=>{if(st.src===s)stop()};$('play').textContent='❚❚ Parar';cancelAnimationFrame(st.raf);tick()}
  catch(e){$('msg').textContent='O navegador não deixou tocar o áudio aqui.'}}
 // Trocar a velocidade tocando: continua do mesmo ponto da música, na velocidade nova
@@ -196,7 +216,7 @@ addEventListener('beforeprint',()=>{st.printW=700;render()});addEventListener('a
 // ---- Modo offline: o service worker guarda o app no aparelho (só funciona em HTTPS ou localhost)
 if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
-if(location.hostname=='127.0.0.1')window.__P={st,run,analyse,setMode,setIns,kb,pluck,forma,BPS,setSeed,LP,lpOnset,notch,lpCalT,CT,gvNovo,gvList,lpExporta,latConta,clickAt,BAT,RIT,VOZ,passo,tunLe};
+if(location.hostname=='127.0.0.1')window.__P={st,run,analyse,setMode,setIns,kb,pluck,forma,BPS,setSeed,LP,lpOnset,notch,lpCalT,CT,gvNovo,gvList,lpExporta,latConta,clickAt,BAT,RIT,VOZ,passo,tunLe,VZ,vzLe,faixaMel};
 // ---- Abas (29/11/2026). Gravar · Folha · Treino · Sobre. A aba atual fica no sessionStorage: sobrevive quando o Android
 // recarrega a aba do navegador, mas não vaza para outras abas nem fica guardada depois de fechar.
 const ABAS=['folha','treino','ouvido','sobre']; // folha = "Partitura" (gravar + folha), treino = "Estúdio", ouvido = treino de ouvido

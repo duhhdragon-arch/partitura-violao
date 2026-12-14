@@ -2,6 +2,7 @@
 import {SR,okIns,st,prof} from './estado.js';
 import {flatKey,nm,chName} from './harmonia.js';
 import {wav} from './dsp.js';
+import {midiDe} from './midi.js';
 import {$} from './dom.js';
 import {R,clampB} from './gravar.js';
 import {run,setSub,showDemo,stop,setIns,aba,vaiFolha} from './app.js';
@@ -14,7 +15,7 @@ export const nomeArq=t=>(t.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w
 // texto, sem o áudio). O compartilhar fica para celular e tablet (iPad se diz "Macintosh", mas tem tela de toque).
 const ua=navigator.userAgent||'',celular=/Android|iPhone|iPad|Mobile/i.test(ua)||navigator.maxTouchPoints>1&&/Macintosh/.test(ua);
 if(!celular){const t=[...($('shr').childNodes||[])].find(n=>n.nodeType==3&&n.textContent.trim());if(t)t.textContent='Baixar áudio';$('shr').title='Baixa o áudio desta gravação (WAV, na pasta Downloads)'}
-export async function enviaArq(arq,msg){const nome=arq.name,o=/^audio\//.test(arq.type)?'Áudio':'Arquivo';
+export async function enviaArq(arq,msg){const nome=arq.name,o=/\.wav$/i.test(nome)?'Áudio':'Arquivo';
  const baixar=m=>{const a=document.createElement('a'),u=URL.createObjectURL(arq);a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);msg(m)};
  if(!celular){baixar(`${o} baixado: ${nome} (fica na pasta Downloads). No WhatsApp do computador, use o clipe → Documento.`);return}
  if(navigator.canShare&&navigator.canShare({files:[arq]})){try{await navigator.share({files:[arq]});msg(o+' enviado para o app escolhido.')}
@@ -45,6 +46,12 @@ export async function zipStore(arqs){const te=new TextEncoder(),d=new Date(),par
  return new Blob([...partes,...cd,e],{type:'application/zip'})}
 $('shr').addEventListener('click',()=>{if(!st.buf||st.demo)return;
  const nome=nomeArq($('ttl').textContent);enviaArq(new File([wav(st.buf,SR)],nome,{type:'audio/wav'}),m=>{$('msg').textContent=m})});
+// Baixar MIDI (14/12/2026, ideia 17): a folha como está (correções e transposição incluídas) num .mid, ver js/midi.js.
+// Sem as notas lidas (só a Cifra aberta), vai só a harmonia, e a mensagem diz como levar a melodia também.
+$('midi').addEventListener('click',()=>{const A=st.A;if(!A||!A.bars.length){$('msg').textContent='Ainda não há folha para exportar.';return}
+ const t=$('ttl').textContent,r=midiDe(A,t.slice(0,80)),nome=nomeArq(t).replace(/\.wav$/,'.mid');
+ const falta=!r.notas&&st.mode=='cifra'&&st.ins!='voz'&&st.ins!='baixo'?' Foram só os acordes: para levar a melodia também, abra a Melodia, espere ler as notas e baixe de novo.':'';
+ enviaArq(new File([r.bytes],nome,{type:'audio/midi'}),m=>{$('msg').textContent=m+falta})});
 // ---- Gravações guardadas no aparelho (IndexedDB). Feedback do tio (28/11/2026): voltando do WhatsApp, a página recarregou
 // e a gravação sumiu; e apertar Gravar → Parar sem querer trocava a anterior. Agora as últimas GV_MAX ficam guardadas aqui.
 // Nada sai do aparelho. Duas "tabelas": meta (lista leve) e som (Int16 escalado pelo pico, para voltar igual e a análise sair igual).

@@ -3,7 +3,7 @@ import {SR,st,prof,BPS,trEsc} from './estado.js';
 import {SH,FL,Q,flatKey,nm,chName} from './harmonia.js';
 import {$} from './dom.js';
 import {TB,kb,pluck} from './sintese.js';
-import {PK} from './app.js';
+import {PK,repUI} from './app.js';
 
 export function render(){
  const A=st.A;if(!A)return;const fl=flatKey(A.key);
@@ -19,7 +19,7 @@ export function render(){
  const sys=[];for(let i=0;i<A.bars.length;i+=per)sys.push(A.bars.slice(i,i+per));
  const midY=top+2*G,out=[];
  sys.forEach((bs,si)=>{const lm=si==0?70:44,bw=(W-lm)/per;let g='<g>';
-  bs.forEach((b,k)=>{const bi=si*per+k;g+=`<rect class="hl" data-b="${bi}" x="${lm+k*bw}" y="${top-46}" width="${bw}" height="${last-top+86}" rx="6"/>`});
+  bs.forEach((b,k)=>{const bi=si*per+k;g+=`<rect class="hl${st.rep&&st.rep.on&&bi>=st.rep.de&&bi<=st.rep.ate?' rp':''}" data-b="${bi}" x="${lm+k*bw}" y="${top-46}" width="${bw}" height="${last-top+86}" rx="6"/>`});
   SV.forEach(s=>{const bot=s.y+4*G;
    for(let l=0;l<5;l++)g+=`<line x1="0" x2="${lm+bs.length*bw}" y1="${s.y+l*G}" y2="${s.y+l*G}" stroke="currentColor" stroke-width="1"/>`;
    if(s.c=='f')g+=`<text x="4" y="${s.y+G}" font-family="'Noto Music'" font-size="${4*G}">𝄢</text>`;
@@ -41,7 +41,7 @@ export function render(){
      const w=Math.max(12,Math.min(24,step*.5)),y0=s===SV[0]?top-6:s.y-24,y1=s.y+4*G+24;
      hits+=`<rect class="nhit" data-b="${bi}" data-n="${j}" x="${x-w/2}" y="${y0}" width="${w}" height="${y1-y0}" rx="5" tabindex="0" role="button" aria-label="Compasso ${bi+1}, nota ${nomesNota(nt.ms||[nt.m],fl)}. Corrigir nota"/>`});g+=hits}});
   out.push(`<svg viewBox="0 0 ${W} ${H}" height="${H}" style="color:var(--ink);--i:${si}" role="group" aria-label="Compassos ${si*per+1} a ${si*per+bs.length}">${g}</g></svg>`)});
- box.innerHTML=out.length?out.join(''):'<p>Nada reconhecido.</p>';renderChords(fl);
+ box.innerHTML=out.length?out.join(''):'<p>Nada reconhecido.</p>';renderChords(fl);repUI();
  if(st.mode=='melodia'&&!A.bars.some(b=>b.notes.length)&&!BPS.busy&&(st.BP||BPS.fail))$('msg').textContent='Nenhuma nota encontrada.'}
 // base = passo diatônico da linha de baixo da pauta (sol: E4 = 30; fá: G2 = 18); tr = semitons para escrever
 // Nome de nota com oitava, como aparece escrita (ex.: A4). m = altura real; soma a transposição e a do instrumento.

@@ -408,3 +408,15 @@ html.vin,html.vin body{background:#0d1217}html.vin body>*:not(#vin){visibility:h
 .velD{font-size:12px;color:var(--mute)}
 @media(max-width:420px){.velR .seg button{padding:0 10px}.velD{flex-basis:100%}}
 @media print{.velR{display:none}}
+/* Repetir trecho (14/12/2026): o Ouvir dá a volta entre dois compassos; o trecho fica marcado na pauta */
+.repR{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0 2px}
+.repR .tog .ic{width:18px;height:18px}
+.repF{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.repF select{min-height:44px;min-width:56px;font:inherit;font-weight:600;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:0 8px}
+.hl.rp{opacity:.45}.hl.rp.on{opacity:1}
+@media print{.repR{display:none}.hl.rp{opacity:0}}
+/* Tom para a minha voz (14/12/2026) */
+.vzE{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:4px 0 8px}
+.vzE .seg button{padding:0 12px}.vzE .u{min-width:3.6em;text-align:center;font:700 15px Inter,sans-serif;display:inline-flex;align-items:center;justify-content:center}
+#vz .acts #vzMic{flex:1 1 100%;min-height:50px;font-size:16px}#vz .acts #vzMic[aria-pressed=true]{background:#d92b1e;border-color:#d92b1e;color:#fff}
+.vzR{font-size:14px;line-height:1.45;margin:4px 0;min-height:1.4em}

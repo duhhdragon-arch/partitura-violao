@@ -22,3 +22,13 @@ export const flatKey=k=>{const r=(k.r+st.tr+120)%12;return k.mi?[2,7,0,5,10,3].i
 export const nm=(r,fl)=>(fl?FL:SH)[(r+st.tr+120)%12];
 
 export const chName=(t,fl)=>t?nm(t.r,fl)+Q[t.qi].s:'—';
+
+// Tom para a voz de quem canta (14/12/2026, ideia 15). mel = [grave, agudo] da melodia no tom original (MIDI, como soa);
+// voz = [grave, agudo] confortável de quem canta. Tenta as transposições de −6 a +6 (e a melodia uma oitava acima ou abaixo,
+// como homem cantando música escrita para voz de mulher) e fica com a de menor custo: semitom fora da voz pesa muito (10),
+// longe do meio da voz pesa pouco (0,15 por semitom), e mudar o tom ou a oitava custa um pouquinho (0,3 por semitom, 0,5 a
+// oitava), para não sugerir troca à toa. Devolve {k (a transposição), oit (−12, 0, 12), lo, hi (a melodia já na voz), fora}.
+export function tomVoz(mel,voz){let best=null;const mv=(voz[0]+voz[1])/2,mm=(mel[0]+mel[1])/2;
+ for(const oit of[0,-12,12])for(let k=-6;k<=6;k++){const s=k+oit,lo=mel[0]+s,hi=mel[1]+s,fora=Math.max(0,voz[0]-lo)+Math.max(0,hi-voz[1]);
+  const c=fora*10+Math.abs(mm+s-mv)*.15+Math.abs(k)*.3+(oit?.5:0);if(!best||c<best.c-1e-9)best={c,k,oit,lo,hi,fora}}
+ return best}
