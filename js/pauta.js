@@ -1,13 +1,10 @@
 // Desenho da folha (SVG): pauta, notas, cursor do Ouvir, folha "se escrevendo" e o quadro "Acordes desta música".
-import {SR,st,prof,BPS,trEsc} from './estado.js';
+import {SR,st,prof,BPS,trEsc,pautaDe} from './estado.js';
 import {SH,FL,Q,flatKey,nm,chName} from './harmonia.js';
 import {$} from './dom.js';
 import {TB,kb,pluck} from './sintese.js';
 import {PK,repUI} from './app.js';
 
-// Em qual pauta do sistema a nota vai (0 = de cima, 1 = clave de fá no piano): a que a IA escolheu (sf) ou pela altura escrita
-export const pautaDe=(nt,grand)=>nt.sf!==undefined?(grand?nt.sf:0):grand&&nt.m+st.tr+trEsc()<60?1:0;
-export const melGrand=()=>prof().clef=='grand'&&st.mode=='melodia'&&st.ins!='voz';
 export function render(){
  const A=st.A;if(!A)return;const fl=flatKey(A.key);
  $('kKey').textContent=nm(A.key.r,fl)+(A.key.mi?' menor':' maior');$('kBpm').textContent=A.bpm+' bpm';$('kBars').textContent=A.bars.length+(A.bars.length==1?' compasso':' compassos');$('kTr').textContent=(st.tr>0?'+':'')+st.tr;$('kTrW').hidden=!st.tr;

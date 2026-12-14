@@ -50,6 +50,10 @@ export const mono=()=>st.ins=='voz'||st.ins=='baixo';
 export const teclado=k=>k!='violao'&&k!='voz'&&k!='baixo';
 // Como escrever (só a pauta): a voz grave sai uma oitava acima, com clave de sol com 8 (st.vozGrave, calculado no render)
 export const trEsc=()=>st.ins=='voz'&&st.vozGrave?12:prof().tr;
+// Em qual pauta do sistema a nota vai (0 = de cima, 1 = clave de fá no piano): a que a IA escolheu (sf) ou pela altura escrita.
+// Um lugar só para o desenho (pauta.js), a janela da nota (app.js) e o MusicXML.
+export const pautaDe=(nt,grand)=>nt.sf!==undefined?(grand?nt.sf:0):grand&&nt.m+st.tr+trEsc()<60?1:0;
+export const melGrand=()=>prof().clef=='grand'&&st.mode=='melodia'&&st.ins!='voz';
 
 // Leitor de notas com IA (melodiaIA, na tela): busy = lendo agora; fail = 'webgl' | 'rede' | false
 export const BPS={busy:false,fail:false};

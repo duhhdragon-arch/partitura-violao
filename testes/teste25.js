@@ -1,6 +1,6 @@
 // Tipos de acorde novos na tela (14/12/2026): a janela de correção tem sus4, 9, dim e o Baixo (C/E); o nome aparece na
 // pauta e no quadro "Acordes desta música" (teclas começando no baixo), o cartão toca, o MIDI leva o marcador e o baixo
-// trocado no canal dos acordes; no violão o cartão mostra a forma; console e CSP limpos.
+// trocado no canal dos acordes; o MusicXML leva a cifra com o baixo; no violão o cartão mostra a forma; console e CSP limpos.
 // Uso: node testes/teste25.js <pasta que contém partitura-violao/> <porta do Chrome headless> [captura.png]
 const http=require('http'),fs=require('fs'),path=require('path');const root=path.resolve(process.argv[2]),port=+process.argv[3],CAP=process.argv[4];
 const T={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.woff2':'font/woff2','.svg':'image/svg+xml','.json':'application/json'};
@@ -37,6 +37,10 @@ const FASE=async function(){const P=window.__P,st=P.st,$=id=>document.getElement
  // nota 40 (Mi2) ligada no canal 3 (0x92)
  let baixoE=false;for(let i=0;i+2<by.length;i++)if(by[i]==0x92&&by[i+1]==40&&by[i+2]>0){baixoE=true;break}
  ok(temM&&baixoE,'midi',`marcadores Asus4/E, F9, Bdim: ${temM} · baixo Mi2 no canal dos acordes: ${baixoE}`);
+ // MusicXML: arquivo .musicxml com a cifra Asus4/E (kind sus4, baixo E)
+ {let bl=null;const c2=URL.createObjectURL;URL.createObjectURL=b=>{bl=b;return c2.call(URL,b)};$('mxml').click();await esp(200);URL.createObjectURL=c2;
+  const x=bl?await bl.text():'',ac=/<root-step>A<\/root-step><\/root><kind text="sus4">suspended-fourth<\/kind><bass><bass-step>E<\/bass-step>/.test(x);
+  ok(x.startsWith('<?xml')&&ac&&/MuseScore/.test($('msg').textContent),'musicxml',`${x.length} caracteres, Asus4/E como cifra: ${ac} · msg: ${$('msg').textContent}`)}
  // transpor +2: B/F#? (Asus4/E → Bsus4/F#)
  $('tU').click();await esp(50);$('tU').click();await esp(150);
  const pT=[...document.querySelectorAll('#score text')].map(x=>x.textContent).filter(s=>/sus4/.test(s));

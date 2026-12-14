@@ -3,6 +3,7 @@ import {SR,okIns,st,prof} from './estado.js';
 import {flatKey,nm,chName} from './harmonia.js';
 import {wav} from './dsp.js';
 import {midiDe} from './midi.js';
+import {xmlDe} from './musicxml.js';
 import {$} from './dom.js';
 import {R,clampB} from './gravar.js';
 import {run,setSub,showDemo,stop,setIns,aba,vaiFolha} from './app.js';
@@ -52,6 +53,11 @@ $('midi').addEventListener('click',()=>{const A=st.A;if(!A||!A.bars.length){$('m
  const t=$('ttl').textContent,r=midiDe(A,t.slice(0,80)),nome=nomeArq(t).replace(/\.wav$/,'.mid');
  const falta=!r.notas&&st.mode=='cifra'&&st.ins!='voz'&&st.ins!='baixo'?' Foram só os acordes: para levar a melodia também, abra a Melodia, espere ler as notas e baixe de novo.':'';
  enviaArq(new File([r.bytes],nome,{type:'audio/midi'}),m=>{$('msg').textContent=m+falta})});
+// Baixar MusicXML (14/12/2026): a mesma folha com claves, armadura, cifra (C/E, Csus4) e notas, para o MuseScore. Ver js/musicxml.js.
+$('mxml').addEventListener('click',()=>{const A=st.A;if(!A||!A.bars.length){$('msg').textContent='Ainda não há folha para exportar.';return}
+ const t=$('ttl').textContent,r=xmlDe(A,t.slice(0,80)),nome=nomeArq(t).replace(/\.wav$/,'.musicxml');
+ const falta=!r.notas&&st.mode=='cifra'&&st.ins!='voz'&&st.ins!='baixo'?' Foram só os acordes: para levar a melodia também, abra a Melodia, espere ler as notas e baixe de novo.':'';
+ enviaArq(new File([r.xml],nome,{type:'application/vnd.recordare.musicxml+xml'}),m=>{$('msg').textContent=m+falta+(r.notas||r.acordes?' Abra no MuseScore (Arquivo › Abrir).':'')})});
 // ---- Gravações guardadas no aparelho (IndexedDB). Feedback do tio (28/11/2026): voltando do WhatsApp, a página recarregou
 // e a gravação sumiu; e apertar Gravar → Parar sem querer trocava a anterior. Agora as últimas GV_MAX ficam guardadas aqui.
 // Nada sai do aparelho. Duas "tabelas": meta (lista leve) e som (Int16 escalado pelo pico, para voltar igual e a análise sair igual).

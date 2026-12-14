@@ -19,7 +19,7 @@ function faixa(ev){ev.sort((a,b)=>a.t-b.t||a.o-b.o);const out=[];let t=0;
  for(const e of ev){out.push(...vlq(e.t-t),...e.d);t=e.t}
  out.push(0,...meta(0x2F,[]));return[0x4D,0x54,0x72,0x6B,out.length>>>24&255,out.length>>>16&255,out.length>>>8&255,out.length&255,...out]}
 // Armadura: quantos ♯ (+) ou ♭ (−) tem o tom maior (ou o relativo maior do menor), com a escrita que a folha usa
-function armadura(key,fl){const R=((key.r+st.tr+(key.mi?3:0))%12+12)%12;
+export function armadura(key,fl){const R=((key.r+st.tr+(key.mi?3:0))%12+12)%12;
  const M={0:0,7:1,2:2,9:3,4:4,11:5,5:-1,10:-2,3:-3,8:-4};return R in M?M[R]:R==6?(fl?-6:6):(fl?-5:7)}
 const nota=(ev,ch,m,t0,t1,v)=>{m=Math.max(0,Math.min(127,Math.round(m)));if(t1<=t0)return;
  ev.push({t:t0,o:1,d:[0x90|ch,m,v]},{t:t1,o:0,d:[0x80|ch,m,0]})};

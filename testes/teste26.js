@@ -9,7 +9,7 @@ const srv=http.createServer((q,r)=>{let p=path.resolve(path.join(root,decodeURIC
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const FASE=async function(){const P=window.__P,st=P.st,$=id=>document.getElementById(id),esp=ms=>new Promise(r=>setTimeout(r,ms)),out={};let falhas=0;
  const ok=(c,k,txt)=>{if(!c)falhas++;out[k]=(c?'ok    ':'FALHA ')+txt};
- $('tbF').click();await esp(200);P.setMode('melodia');let k=0;while((!st.BP||P.BPS.busy)&&k++<600)await esp(100);await esp(300);
+ $('tbF').click();await esp(200);if(st.ins!='piano'){P.setIns('piano');await esp(1500)}P.setMode('melodia');let k=0;while((!st.BP||P.BPS.busy)&&k++<600)await esp(100);await esp(300);
  ok(!!st.BP,'ia',`IA leu ${st.BP?st.BP.length:0} notas`);
  // clica no espaço vazio do compasso b, pauta s, no tempo pos, no passo diatônico k (linha de baixo = base)
  const toca=(b,s,pos,passo)=>{const h=document.querySelector(`.ehit[data-b="${b}"][data-s="${s}"]`),sv=h.ownerSVGElement,ct=sv.getScreenCTM();

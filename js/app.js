@@ -1,12 +1,12 @@
 // Entrada do app: a tela principal (abas, Ouvir, Cifra/Melodia, transpor, correção de acorde, instrumento) e a
 // inicialização. O resto está nos módulos importados abaixo; o núcleo da análise não toca na tela.
-import {SR,okIns,st,prof,BPS,trEsc,teclado} from './estado.js';
+import {SR,okIns,st,prof,BPS,trEsc,teclado,pautaDe,melGrand} from './estado.js';
 import {SH,FL,Q,flatKey,acValido} from './harmonia.js';
 import {frames,latConta,estica} from './dsp.js';
 import {analise} from './analise.js';
 import {$} from './dom.js';
 import {clickAt,demo,kb,pluck,setSeed} from './sintese.js';
-import {render,cifraTxt,escreve,cursor,forma,hearChord,tocaMs,nomeNota,pautaDe,melGrand} from './pauta.js';
+import {render,cifraTxt,escreve,cursor,forma,hearChord,tocaMs,nomeNota} from './pauta.js';
 import {R,recStart,recCancel,recStop,pvStop,PV} from './gravar.js';
 import {gvList,gvNovo,gvMeta,gvAbrir} from './guardar.js';
 import {LP,notch,lpOnset,lpExporta,CT,lpCalT} from './looper.js';

@@ -22,6 +22,7 @@ App web que escuta **violão ou teclado** (microfone ao vivo ou arquivo de áudi
 | `js/bateria.js` | Bateria de acompanhamento (sons sintetizados, levadas, agendador; cartão do Estúdio e guia no looper). Ver "Bateria" |
 | `js/ouvido.js` | Treino de ouvido (aba Ouvido): intervalos, frases e progressões, aproveitamento, microfone. Ver "Treino de ouvido" |
 | `js/midi.js` | Núcleo (sem tela): a folha vira um arquivo .mid. Ver "Baixar MIDI" |
+| `js/musicxml.js` | Núcleo (sem tela): a folha vira um arquivo .musicxml (MuseScore). Ver "Baixar MusicXML" |
 | `js/voz.js` | Janela "Tom para a minha voz" (medir a extensão e sugerir o tom). Ver "Tom para a minha voz" |
 | `js/lp-worklet.js` | Processador do AudioWorklet do looper (antes era texto em Blob URL; arquivo próprio por causa da CSP) |
 | `sw.js` | Modo offline (service worker). Ver "Offline" abaixo |
@@ -212,6 +213,14 @@ Para tirar música de ouvido. Seletor `#vel` (100 / 85 / 70 / 50%, `data-v`) log
 - `pautaDe(nt, grand)` e `melGrand()` (pauta.js): a regra de qual pauta, num lugar só (render e janela).
 - `testes/teste26.js` (Chrome, IA na demo do piano): nova nota no Sol4 pelo toque, Cancelar não acrescenta, +½ e Aplicar, tocar no mesmo tempo abre a existente, maior duração permitida + nota junto (68,72), clave de fá (Sol2, `sf` 1), coloridas, transpor não muda o guardado; CSP só com o bloqueio esperado do tf.
 
+## Baixar MusicXML (14/12/2026, ideias 3, 9 e 17)
+- Botão `#mxml` em "Levar a música", ao lado do MIDI; `xmlDe(A, nome, hoje)` em `js/musicxml.js` (núcleo). MusicXML 4.0 `score-partwise`, uma parte, 2 divisões por semínima. Arquivo `.musicxml` sem compressão (`application/vnd.recordare.musicxml+xml`), pelo `enviaArq`.
+- Diferente do MIDI, leva a **cifra como cifra** (`<harmony>`: kind major/minor/dominant/minor-seventh/suspended-fourth/diminished; o "9" é major + `<degree>` add 9; baixo trocado em `<bass>`; `<offset>` quando muda no meio do compasso; acorde que continua no compasso seguinte é escrito de novo no tempo 1, como na folha; solo não escreve nada) e a **escrita** com ♯/♭ do tom (`flatKey`, armadura de `armadura()` do midi.js, agora exportada).
+- Alturas como **soam** (com `st.tr`); violão, baixo e voz grave usam clave com `clef-octave-change −1` (é assim que o MusicXML diz "escrito uma oitava acima"). Teclado com notas: pauta dupla (`<staves>2`, voz 1 na de cima, `<backup>`, voz 5 na de baixo), pela mesma regra do desenho: `pautaDe`/`melGrand` **mudaram para o `estado.js`** (um lugar só para pauta.js, app.js e musicxml.js). Sem notas: pausa de compasso inteiro (só a cifra).
+- Ritmo: nota cortada na próxima nota da mesma pauta (figura que cabe, `FIG` do melodia.js); buraco vira pausa, primeiro uma colcheia até o tempo (no contratempo) e depois a maior que cabe.
+- Título do usuário passa por `xmlEsc` (tira caractere de controle e escapa `& < > " '`): um nome com "<" não vira marcação no arquivo.
+- `testes/teste27.mjs` (Node, leitor de XML próprio por pilha de tags): bem formado, título escapado, armadura/modo/compasso/andamento, pauta dupla com a soma de cada pauta de cada compasso, cifras (inclusive C/E, sus4, 9, dim e offset), `<chord/>`, figuras e pausas, solo, transposição +2 (D/F#, Fá#4), Fá maior (Si♭), violão/baixo/voz, folha só de acordes, 3/4, análise sintetizada. `teste25` clica no botão. `sw.js` **v15**. **Falta abrir no MuseScore de verdade** (não há MuseScore nesta máquina).
+
 ## Repetir trecho, Baixar MIDI e Tom para a minha voz (14/12/2026, ideias 16b, 17 e 15)
 O autor mandou implementar direto ("se o tio não gostar, a gente tira"). Novidades `2026-12-14` (3 passos). `sw.js` **v14** (2 arquivos novos).
 - **Repetir trecho** (`#rep` + `#repF` com `#repDe`/`#repAte`, logo abaixo da velocidade): `st.rep = {on, de, ate}` em índices de compasso, **não guardado** e desligado a cada áudio novo (`run`). O Ouvir usa `loop`/`loopStart`/`loopEnd` do `AudioBufferSourceNode` na escala da velocidade (`a/v`, `b/v`): a volta é feita pelo próprio áudio, sem emenda nem atraso de `setTimeout`, e funciona em 85/70/50%. `tAgora()` dá a mesma volta na conta (`st.lpT`), então cursor e destaque acompanham. Ligar tocando pega o compasso de agora e o seguinte; mudar o "do" leva o "ao" junto (mesmo tamanho); o "ao" só oferece compassos a partir do "do". Trecho marcado na pauta (`.hl.rp`, some na impressão). `repUI()` (app.js) roda no fim de cada `render()` (o número de compassos muda com ½×, 2×, compasso, IA). Limitação: na emenda pode haver um estalinho se o compasso corta uma nota soando.
@@ -254,7 +263,7 @@ O tio pediu para não precisar escolher o timbre (e citou a voz). Proposta: modo
 - O registro só acontece em contexto seguro (HTTPS ou localhost).
 - Código do app (`index.html`, `css/`, `js/`): **rede primeiro**, com limite de 4 s, `cache:'no-cache'` (confere com o servidor por ETag em vez de usar o cache HTTP de 10 min do GitHub Pages) e cópia em cache como reserva. Por isso não é preciso mudar `CACHE` a cada atualização do app. Se só a página fosse rede primeiro, o celular podia juntar um `index.html` novo com um `js/app.js` velho.
 - Atualização testada (30/11/2026, perfil com o sw v3 recebendo a versão dividida): na 1ª visita ainda abre a página velha inteira (cache HTTP), sem misturar versões; da 2ª em diante, tudo novo, inclusive offline. Script fora do repositório.
-- Fontes, ícone e manifest: **cache primeiro**. Mudar `CACHE` (`partitura-vN`, hoje **v14**, desde o `js/midi.js` e o `js/voz.js` em 14/12/2026) quando a lista `ARQUIVOS` mudar **e sempre que algo em `bp/` mudar**.
+- Fontes, ícone e manifest: **cache primeiro**. Mudar `CACHE` (`partitura-vN`, hoje **v15**, desde o `js/musicxml.js` em 14/12/2026) quando a lista `ARQUIVOS` mudar **e sempre que algo em `bp/` mudar**.
 - `bp/` não está em `ARQUIVOS` (2 MB): é guardado na primeira vez que a Melodia abre e depois vem só do cache (cache primeiro, ignorando `?v=`). **Aconteceu no teste**: o navegador usou um `basic-pitch.js` velho do cache e a Melodia saiu errada. Por isso: trocar `CACHE` a cada mudança em `bp/`, e o código não depende de campos novos existirem (`q.o===0`, não `!q.o`).
 - Melodia offline: funciona depois da primeira vez com internet.
 - **Mesmo origin do Repertório Palco** (`duhhdragon-arch.github.io`): o CacheStorage é por origin, não por pasta. Cada app só apaga caches com o próprio prefixo (`partitura-` / `repertorio-`). Antes, o Repertório apagava tudo que não fosse dele; foi corrigido junto (v4). O mesmo vale para o `localStorage`: os dois apps enxergam as chaves um do outro, por isso as chaves têm prefixo (`partitura.*`, `repertorio_palco_*`).
@@ -405,13 +414,13 @@ Tudo em 25/11/2026.
 ## Próximos passos (ideias)
 1. Testar com gravações reais e ajustar limiares (silêncio 6% / faixa 4%, penalidade Viterbi 0,12, onset 1,6×, rastreador LAM 60 / MU 2–10).
 2. Diagramas feitos (violão e teclado, 25/11/2026). Falta tablatura (o afinador de baixo foi feito em 06/12/2026).
-3. PDF feito (impressão, 25/11/2026). Falta MusicXML para abrir no MuseScore.
+3. PDF feito (impressão, 25/11/2026). ~~MusicXML~~ (feito 14/12/2026).
 4. ~~Edição manual~~ (feito 25/11/2026). ~~Corrigir notas da melodia~~ (feito 05/12/2026). ~~Acrescentar nota e mudar duração~~ (feito 14/12/2026).
 5. ~~Mais tipos de acorde~~ (feito 14/12/2026: sus4, 9, dim, baixo trocado pela IA). Falta: aum, maj7, m9, sus2.
 6. Salvar músicas: feito via Repertório Palco (botão "Salvar no Repertório", 25/11/2026).
 7. ~~Basic Pitch no navegador~~ (feito 26/11/2026 para a Melodia). Versão multi-instrumento: separar com Demucs e transcrever com Basic Pitch / YourMT3 num servidor Python. A ordem "separar → transcrever" acumula erro, por isso os modelos conjuntos são melhores.
 8. Foco em música brasileira (sertanejo, MPB, pagode, louvor) como diferencial.
-9. Melodia: pausas e ligaduras; exportar MusicXML para o MuseScore.
+9. Melodia: pausas e ligaduras na folha do app (o MusicXML já escreve as pausas).
 11. **Entrada MIDI por cabo (ideia guardada em 26/11/2026, para depois)**: o teclado do tio tem (Bluetooth só recebe áudio; USB TO HOST com MIDI e áudio 2×2) e o celular é Android. Com cabo USB-B ↔ USB-C (OTG) no Chrome: Web MIDI → Melodia e cifra pelas teclas exatas, e áudio limpo e com pouco atraso para o looper. Antes de programar, ele testa o cabo em https://midi.city. Só ler MIDI, nunca enviar (sem sysex).
 10. Capotraste no violão ("Capo 2: formas de G"). (Os tipos de acorde do louvor entraram em 14/12/2026.)
 12. **Sala online (ideia do autor, 06/12/2026, para depois; viabilidade avaliada)**: o tio abre uma sala, amigos de outras cidades entram pelo link e produzem juntos. **Ao vivo não dá** (tocar junto precisa de < ~25 ms; a internet dá 50–150 ms, mais no celular). **Viável assíncrona**, no modelo BandLab: base guardada na sala, cada um grava a sua camada no looper e envia, todos ouvem a mistura, ajustam faders e exportam. Precisa de servidor (Supabase ou Firebase, plano grátis: login, arquivos, aviso em tempo real). Segurança/privacidade: voz é dado pessoal (LGPD), código de sala difícil de adivinhar + expiração + regras de acesso **no servidor**, opcional e explícito (o app hoje promete que o áudio não sai do aparelho). Passo zero: importar áudio no looper (06/12/2026); fazer a sala só se o grupo trocar arquivos com frequência.
@@ -419,7 +428,7 @@ Tudo em 25/11/2026.
 14. ~~Treino de ouvido~~ (feito 12/12/2026: aba Ouvido). Ideias para depois: maior × menor, qualidade de acorde (m, 7, dim), ditado rítmico, frase em tom menor.
 15. ~~Tom ideal para quem canta~~ (feito 14/12/2026: "Tom para a minha voz"). Ideia: guardar mais de uma voz ("Ana", "coral") e sugerir pela voz escolhida.
 16. ~~Ouvir mais devagar sem mudar o tom~~ (feito 12/12/2026, ver "Ouvir mais devagar"). ~~Repetir um trecho~~ (feito 14/12/2026).
-17. ~~Exportar MIDI~~ (feito 14/12/2026: "Baixar MIDI"). Falta MusicXML (ideia 3/9) para o MuseScore abrir com as claves e a cifra certinhas.
+17. ~~Exportar MIDI~~ e ~~MusicXML~~ (feitos 14/12/2026).
 18. **Harmonizar melodia**: cantar uma melodia nova e o app sugere acordes (para quem compõe).
 19. **Modelo de ameaças no README** (portfólio de segurança do autor): por que o áudio não sai do aparelho, o que a CSP bloqueia, arquivo importado como não confiável, privacidade da futura sala. Referência: Threat Modeling Manifesto, STRIDE.
 
