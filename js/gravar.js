@@ -36,7 +36,10 @@ export async function recStart(){
  pvStop();batPara(); // a bateria também para: o microfone ouviria (e a contagem marca o tempo)
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('msg').textContent='Este navegador não deixa usar o microfone. Abra pelo site (https) no Chrome ou Safari.';return}
  let ms;try{ms=await pedeMic()}catch(e){$('msg').textContent='Microfone bloqueado. Libere o acesso nas permissões do navegador (dentro do Claude ele não funciona: use o site).';return}
- stop();const ctx=new AudioContext();await ctx.resume();const mute=ctx.createGain();mute.gain.value=0;
+ // latencyHint 'playback' (17/12/2026): gravação do tio no Android com ~40 estalos em 100 s, todos na emenda de um bloco
+ // de 128 amostras (o processamento de áudio perdia o prazo e um bloco se perdia). Com o buffer pequeno do 'interactive'
+ // qualquer aperto do celular vira estalo; gravar não precisa de pouca latência (o atraso é medido na contagem, latConta).
+ stop();const ctx=new AudioContext({latencyHint:'playback'});await ctx.resume();const mute=ctx.createGain();mute.gain.value=0;
  // Captura (14/12/2026): AudioWorklet (o mesmo processador do looper, js/lp-worklet.js), que manda cada bloco com o quadro
  // exato do relógio do áudio. Antes era o ScriptProcessorNode (obsoleto), cuja hora era a do callback (~10 ms fixos de erro
  // no corte da contagem). Navegador sem AudioWorklet (Safari antigo) ou se o módulo não carregar: o caminho antigo.
