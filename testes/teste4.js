@@ -22,3 +22,4 @@ for(const ins of(process.argv[3]||'violao,piano,pad').split(','))for(const[nm,fn
  st.ins=ins;const x=gera(ins,fn,12,modo=='contagem'?.12:.3);st.demo=false;st.tr=0;st.lagMul=1;st.grid=modo=='contagem'?{bpm:cb}:null;st.buf=x;st.F=T.frames(x);const t0=Date.now();T.analyse();
  const r=nota();tot+=r.ok;tt+=12;console.log(`${ins.padEnd(7)} ${nm.padEnd(18)} ${modo.padEnd(8)} ${r.ok}/12 (${r.n} comp) ${Date.now()-t0}ms  ${r.s.slice(0,110)}`)}
 console.log('TOTAL',tot+'/'+tt);
+process.exitCode=tot===tt?0:1; // o GitHub Actions (todos.mjs) precisa do código de saída

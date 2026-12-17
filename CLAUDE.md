@@ -353,6 +353,7 @@ Testado em Node com stubs de DOM:
 ### Scripts de teste (`testes/`)
 Rodar da pasta do projeto. Os testes 2 a 5 carregam núcleo + `js/app.js` por `testes/carrega.js` (ou o `<script>` de um `index.html` antigo) com `(0,eval)` e stubs mínimos de DOM.
 - `node testes/teste10.mjs`: atraso medido na contagem (`latConta`), casos que enganam; precisa dar 0 errados (~2 min).
+- `node testes/todos.mjs`: todos os de Node em fila; é o que o GitHub Actions roda.
 - `node testes/teste9.mjs`: núcleo direto (módulos ES), sem DOM. Rodar primeiro: é o mais rápido.
 - `node testes/teste2.js index.html saida.txt`: regressão (demos dos 5 timbres, contagem, correção, pacote do Repertório).
 - `node testes/teste3.js index.html`: afinador YIN, 48 formas de violão, Karplus-Strong.
@@ -412,14 +413,14 @@ Tudo em 25/11/2026.
 Revisão de código feita pelo Claude a pedido do autor. Testes rodados (Node 22): `teste9.mjs`, `teste24.mjs`, `teste27.mjs`, `teste2.js` e `teste3.js`, todos OK. Não rodados: `teste4.js` (demorado) e os que precisam do Chrome (6, 13 a 28). Os hashes de `bp/` conferem com a tabela de "Melodia com IA". Nada quebrado encontrado.
 
 ### Pontos a olhar
-1. **Afinador, salto de oitava na corda Ré**: em `node testes/teste3.js index.html`, a linha `MIDI 50 (L=150)` sai com "variação 1200.00 cents" (uma leitura uma oitava fora entre 20). Não está claro se é o app (`yin()`/`tunLe`, janela do ataque) ou o próprio teste (corda Karplus-Strong). Investigar: ver qual leitura salta e se a mediana das últimas 5 do afinador esconde isso na tela.
+1. ~~**Afinador, salto de oitava**~~ **Corrigido**: era do app, não do teste, e não só da corda Ré (o sorteio do teste muda a corda). No ataque o `yin()` às vezes lê uma oitava abaixo; com uma leitura só em `TUN.hist`, a mediana era ela mesma e a tela piscava a nota errada por ~90 ms. `tunLe` agora pede 2 leituras que concordem (a nota aparece ~90 ms depois). `teste3` ganhou a parte 4 (semente fixa, 360 toques sintéticos): tela errada em 14 antes, 0 depois. O `yin()` não mudou, então as linhas "SALTOS" do `teste3` continuam aparecendo.
 2. **Endereço compartilhado do GitHub Pages**: todos os apps do autor ficam em `duhhdragon-arch.github.io` e por isso dividem a mesma origem (localStorage, IndexedDB, CacheStorage). O app já valida tudo o que lê (ver "Segurança" e `SEGURANCA.md`), mas é o ponto mais frágil. A saída de verdade é o domínio próprio (ideia 2 abaixo).
 3. ~~Linha do Looper no CLAUDE.md dizia que o worklet vinha de Blob URL~~ (corrigido nesta revisão: é `js/lp-worklet.js`).
 
 ### Ideias, da mais valiosa para a menos
 1. **Entrada MIDI pelo cabo (ideia 11)**: o teclado do tio manda as notas exatas pelo USB (OTG), então a Melodia e a clave de fá deixam de depender da IA. É a maior queixa dele (duas mãos e clave de fá imprecisas). Web MIDI no Chrome do Android; só ler, nunca enviar (sem sysex). Começar num ramo separado.
 2. **Domínio próprio**: separa este app dos outros (origem própria), permite mandar CSP, `frame-ancestors`, `Permissions-Policy` e HSTS como cabeçalhos de verdade (atrás de um CDN) e destrava o TWA da Play Store (`/.well-known/assetlinks.json` na raiz). Junto: ícones PNG `maskable` 192/512 no `manifest.json` (hoje só tem o SVG).
-3. **Testes automáticos a cada push**: GitHub Actions rodando os testes de Node (`teste9`, `teste24`, `teste27`, `teste2`, `teste3`, `teste4`) e, se der, um script único que rode todos. Bom para o portfólio de segurança.
+3. **Testes automáticos a cada push** (feito, falta ver rodar no GitHub): `.github/workflows/testes.yml` roda `node testes/todos.mjs` (9, 3, 22, 27, 24, 2 e 4, em fila). Token só de leitura e actions presas pelo hash. O `teste2` só vale como "não quebrou"; os do Chrome ficam de fora.
 4. **Pausas e ligaduras na folha (ideia 9)**: a partitura do app fica legível para músico (o MusicXML já escreve as pausas).
 5. **Harmonizar melodia (ideia 18)**: cantar uma melodia e o app sugerir acordes. Diferencial para quem compõe.
 

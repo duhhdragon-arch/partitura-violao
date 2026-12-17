@@ -27,7 +27,7 @@ export function tunTick(){if(!TUN.on)return;TUN.an.getFloatTimeDomainData(TUN.bu
 export function tunLe(buf,sr){const r=yin(buf,sr); // separada do microfone para o teste dar um buffer pronto
  if(!r||r.conf<.85){if(++TUN.quiet>12){TUN.hist=[];$('tnNd').style.opacity=.25;$('tnS').textContent='Esperando som…';$('tnS').className='tst'}return}
  TUN.quiet=0;const n=69+12*Math.log2(r.f/440);TUN.hist.push(n);if(TUN.hist.length>5)TUN.hist.shift();
- const s=[...TUN.hist].sort((a,b)=>a-b),med=s[s.length>>1];if(Math.abs(n-med)>.5)return; // ignora leitura solta (ataque da corda, harmônico)
+ const s=[...TUN.hist].sort((a,b)=>a-b),med=s[s.length>>1];if(Math.abs(n-med)>.5||TUN.hist.filter(v=>Math.abs(v-n)<=.5).length<2)return; // ignora leitura solta (ataque da corda, harmônico). Pede 2 leituras iguais: com uma só no histórico a mediana é ela mesma, e no ataque o YIN às vezes lê uma oitava abaixo (17/12/2026)
  const m=Math.round(med),ct=Math.round((med-m)*100),ok=Math.abs(ct)<=5;
  $('tnN').textContent=SH[(m%12+12)%12];$('tnO').textContent=Math.floor(m/12)-1;
  const nd=$('tnNd');nd.style.opacity=1;nd.style.left=(50+Math.max(-50,Math.min(50,ct)))+'%';nd.classList.toggle('ok',ok);

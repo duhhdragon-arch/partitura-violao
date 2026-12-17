@@ -1,5 +1,5 @@
 const fs=require('fs');let js=require(require('path').resolve(require('path').dirname(process.argv[2]),'testes/carrega.js'))(process.argv[2]); // núcleo (js/*.js) + tela (js/app.js), ver testes/carrega.js
-js=require(require('path').resolve(require('path').dirname(process.argv[2]),'testes/carrega.js')).gancho(js,'{st,yin,forma,Q,CORDAS,showDemo,render,svgViolao,svgTeclado}');
+js=require(require('path').resolve(require('path').dirname(process.argv[2]),'testes/carrega.js')).gancho(js,'{st,yin,forma,Q,CORDAS,showDemo,render,svgViolao,svgTeclado,tunLe,TUN}');
 const el=()=>({textContent:'',innerHTML:'',value:'',hidden:false,clientWidth:900,dataset:{},style:{},classList:{add(){},remove(){},toggle(){}},setAttribute(){},replaceChildren(){},append(){},addEventListener(){},showModal(){}});const els={};
 globalThis.document={createElement:()=>el(),getElementById:id=>els[id]||(els[id]=el()),querySelectorAll:()=>[],documentElement:{dataset:{},classList:{add(){},remove(){},contains:()=>false}}};globalThis.ResizeObserver=class{observe(){}};
 globalThis.addEventListener=()=>{};globalThis.location={pathname:'/partitura-violao/',href:'https://duhhdragon-arch.github.io/partitura-violao/'};globalThis.localStorage={getItem:()=>null,setItem(){}};globalThis.cancelAnimationFrame=()=>{};globalThis.setTimeout=f=>f();
@@ -33,3 +33,16 @@ for(const m of [28,33,38,40,45,50,55,59,64]){const L=Math.round(SRk/(440*2**((m-
  const cs=[];let oct=[];for(let o=0;o+4096<=x.length;o+=2048){const r=T.yin(x.subarray(o,o+4096),SRk);if(!r||r.conf<.85)continue;const n=69+12*Math.log2(r.f/440);cs.push(n);if(Math.abs(n-cs[0])>6)oct.push((o/SRk).toFixed(2)+'s:'+n.toFixed(2))}
  const s=[...cs].sort((a,b)=>a-b),med=s[s.length>>1],sp=(s[s.length-1]-s[0])*100;
  console.log(`MIDI ${m} (L=${L}): nota lida ${med.toFixed(3)}  variação ${sp.toFixed(2)} cents  leituras ${cs.length}${oct.length?'  SALTOS: '+oct:''}`)}
+// 4) A tela do afinador nunca pode mostrar a nota errada (17/12/2026). No ataque da corda o YIN às vezes lê uma oitava
+// abaixo; com uma leitura só no histórico, a mediana era ela mesma e a tela piscava a nota errada. Sorteio com semente fixa.
+let sem=12345;const rnd=()=>{sem=(sem*1664525+1013904223)>>>0;return sem/4294967296};let saltos=0,errada=0,muda=0,toques=0;
+const SRt=48000,nomeDe=m=>N[m%12]+(Math.floor(m/12)-1);
+for(const m of [28,33,38,40,45,50,55,59,64])for(let r=0;r<40;r++){const L=Math.round(SRt/(440*2**((m-69)/12))),n0=Math.round(rnd()*.09*SRt),x=new Float32Array(n0+SRt);
+ const d=new Float32Array(L).map(()=>rnd()*2-1);let p=0;for(let i=n0;i<x.length;i++){const q=(p+1)%L,v=d[p];d[p]=.4985*(d[p]+d[q]);x[i]=v*.5;p=q}
+ T.TUN.hist=[];T.TUN.quiet=0;toques++;let viu='',mal=false;
+ for(let o=0;o+4096<=x.length;o+=4320){const b=x.subarray(o,o+4096),y=T.yin(b,SRt);if(y&&y.conf>=.85&&Math.abs(69+12*Math.log2(y.f/440)-m)>.5)saltos++;
+  const eN=document.getElementById('tnN'),eO=document.getElementById('tnO');eN.textContent='';eO.textContent='';T.tunLe(b,SRt);const t=eN.textContent+eO.textContent;if(t){viu=t;if(t!==nomeDe(m))mal=true}}
+ if(mal)errada++;if(!viu)muda++}
+console.log(`Tela do afinador: ${toques} toques, ${saltos} leituras do YIN fora da nota, tela errada em ${errada}, sem mostrar nada em ${muda}`);
+const ruim3=worst>2||falhas||ruins.length||errada||muda||!saltos; // !saltos: sem leitura ruim o teste não estaria provando nada
+console.log(ruim3?'FALHA':'TUDO OK');process.exitCode=ruim3?1:0;
