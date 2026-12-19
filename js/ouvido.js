@@ -20,7 +20,7 @@ import {SH,FL} from './harmonia.js';
 import {kb,pluck} from './sintese.js';
 import {yin} from './dsp.js';
 import {pedeMic,R,pvStop} from './gravar.js';
-import {PG_LEV,PG_BMIN,PG_BMAX,pgSorteia,pgVozes,pgToca,pgLev,pgBpm} from './progr.js';
+import {PG_LEV,PG_BMIN,PG_BMAX,pgSorteia,pgVozes,pgToca,pgPronto,pgTocaPronto,pgBatCiclo,pgLev,pgBpm} from './progr.js';
 
 export const OU_TENT=4,OU_RODADA=10,OU_HMAX=60,OU_EX=['int','fra','prog'];
 const OU_SOLF=['Dó','Dó♯','Ré','Ré♯','Mi','Fá','Fá♯','Sol','Sol♯','Lá','Lá♯','Si'],OU_SOLB=['Dó','Ré♭','Ré','Mi♭','Mi','Fá','Sol♭','Sol','Lá♭','Lá','Si♭','Si'];
@@ -36,7 +36,7 @@ const OU_POOL=[[0,3,4],[0,1,3,4,5],[0,1,2,3,4,5]];
 export const OU_NIVEIS={int:['2ª e 3ª maiores, 4ª, 5ª e oitava, subindo','Todos os intervalos até a oitava, subindo','Todos os intervalos, subindo ou descendo'],
  fra:['4 notas vizinhas da escala','4 ou 5 notas, saltos pequenos','5 notas, saltos maiores'],
  prog:['4 acordes com I, IV e V','4 acordes com I, ii, IV, V e vi','4 acordes com os 6 do tom: I ii iii IV V vi']};
-export const OU={ex:'int',nv:0,alvo:null,ton:0,resp:[],erros:0,feito:false,ok:false,n:0,ac:0,tt:0,mic:false,surdo:0,cand:null,ult:null,sil:0,toca:null,som:-1,tms:[],lev:'pop',bpm:pgLev('pop').bpm,bat:true,fakeIn:null};
+export const OU={pgTk:0,ex:'int',nv:0,alvo:null,ton:0,resp:[],erros:0,feito:false,ok:false,n:0,ac:0,tt:0,mic:false,surdo:0,cand:null,ult:null,sil:0,toca:null,som:-1,tms:[],lev:'pop',bpm:pgLev('pop').bpm,bat:true,fakeIn:null};
 const ouRnd=n=>Math.floor(Math.random()*n),ouPc=m=>((m%12)+12)%12;
 // Sorteio. Intervalos: 1ª nota de G3 a G4 (região confortável para tocar e ouvir); frases: tônica de G3 a E4;
 // progressões: graus, pelas sequências do progr.js (o tom é sorteado à parte, em ouNovo).
@@ -62,13 +62,22 @@ export function ouToca(passos,gap,surdo){try{ouCala();st.ctx=st.ctx||new AudioCo
  const b=st.ctx.createBuffer(1,x.length,SR);b.copyToChannel(x,0);const s=st.ctx.createBufferSource();s.buffer=b;s.connect(st.ctx.destination);s.start();OU.toca=s;
  OU.surdo=performance.now()+(surdo??x.length/SR*1000+250);OU.cand=null;OU.ult=null}catch(e){}}
 // Para o que estiver tocando (a progressão dura uns 10 s: parar ao sair da aba, trocar de exercício, Próximo, ■ Parar)
-function ouCala(){OU.tms.forEach(clearTimeout);OU.tms=[];const t=OU.toca;OU.toca=null;if(t)try{t.stop()}catch(e){}if(t&&t.prog){OU.som=-1;OU.surdo=performance.now()+400}}
+function ouCala(){OU.pgTk++;OU.tms.forEach(clearTimeout);OU.tms=[];const t=OU.toca;OU.toca=null;if(t)try{t.stop()}catch(e){}if(t&&t.prog){OU.som=-1;OU.surdo=performance.now()+400}}
 const ouTocando=()=>!!(OU.toca&&OU.toca.prog);
 // Progressão com ritmo (progr.js). OU.som = qual acorde soa agora (a casa dele acende: mostra QUANDO muda, não qual é).
-function ouTocaProg(){try{ouCala();st.ctx=st.ctx||new AudioContext();st.ctx.resume();const vz=pgVozes(OU.alvo.map(g=>({r:ouPc(OU.ton+OU_GR[g].iv),mi:OU_GR[g].mi}))),
-  p=pgToca(st.ctx,st.ctx.destination,st.ctx.currentTime+.1,vz,{lev:OU.lev,bpm:OU.bpm,bat:OU.bat,vio:st.ins=='violao'}),em=(s,f)=>OU.tms.push(setTimeout(f,(s+.1)*1000));
- OU.toca={prog:true,stop:p.para};OU.surdo=performance.now()+p.dur*1000+350;OU.cand=null;OU.ult=null;
- p.ac.forEach((t,i)=>em(t,()=>{OU.som=i;ouAcende()}));em(p.dur,()=>{OU.toca=null;OU.som=-1;ouUI()});ouUI()}catch(e){}}
+// Primeiro o pgPronto gera tudo num buffer (19/12/2026: ao vivo picotava no Android); enquanto isso o botão já é "■ Parar"
+// e o microfone já está surdo. Se parar, trocar de exercício ou pedir outra antes de ficar pronto, esta não toca (OU.pgTk).
+// Sem OfflineAudioContext (navegador muito antigo), toca ao vivo como antes.
+async function ouTocaProg(){let c;try{ouCala();c=st.ctx=st.ctx||new AudioContext();c.resume()}catch(e){return}
+ const tk=OU.pgTk,vz=pgVozes(OU.alvo.map(g=>({r:ouPc(OU.ton+OU_GR[g].iv),mi:OU_GR[g].mi}))),op={lev:OU.lev,bpm:OU.bpm,bat:OU.bat,vio:st.ins=='violao'};
+ OU.toca={prog:true,stop(){}};OU.surdo=performance.now()+6e4;OU.cand=null;OU.ult=null;ouUI();
+ let pr=null;try{if(typeof OfflineAudioContext=='function')pr=await pgPronto(c.sampleRate,vz,op)}catch(e){pr=null}
+ if(tk!==OU.pgTk)return; // parou ou mudou enquanto preparava
+ try{const t0=c.currentTime+.05,p=pr?pgTocaPronto(c,c.destination,t0,pr):pgToca(c,c.destination,t0,vz,op),em=(s,f)=>OU.tms.push(setTimeout(f,(s+.05)*1000));
+  OU.toca={prog:true,stop:p.para};OU.surdo=performance.now()+p.dur*1000+350;
+  p.ac.forEach((t,i)=>em(t,()=>{OU.som=i;ouAcende()}));em(p.dur,()=>{OU.toca=null;OU.som=-1;ouUI()});ouUI()}catch(e){OU.toca=null;OU.surdo=0;ouUI()}}
+// Deixa a bateria do ritmo e andamento escolhidos pronta de antemão (é a parte que mais demora para gerar), sem tocar nada
+const ouAquece=()=>{try{if(OU.ex!='prog'||!OU.bat||typeof OfflineAudioContext!='function')return;st.ctx=st.ctx||new AudioContext();pgBatCiclo(st.ctx.sampleRate,OU.lev,OU.bpm).catch(()=>{})}catch(e){}};
 const ouAcende=()=>document.querySelectorAll('#ouSl .ouS').forEach((s,i)=>s.classList.toggle('toca',i===OU.som));
 const ouTocaAlvo=()=>{if(!OU.alvo)return;if(OU.ex=='prog')ouTocaProg();else ouToca(OU.alvo,OU.ex=='int'?.8:.6)};
 // ---- Placar guardado no aparelho
@@ -258,7 +267,7 @@ $('ouGo').addEventListener('click',()=>{if(OU.alvo&&!OU.feito)return;ouNovo()});
 $('ouOuv').addEventListener('click',()=>{if(ouTocando()){ouCala();ouUI()}else ouTocaAlvo()});
 // Levada, andamento e bateria das progressões: guardados no aparelho; mudou com a progressão tocando, recomeça do novo jeito
 $('ouLv').innerHTML=PG_LEV.map(l=>`<option value="${l.id}">${l.n}</option>`).join(''); // só nomes fixos da lista
-const ouRit=f=>{const t=ouTocando();f();ouSalva();if(t)ouTocaAlvo();else ouUI()},ouBp=v=>ouRit(()=>{v=Math.round(+v);OU.bpm=v?Math.max(PG_BMIN,Math.min(PG_BMAX,v)):pgLev(OU.lev).bpm});
+const ouRit=f=>{const t=ouTocando();f();ouSalva();if(t)ouTocaAlvo();else{ouUI();ouAquece()}},ouBp=v=>ouRit(()=>{v=Math.round(+v);OU.bpm=v?Math.max(PG_BMIN,Math.min(PG_BMAX,v)):pgLev(OU.lev).bpm});
 $('ouLv').addEventListener('change',e=>ouRit(()=>{const l=pgLev(e.target.value);OU.lev=l.id;OU.bpm=l.bpm})); // entra no andamento sugerido, como na bateria
 $('ouBDn').addEventListener('click',()=>ouBp(OU.bpm-4));$('ouBUp').addEventListener('click',()=>ouBp(OU.bpm+4));$('ouBpm').addEventListener('change',e=>ouBp(e.target.value));
 $('ouBat').addEventListener('click',()=>ouRit(()=>{OU.bat=!OU.bat}));
@@ -266,10 +275,10 @@ $('ouDel').addEventListener('click',()=>{if(!OU.feito&&OU.resp.length>1){OU.resp
 $('ouMic').addEventListener('click',()=>ouMic(!OU.mic));
 $('ouHz').addEventListener('click',()=>{if(!confirm('Apagar o histórico de rodadas e os padrões de erro de todos os exercícios? Os recordes e os dias seguidos ficam.'))return;OU_PL.h=[];OU_PL.er={};ouSalva();ouHist()});
 const ouTroca=(sel,f)=>$(sel).addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;ouCala();f(b);OU.n=0;OU.ac=0;OU.tt=0;OU.alvo=null;OU.resp=[];OU.feito=false;
- if(OU.ex=='prog')ouGraus();else ouTeclas();if(OU.mic)ouMicModo();ouSalva();ouUI();ouMsg('Toque em Começar.')});
+ if(OU.ex=='prog')ouGraus();else ouTeclas();if(OU.mic)ouMicModo();ouSalva();ouUI();ouMsg('Toque em Começar.');ouAquece()});
 ouTroca('ouEx',b=>{OU.ex=OU_EX.includes(b.dataset.e)?b.dataset.e:'int'});
 ouTroca('ouNv',b=>{const n=+b.dataset.n;OU.nv=[0,1,2].includes(n)?n:0});
 export const ouPara=()=>{if(OU.toca){ouCala();ouUI()}ouMic(false)}; // ao sair da aba
 if(typeof document!='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.hidden)ouPara()});
 ouGraus();ouUI();
-if(typeof location!='undefined'&&location.hostname=='127.0.0.1')window.__OU={OU,pgToca,pgVozes,pgSorteia,PG_LEV,ouTocando,ouPadroes,ouLeIv,ouHist,ouSorteia,ouTeclas,ouJanela,ouPct,ouNota,ouLeitura,ouNovo,ouLe,OU_INT,OU_GR,ouAcMs,ouAcNome,ouCroma,ouAcLe};
+if(typeof location!='undefined'&&location.hostname=='127.0.0.1')window.__OU={OU,pgToca,pgPronto,pgTocaPronto,pgBatCiclo,pgVozes,pgSorteia,PG_LEV,ouTocando,ouPadroes,ouLeIv,ouHist,ouSorteia,ouTeclas,ouJanela,ouPct,ouNota,ouLeitura,ouNovo,ouLe,OU_INT,OU_GR,ouAcMs,ouAcNome,ouCroma,ouAcLe};

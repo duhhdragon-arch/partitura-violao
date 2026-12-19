@@ -53,13 +53,44 @@ export function pgPiano(vozes,l,bpm,vio){const ps=60/bpm/l.sub,np=l.tp*l.sub,N=v
  });
  let mx=0;for(const s of x)mx=Math.max(mx,Math.abs(s));if(mx>0){const g=.5/mx;for(let i=0;i<x.length;i++)x[i]*=g}return x}
 
-// Agenda tudo em c (o contexto do app, ou um OfflineAudioContext no teste e nas prévias) a partir de t0. Devolve os
-// tempos em segundos desde t0: ini = fim da contagem, ac = começo de cada acorde, dur = fim do som; e para().
+// Bateria da progressão: passo() do bateria.js com ganho e sala próprios (seco 0,3 + envio 0,7 para a sala, sem o grave),
+// nt tempos a partir de t0 em c. Não usa o volume do cartão Bateria.
+function pgBatAgenda(c,dest,t0,l,bs,nt){const d=c.createGain(),hp=c.createBiquadFilter(),a=c.createGain();d.gain.value=.3;hp.type='highpass';hp.frequency.value=90;a.gain.value=.7; // leve, com um pouco de sala
+ d.connect(dest);d.connect(hp);hp.connect(a);try{const cv=c.createConvolver();cv.buffer=sala(c);a.connect(cv);cv.connect(dest)}catch(e){}
+ const r=rit(l.bat);for(let q=0;q<nt;q++)for(let k=0;k<r.sub;k++)passo(c,d,t0+q*bs+k*bs/r.sub,q,k,r.beats,r)}
+
+// Agenda tudo em c AO VIVO a partir de t0 (só a reserva, para navegador sem OfflineAudioContext; o app usa pgPronto).
+// Devolve os tempos em segundos desde t0: ini = fim da contagem, ac = começo de cada acorde, dur = fim do som; e para().
 export function pgToca(c,dest,t0,vozes,{lev,bpm,bat,vio}){const l=pgLev(lev),bs=60/bpm,ini=l.tp*bs,bar=l.tp*bs,o=c.createGain();o.connect(dest);
  for(let i=0;i<l.tp*l.ct;i++)clickAt(c,t0+i*bs/l.ct,i==0,i%l.ct?.12:.3,o);
  const x=pgPiano(vozes,l,bpm,vio),b=c.createBuffer(1,x.length,SR);b.copyToChannel(x,0);const s=c.createBufferSource();s.buffer=b;s.connect(o);s.start(t0+ini);
- if(bat){const d=c.createGain(),hp=c.createBiquadFilter(),a=c.createGain();d.gain.value=.3;hp.type='highpass';hp.frequency.value=90;a.gain.value=.7; // leve, com um pouco de sala
-  d.connect(o);d.connect(hp);hp.connect(a);try{const cv=c.createConvolver();cv.buffer=sala(c);a.connect(cv);cv.connect(o)}catch(e){}
-  const r=rit(l.bat);for(let q=0;q<vozes.length*l.tp;q++)for(let k=0;k<r.sub;k++)passo(c,d,t0+ini+q*bs+k*bs/r.sub,q,k,r.beats,r)}
- return{ini,ac:vozes.map((_,i)=>ini+i*bar),dur:ini+vozes.length*bar+.3,
-  para(){const t=c.currentTime;o.gain.setValueAtTime(1,t);o.gain.linearRampToValueAtTime(0,t+.03);setTimeout(()=>{try{s.stop()}catch(e){}o.disconnect()},60)}}}
+ if(bat)pgBatAgenda(c,o,t0+ini,l,bs,vozes.length*l.tp);
+ return{ini,ac:vozes.map((_,i)=>ini+i*bar),dur:ini+vozes.length*bar+.3,para:pgPara(c,o,s)}}
+const pgPara=(c,o,s)=>()=>{const t=c.currentTime;o.gain.setValueAtTime(1,t);o.gain.linearRampToValueAtTime(0,t+.03);setTimeout(()=>{try{s.stop()}catch(e){}o.disconnect()},60)};
+
+// ---- Pronto antes de tocar (19/12/2026, o autor no Android: "o som está picotando, como se não tivesse carregado").
+// Agendada ao vivo, a progressão punha ~250 sons de bateria (osciladores, ruídos, filtros) e a sala (ConvolverNode) no
+// gráfico de áudio de uma vez só; num celular mais fraco o processamento de áudio perde o prazo e o som sai em pedaços.
+// Agora tudo (contagem, piano ou violão, bateria com a sala) é gerado num OfflineAudioContext, na taxa do aparelho, e o
+// app toca UM buffer só. A bateria não depende dos acordes: um ciclo da levada (com o rabo da sala) é gerado uma vez por
+// ritmo e andamento e repetido (a sala é linear, então somar os ciclos dá o mesmo som). Guardados os últimos prontos:
+// "Ouvir de novo" sai na hora.
+const PG_RABO=1.8; // s depois do último toque: a sala some em 1,2 s e o bumbo mais longo dura 0,4 s
+const pgCache=(max)=>{const m=new Map();return(k,f)=>{let v=m.get(k);if(v){m.delete(k);m.set(k,v);return v}
+ v=f();m.set(k,v);v.catch(()=>m.delete(k));while(m.size>max)m.delete(m.keys().next().value);return v}};
+const pgCic=pgCache(4),pgMix=pgCache(2);
+// Um ciclo da levada da bateria (r.beats tempos) + o rabo, em estéreo: AudioBuffer na taxa sr
+export function pgBatCiclo(sr,lev,bpm){const l=pgLev(lev),bs=60/bpm,r=rit(l.bat);
+ return pgCic([sr,l.id,bpm].join('|'),()=>{const c=new OfflineAudioContext(2,Math.ceil((r.beats*bs+PG_RABO)*sr),sr);pgBatAgenda(c,c.destination,0,l,bs,r.beats);return c.startRendering()})}
+// A progressão inteira num buffer só (estéreo, taxa sr). Promessa de {buf, ini, ac, dur} (tempos como os do pgToca).
+export function pgPronto(sr,vozes,{lev,bpm,bat,vio}){const l=pgLev(lev);bat=!!bat;vio=!!vio;
+ return pgMix(JSON.stringify([sr,l.id,bpm,bat,vio,vozes]),async()=>{const bs=60/bpm,ini=l.tp*bs,bar=l.tp*bs,nt=vozes.length*l.tp,r=rit(l.bat),dur=ini+vozes.length*bar+.3;
+  const D=bat&&nt%r.beats==0?await pgBatCiclo(sr,l.id,bpm):null,c=new OfflineAudioContext(2,Math.ceil((ini+nt*bs+PG_RABO)*sr),sr),o=c.destination;
+  for(let i=0;i<l.tp*l.ct;i++)clickAt(c,i*bs/l.ct,i==0,i%l.ct?.12:.3,o);
+  const x=pgPiano(vozes,l,bpm,vio),b=c.createBuffer(1,x.length,SR);b.copyToChannel(x,0);const s=c.createBufferSource();s.buffer=b;s.connect(o);s.start(ini);
+  if(D)for(let q=0;q<nt;q+=r.beats){const d=c.createBufferSource();d.buffer=D;d.connect(o);d.start(ini+q*bs)}
+  else if(bat)pgBatAgenda(c,o,ini,l,bs,nt); // levada que não fecha o ciclo no fim (não acontece com as de hoje)
+  return{buf:await c.startRendering(),ini,ac:vozes.map((_,i)=>ini+i*bar),dur}})}
+// Toca o que o pgPronto fez: uma fonte só no contexto do app. Devolve o mesmo que o pgToca.
+export function pgTocaPronto(c,dest,t0,{buf,ini,ac,dur}){const o=c.createGain(),s=c.createBufferSource();o.connect(dest);s.buffer=buf;s.connect(o);s.start(t0);
+ return{ini,ac,dur,para:pgPara(c,o,s)}}
