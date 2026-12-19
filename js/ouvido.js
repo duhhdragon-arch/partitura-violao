@@ -20,6 +20,7 @@ import {SH,FL} from './harmonia.js';
 import {kb,pluck} from './sintese.js';
 import {yin} from './dsp.js';
 import {pedeMic,R,pvStop} from './gravar.js';
+import {PG_LEV,PG_BMIN,PG_BMAX,pgSorteia,pgVozes,pgToca,pgLev,pgBpm} from './progr.js';
 
 export const OU_TENT=4,OU_RODADA=10,OU_HMAX=60,OU_EX=['int','fra','prog'];
 const OU_SOLF=['Dó','Dó♯','Ré','Ré♯','Mi','Fá','Fá♯','Sol','Sol♯','Lá','Lá♯','Si'],OU_SOLB=['Dó','Ré♭','Ré','Mi♭','Mi','Fá','Sol♭','Sol','Lá♭','Lá','Si♭','Si'];
@@ -35,13 +36,13 @@ const OU_POOL=[[0,3,4],[0,1,3,4,5],[0,1,2,3,4,5]];
 export const OU_NIVEIS={int:['2ª e 3ª maiores, 4ª, 5ª e oitava, subindo','Todos os intervalos até a oitava, subindo','Todos os intervalos, subindo ou descendo'],
  fra:['4 notas vizinhas da escala','4 ou 5 notas, saltos pequenos','5 notas, saltos maiores'],
  prog:['4 acordes com I, IV e V','4 acordes com I, ii, IV, V e vi','4 acordes com os 6 do tom: I ii iii IV V vi']};
-export const OU={ex:'int',nv:0,alvo:null,ton:0,resp:[],erros:0,feito:false,ok:false,n:0,ac:0,tt:0,mic:false,surdo:0,cand:null,ult:null,sil:0,toca:null,fakeIn:null};
+export const OU={ex:'int',nv:0,alvo:null,ton:0,resp:[],erros:0,feito:false,ok:false,n:0,ac:0,tt:0,mic:false,surdo:0,cand:null,ult:null,sil:0,toca:null,som:-1,tms:[],lev:'pop',bpm:pgLev('pop').bpm,bat:true,fakeIn:null};
 const ouRnd=n=>Math.floor(Math.random()*n),ouPc=m=>((m%12)+12)%12;
 // Sorteio. Intervalos: 1ª nota de G3 a G4 (região confortável para tocar e ouvir); frases: tônica de G3 a E4;
-// progressões: graus (o tom é sorteado à parte, em ouNovo).
+// progressões: graus, pelas sequências do progr.js (o tom é sorteado à parte, em ouNovo).
 export function ouSorteia(ex,nv){
  if(ex=='int'){const P=nv==0?[2,4,5,7,12]:[1,2,3,4,5,6,7,8,9,10,11,12],i=P[ouRnd(P.length)],d=nv==2&&Math.random()<.5?-1:1,s=55+ouRnd(13);return[s,s+d*i]}
- if(ex=='prog'){const P=OU_POOL[nv]||OU_POOL[0],G=[0];while(G.length<4){const g=P[ouRnd(P.length)];if(g!==G[G.length-1])G.push(g)}return G}
+ if(ex=='prog')return pgSorteia(nv,OU.ant);
  const t=55+ouRnd(10),len=nv==0?4:nv==1?4+ouRnd(2):5,mx=nv==0?1:nv==1?3:5,lo=nv==0?0:-2,hi=nv==0?7:9,gr=d=>t+12*Math.floor(d/7)+OU_MAI[((d%7)+7)%7];
  let d=nv==0?ouRnd(4):ouRnd(5);const D=[d];
  while(D.length<len){const p=(1+ouRnd(mx))*(Math.random()<.5?-1:1),q=d+p;if(q<lo||q>hi)continue;d=q;D.push(d)}
@@ -54,19 +55,29 @@ export const ouAcMs=(g,t=OU.ton)=>{const r=ouPc(t+OU_GR[g].iv);return[48+r,...[0
 const ouCod=i=>OU.ex=='prog'?OU.alvo[i]:ouPc(OU.alvo[i]);
 // ---- Som: piano sintetizado (no violão, a corda); cada passo é uma nota ou um acorde
 // surdo: até quando o microfone não escuta (o som do próprio app volta pela caixa); padrão: até o fim do som
-export function ouToca(passos,gap,surdo){try{st.ctx=st.ctx||new AudioContext();st.ctx.resume();if(OU.toca)try{OU.toca.stop()}catch(e){}
+export function ouToca(passos,gap,surdo){try{ouCala();st.ctx=st.ctx||new AudioContext();st.ctx.resume();
  const vio=st.ins=='violao',dur=Math.round(gap*.95*SR),x=new Float32Array(Math.round((gap*passos.length+1.2)*SR));
  passos.forEach((p,i)=>{const t0=Math.round(i*gap*SR),ms=Array.isArray(p)?p:[p];ms.forEach((m,j)=>vio?pluck(x,t0+j*Math.round(.02*SR),m,dur,.3):kb(x,t0,m,dur,.25/Math.sqrt(ms.length),'piano'))});
  let mx=0;for(const v of x)mx=Math.max(mx,Math.abs(v));if(mx>0)for(let i=0;i<x.length;i++)x[i]*=.5/mx;
  const b=st.ctx.createBuffer(1,x.length,SR);b.copyToChannel(x,0);const s=st.ctx.createBufferSource();s.buffer=b;s.connect(st.ctx.destination);s.start();OU.toca=s;
  OU.surdo=performance.now()+(surdo??x.length/SR*1000+250);OU.cand=null;OU.ult=null}catch(e){}}
-const ouTocaAlvo=()=>{if(!OU.alvo)return;if(OU.ex=='prog')ouToca(OU.alvo.map(g=>ouAcMs(g)),1.3);else ouToca(OU.alvo,OU.ex=='int'?.8:.6)};
+// Para o que estiver tocando (a progressão dura uns 10 s: parar ao sair da aba, trocar de exercício, Próximo, ■ Parar)
+function ouCala(){OU.tms.forEach(clearTimeout);OU.tms=[];const t=OU.toca;OU.toca=null;if(t)try{t.stop()}catch(e){}if(t&&t.prog){OU.som=-1;OU.surdo=performance.now()+400}}
+const ouTocando=()=>!!(OU.toca&&OU.toca.prog);
+// Progressão com ritmo (progr.js). OU.som = qual acorde soa agora (a casa dele acende: mostra QUANDO muda, não qual é).
+function ouTocaProg(){try{ouCala();st.ctx=st.ctx||new AudioContext();st.ctx.resume();const vz=pgVozes(OU.alvo.map(g=>({r:ouPc(OU.ton+OU_GR[g].iv),mi:OU_GR[g].mi}))),
+  p=pgToca(st.ctx,st.ctx.destination,st.ctx.currentTime+.1,vz,{lev:OU.lev,bpm:OU.bpm,bat:OU.bat,vio:st.ins=='violao'}),em=(s,f)=>OU.tms.push(setTimeout(f,(s+.1)*1000));
+ OU.toca={prog:true,stop:p.para};OU.surdo=performance.now()+p.dur*1000+350;OU.cand=null;OU.ult=null;
+ p.ac.forEach((t,i)=>em(t,()=>{OU.som=i;ouAcende()}));em(p.dur,()=>{OU.toca=null;OU.som=-1;ouUI()});ouUI()}catch(e){}}
+const ouAcende=()=>document.querySelectorAll('#ouSl .ouS').forEach((s,i)=>s.classList.toggle('toca',i===OU.som));
+const ouTocaAlvo=()=>{if(!OU.alvo)return;if(OU.ex=='prog')ouTocaProg();else ouToca(OU.alvo,OU.ex=='int'?.8:.6)};
 // ---- Placar guardado no aparelho
 const ouHoje=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 // ap: melhor aproveitamento (%) de uma rodada inteira, por exercício e nível. O antigo "rec" (pontos) é ignorado.
 export function ouLe(){let o=null;try{o=JSON.parse(localStorage.getItem('partitura.ouvido'))}catch(e){}const r={ap:{},dia:'',seq:0,h:[],er:{}};
  if(o&&typeof o=='object'){if(o.ap&&typeof o.ap=='object')for(const e of OU_EX)for(const n of[0,1,2]){const k=e+n,v=Math.round(+o.ap[k]);if(v>0&&v<=100)r.ap[k]=v}
   if(typeof o.dia=='string'&&/^\d{4}-\d\d-\d\d$/.test(o.dia))r.dia=o.dia;const s=Math.round(+o.seq);if(s>0&&s<10000)r.seq=s;
+  if(o.pg&&typeof o.pg=='object'){const l=pgLev(o.pg.l);OU.lev=l.id;OU.bpm=pgBpm(o.pg.b,l);OU.bat=o.pg.d!==false} // levada, andamento e bateria das progressões
   if(OU_EX.includes(o.ex))OU.ex=o.ex;if([0,1,2].includes(o.nv))OU.nv=o.nv;
   if(Array.isArray(o.h))for(const x of o.h.slice(-OU_HMAX)){if(!x||typeof x!='object')continue;const n=Math.round(+x.n),a=Math.round(+x.a),t=Math.round(+x.t);
    if(typeof x.d=='string'&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&OU_EX.includes(x.e)&&[0,1,2].includes(n)&&t>0&&t<1000&&a>=0&&a<=t)r.h.push({d:x.d,e:x.e,n,a,t})}
@@ -83,7 +94,7 @@ function ouValEr(q,e){const r={c:{},i:{},x:{}},K=e=='prog'?/^[0-5]>[0-5]$/:/^-?\
   if(k=='dir'){if(n(v))r.x.dir=n(v);continue}if(Array.isArray(v)){const a=Math.round(+v[0])||0,t=n(v[1]);if(t&&a>=0&&a<=t)r[o][k]=[a,t]}}
  return r}
 let OU_PL=ouLe();
-const ouSalva=()=>{try{localStorage.setItem('partitura.ouvido',JSON.stringify({...OU_PL,ex:OU.ex,nv:OU.nv}))}catch(e){}};
+const ouSalva=()=>{try{localStorage.setItem('partitura.ouvido',JSON.stringify({...OU_PL,ex:OU.ex,nv:OU.nv,pg:{l:OU.lev,b:OU.bpm,d:OU.bat}}))}catch(e){}};
 export const ouSeq=()=>{const o=new Date();o.setDate(o.getDate()-1);return OU_PL.dia==ouHoje()||OU_PL.dia==ouHoje(o)?OU_PL.seq:0};
 function ouContaDia(){const h=ouHoje();if(OU_PL.dia==h)return;const o=new Date();o.setDate(o.getDate()-1);OU_PL.seq=OU_PL.dia==ouHoje(o)?OU_PL.seq+1:1;OU_PL.dia=h;ouSalva()}
 // ---- Tela (só nomes das tabelas fixas entram no innerHTML: nada digitado nem vindo de fora)
@@ -107,18 +118,19 @@ export function ouUI(){const pr=OU.ex=='prog';
   if(r!=null)return`<span class="ouS on">${ouNome(r)}</span>`;
   return'<span class="ouS">?</span>'}).join('');
  $('ouK').hidden=pr;$('ouG').hidden=!pr;$('ouTom').hidden=!pr||!a;if(pr&&a)$('ouTom').textContent=`Tom: ${(ouBem(OU.ton)?OU_SOLB:OU_SOLF)[OU.ton]} maior`;
- const meio=!!a&&!OU.feito;$('ouOuv').disabled=!a;$('ouDel').disabled=!meio||OU.resp.length<=1;$('ouDel').textContent=pr?'↶ Apagar acorde':'↶ Apagar nota';
+ $('ouRt').hidden=!pr;$('ouLv').value=OU.lev;$('ouBpm').value=OU.bpm;$('ouBat').setAttribute('aria-pressed',OU.bat);ouAcende();
+ const meio=!!a&&!OU.feito;$('ouOuv').disabled=!a;$('ouOuv').textContent=ouTocando()?'■ Parar':'Ouvir de novo';$('ouDel').disabled=!meio||OU.resp.length<=1;$('ouDel').textContent=pr?'↶ Apagar acorde':'↶ Apagar nota';
  document.querySelectorAll('#ouK button,#ouG button').forEach(b=>{b.disabled=!meio});
  const g=$('ouGo');g.textContent=!a?'▶︎ Começar':!OU.feito?'Responda…':OU.n>=OU_RODADA?'▶︎ Nova rodada':'Próximo ▶︎';g.disabled=meio;
- $('ouMic').setAttribute('aria-pressed',OU.mic);$('ouMicT').textContent=OU.mic?'Ouvindo o instrumento':'Responder tocando';ouHist()}
+ $('ouMic').setAttribute('aria-pressed',OU.mic);$('ouMicT').textContent=OU.mic?ouTocando()?'Escuto quando acabar de tocar':'Ouvindo o instrumento':'Responder tocando';ouHist()}
 const ouMsg=t=>{$('ouM').textContent=t};
 export function ouNovo(){if(OU.n>=OU_RODADA&&OU.feito){OU.n=0;OU.ac=0;OU.tt=0}
- OU.n++;OU.alvo=ouSorteia(OU.ex,OU.nv);OU.ton=ouRnd(12);OU.erros=0;OU.feito=false;OU.ok=false;
+ OU.n++;OU.ant=OU.ex=='prog'?OU.alvo:null;OU.alvo=ouSorteia(OU.ex,OU.nv);OU.ton=ouRnd(12);OU.erros=0;OU.feito=false;OU.ok=false;
  OU.resp=[ouCod(0)]; // a 1ª já vem dada (é a referência); a resposta começa na 2ª
  if(OU.ex=='prog')ouGraus();else ouTeclas();if(OU.mic)ouMicModo();ouUI();
  ouMsg(OU.ex=='int'?'Ouça as duas notas e toque a 2ª (pode tocar as duas, começando pela que aparece escrita).':
   OU.ex=='fra'?`Ouça as ${OU.alvo.length} notas e toque as que faltam (pode começar pela que aparece escrita).`:
-  'Ouça os 4 acordes. O 1º é o I (o acorde do tom). Diga os outros três nos botões, ou toque no instrumento com o microfone ligado.');ouTocaAlvo()}
+  'Um compasso para cada acorde, começando pelo I. Diga os outros três: nos botões, até enquanto toca, ou no instrumento, quando acabar.');ouTocaAlvo()}
 // Um passo da resposta (botão da tela ou microfone). A 1ª já está dada: se a pessoa tocar a referência de novo no
 // começo, é ignorada (tocar "as duas notas" também funciona).
 export function ouNota(c){if(!OU.alvo||OU.feito||OU.resp.length>=OU.alvo.length)return;if(OU.resp.length==1&&c===ouCod(0)&&c!==ouCod(1))return;
@@ -128,7 +140,7 @@ export function ouConfere(){const n=OU.alvo.length,certas=OU.resp.filter((c,i)=>
  OU.tt++;ouRegistra();ouSalva();
  if(certas==tot){OU.ac++;OU.ok=true;OU.feito=true;ouContaDia();ouMsg(`Acertou${OU.erros?` na ${OU.erros+1}ª tentativa`:' de primeira'}!${det?' · '+det:''}.`);ouFim();return}
  OU.erros++;
- if(OU.erros>=OU_TENT){OU.feito=true;OU.ok=false;ouMsg(`Não foi dessa vez: a resposta está aí em cima${det?' ('+det+')':''}. Ouça de novo.`);ouFim();setTimeout(ouTocaAlvo,600);return}
+ if(OU.erros>=OU_TENT){OU.feito=true;OU.ok=false;ouMsg(`Não foi dessa vez: a resposta está aí em cima${det?' ('+det+')':''}. Ouça de novo.`);ouFim();{const a=OU.alvo;setTimeout(()=>{if(OU.alvo===a&&!$('pOuvido').hidden&&!document.hidden)ouTocaAlvo()},600)}return}
  OU.resp=[ouCod(0)];ouUI();const q=OU.ex=='prog'?['acorde certo','acordes certos']:['nota certa','notas certas'];
  ouMsg(`Ainda não: ${certas} de ${tot} ${certas==1||tot==1?q[0]:q[1]}. Tentativa ${OU.erros+1} de ${OU_TENT}. Toque em Ouvir de novo se quiser.`)}
 function ouFim(){if(OU.n>=OU_RODADA){const k=ouChave(),p=ouPct()||0,rec=p>(OU_PL.ap[k]||0);if(rec)OU_PL.ap[k]=p;
@@ -241,17 +253,23 @@ $('ouK').addEventListener('click',e=>{const b=e.target.closest('button[data-m]')
  if(OU.alvo&&OU.resp.length==1&&m===OU.alvo[0])return; // tocar a própria 1ª nota de novo (também no intervalo de oitava)
  ouNota(ouPc(m))});
 $('ouG').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b||b.disabled)return;const g=+b.dataset.g;if(!OU_GR[g])return;
- ouToca([ouAcMs(g)],.9,900);ouNota(g)});
+ if(!ouTocando())ouToca([ouAcMs(g)],.9,900);ouNota(g)});
 $('ouGo').addEventListener('click',()=>{if(OU.alvo&&!OU.feito)return;ouNovo()});
-$('ouOuv').addEventListener('click',ouTocaAlvo);
+$('ouOuv').addEventListener('click',()=>{if(ouTocando()){ouCala();ouUI()}else ouTocaAlvo()});
+// Levada, andamento e bateria das progressões: guardados no aparelho; mudou com a progressão tocando, recomeça do novo jeito
+$('ouLv').innerHTML=PG_LEV.map(l=>`<option value="${l.id}">${l.n}</option>`).join(''); // só nomes fixos da lista
+const ouRit=f=>{const t=ouTocando();f();ouSalva();if(t)ouTocaAlvo();else ouUI()},ouBp=v=>ouRit(()=>{v=Math.round(+v);OU.bpm=v?Math.max(PG_BMIN,Math.min(PG_BMAX,v)):pgLev(OU.lev).bpm});
+$('ouLv').addEventListener('change',e=>ouRit(()=>{const l=pgLev(e.target.value);OU.lev=l.id;OU.bpm=l.bpm})); // entra no andamento sugerido, como na bateria
+$('ouBDn').addEventListener('click',()=>ouBp(OU.bpm-4));$('ouBUp').addEventListener('click',()=>ouBp(OU.bpm+4));$('ouBpm').addEventListener('change',e=>ouBp(e.target.value));
+$('ouBat').addEventListener('click',()=>ouRit(()=>{OU.bat=!OU.bat}));
 $('ouDel').addEventListener('click',()=>{if(!OU.feito&&OU.resp.length>1){OU.resp.pop();ouUI()}});
 $('ouMic').addEventListener('click',()=>ouMic(!OU.mic));
 $('ouHz').addEventListener('click',()=>{if(!confirm('Apagar o histórico de rodadas e os padrões de erro de todos os exercícios? Os recordes e os dias seguidos ficam.'))return;OU_PL.h=[];OU_PL.er={};ouSalva();ouHist()});
-const ouTroca=(sel,f)=>$(sel).addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;f(b);OU.n=0;OU.ac=0;OU.tt=0;OU.alvo=null;OU.resp=[];OU.feito=false;
+const ouTroca=(sel,f)=>$(sel).addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;ouCala();f(b);OU.n=0;OU.ac=0;OU.tt=0;OU.alvo=null;OU.resp=[];OU.feito=false;
  if(OU.ex=='prog')ouGraus();else ouTeclas();if(OU.mic)ouMicModo();ouSalva();ouUI();ouMsg('Toque em Começar.')});
 ouTroca('ouEx',b=>{OU.ex=OU_EX.includes(b.dataset.e)?b.dataset.e:'int'});
 ouTroca('ouNv',b=>{const n=+b.dataset.n;OU.nv=[0,1,2].includes(n)?n:0});
-export const ouPara=()=>ouMic(false); // ao sair da aba
-if(typeof document!='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.hidden)ouMic(false)});
+export const ouPara=()=>{if(OU.toca){ouCala();ouUI()}ouMic(false)}; // ao sair da aba
+if(typeof document!='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.hidden)ouPara()});
 ouGraus();ouUI();
-if(typeof location!='undefined'&&location.hostname=='127.0.0.1')window.__OU={OU,ouPadroes,ouLeIv,ouHist,ouSorteia,ouTeclas,ouJanela,ouPct,ouNota,ouLeitura,ouNovo,ouLe,OU_INT,OU_GR,ouAcMs,ouAcNome,ouCroma,ouAcLe};
+if(typeof location!='undefined'&&location.hostname=='127.0.0.1')window.__OU={OU,pgToca,pgVozes,pgSorteia,PG_LEV,ouTocando,ouPadroes,ouLeIv,ouHist,ouSorteia,ouTeclas,ouJanela,ouPct,ouNota,ouLeitura,ouNovo,ouLe,OU_INT,OU_GR,ouAcMs,ouAcNome,ouCroma,ouAcLe};

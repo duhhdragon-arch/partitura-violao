@@ -119,7 +119,7 @@ const batSalva=()=>{try{localStorage.setItem('partitura.bat',JSON.stringify({r:B
 // ficando abafado (o ar e as paredes engolem o agudo primeiro); os dois canais com ruídos diferentes abrem o estéreo.
 // O envio corta abaixo de 90 Hz para o grave do bumbo não embolar. Ambiente 0 = só o seco (igual ao de antes).
 const SALA=new WeakMap();
-function sala(c){let b=SALA.get(c);if(b)return b;const sr=c.sampleRate,n=Math.ceil(1.2*sr);b=c.createBuffer(2,n,sr);
+export function sala(c){let b=SALA.get(c);if(b)return b;const sr=c.sampleRate,n=Math.ceil(1.2*sr);b=c.createBuffer(2,n,sr);
  const ini=[[.007,.5],[.011,-.35],[.017,.3],[.023,-.22],[.031,.18]];
  for(let ch=0;ch<2;ch++){const x=b.getChannelData(ch);let sd=777+ch*4242,lp=0;
   for(let i=0;i<n;i++){sd=(sd*1664525+1013904223)>>>0;const t=i/sr,r=sd/2147483648-1,k=.55-.4*Math.min(1,t/1.2); // k: quanto agudo passa
