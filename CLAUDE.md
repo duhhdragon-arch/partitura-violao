@@ -419,6 +419,20 @@ Tudo em 25/11/2026.
 - **Feedback do tio (05/12/2026)**: a falta de sincronia entre as camadas melhorou bastante. Pediu volume por camada (faders), manter o último loop e salvar o projeto; o autor pediu também a correção de nota da Melodia e a janela de Novidades. Feito no mesmo dia (ver Looper, Correção de nota, Novidades).
 - **Feedback do tio (26/11/2026, noite, 1º teste real da Melodia com IA e do looper)**: melodia simples ~85% certa. Com as duas mãos aparecem notas erradas e a clave de fá sai bem imprecisa; nota sozinha está boa, com várias juntas perde precisão. Looper: a 2ª camada entra com um pouquinho de atraso, mesmo com fone. Ele acha que o cabo (USB, ideia 11) pode ser melhor porque não capta ruído.
 
+## Próximos passos para o Claude Code (19/12/2026, ramo `claude/progressao-pronta-android`)
+O autor vai pedir isto no PC dele. Faça na ordem e pare se algo falhar.
+- **O problema**: no Android, as progressões do Treino de ouvido (aba Ouvido, ritmo Pop com bateria) saíam picotadas, "como se não tivesse carregado".
+- **A causa**: `pgToca` agendava a progressão inteira ao vivo: ~250 nós de bateria + a sala (`ConvolverNode`) no gráfico de áudio de uma vez, e o celular perdia o prazo do processamento de áudio.
+- **O que mudou** (commit f8fa420): `pgPronto`/`pgTocaPronto`/`pgBatCiclo` em `js/progr.js` geram tudo num `OfflineAudioContext` na taxa do aparelho e o app toca um buffer só; `ouTocaProg` (`js/ouvido.js`) ficou assíncrona, com `OU.pgTk` e `ouAquece`. Detalhes em "Progressões com ritmo" > "Pronto antes de tocar". Sem Novidades e sem trocar o `CACHE`.
+- **Testes já rodados na nuvem**: `teste29` TUDO OK, `teste19` e `teste20` ok, `node testes/todos.mjs` TODOS OK. Pode rodar de novo: `node testes/todos.mjs` e `node testes/teste29.js <pasta que contém partitura-violao/> <porta>` (Chrome **sem** `--use-fake-device-for-media-stream`).
+- **Testar no celular** (o site do GitHub Pages só mostra o `main`, então o teste é pelo PC):
+  1. `git fetch origin` e `git checkout claude/progressao-pronta-android`
+  2. `npx serve .` (porta 3000)
+  3. No PC: abrir o endereço que o `serve` mostrar. No celular, no mesmo Wi‑Fi: abrir `http://<IP do PC>:3000` no Chrome (`ipconfig` mostra o IP). Sem https o microfone não funciona, mas ouvir as progressões não precisa dele.
+  4. Aba Ouvido → Progressões → ritmo Pop com bateria ligada; tocar algumas vezes e "Ouvir de novo". Conferir também Rock, Balada 6/8 e Valsa.
+  5. Voltar: `git checkout main`.
+- **Juntar no `main` só com a palavra do autor depois de ele testar** (ele decide). Se ficar liso: `git checkout main`, `git merge claude/progressao-pronta-android`, `git push`. Se continuar picotado: não juntar; próximo suspeito é o `st.ctx` com `latencyHint` padrão (`interactive`), testar `new AudioContext({latencyHint:'playback'})` para o treino de ouvido, como foi feito na gravação em 17/12.
+
 ## Revisão de 17/12/2026: pendências e próximos passos
 Revisão de código feita pelo Claude a pedido do autor. Testes rodados (Node 22): `teste9.mjs`, `teste24.mjs`, `teste27.mjs`, `teste2.js` e `teste3.js`, todos OK. Não rodados: `teste4.js` (demorado) e os que precisam do Chrome (6, 13 a 28). Os hashes de `bp/` conferem com a tabela de "Melodia com IA". Nada quebrado encontrado.
 
