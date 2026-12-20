@@ -88,7 +88,7 @@ const FASE2=async function(){/*COMUM*/
   const acorde=(g,t)=>{if(!U.OU_GR[g])throw new Error('grau '+g+' alvo='+JSON.stringify(OU.alvo)+' ex='+OU.ex+' feito='+OU.feito+' n='+OU.n);const r=(OU.ton+U.OU_GR[g].iv)%12,tr=[0,U.OU_GR[g].mi?3:4,7].map(i=>{const p=(r+i)%12;return 55+((p-7+12)%12)});nota(36+r,t,1.05,.25);tr.forEach(m=>nota(m,t,1.05,.15))};
   out.antesProg='ex='+OU.ex+' nv='+OU.nv+' alvo='+JSON.stringify(OU.alvo)+' feito='+OU.feito;if(OU.ex!='prog')return JSON.stringify(out);
   // OU.n=0: a rodada acabaria no 10º (e o microfone desliga no fim da rodada)
-  for(let k=0;k<12;k++){OU.n=0;$('ouGo').click();await esp(30);OU.ton=k;OU.resp=[0];const b=OU.alvo;await esp(Math.max(0,OU.surdo-performance.now())+100);
+  for(let k=0;k<12;k++){OU.n=0;$('ouGo').click();await esp(30);OU.ton=k;OU.resp=[0];const b=OU.alvo;if(k)$('ouOuv').click(); /* 1ª inteira; nas outras, Parar: não espera 12 s de som cada */ await esp(Math.max(0,OU.surdo-performance.now())+100);
    const t0=OU.ctx.currentTime+.05;b.slice(1).forEach((g,i)=>acorde(g,t0+i*1.1));await esp(3700);tot++;
    if(OU.ok)ok++;else det.push('tom '+k+': '+b.join('')+' → '+OU.resp.join(''));if(!OU.feito)OU.feito=true}
   out.micProg=ok+' de '+tot+' certos'+(det.length?' | '+det.join('; '):'')}

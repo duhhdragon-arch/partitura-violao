@@ -18,6 +18,13 @@ export function pgSorteia(nv,ant){const L=PG_SEQ[nv]||PG_SEQ[0],rn=n=>Math.floor
  do{if(nv==2&&Math.random()<PG_LIVRE){G=[0];while(G.length<4){const g=rn(6);if(g!==G[G.length-1])G.push(g)}}else G=[...L[rn(L.length)]]}while(ant&&G.join()==ant.join()); // nunca a mesma duas vezes seguidas
  return G}
 
+// Treino dos erros (20/12/2026): só o I e os dois graus que a pessoa troca, os dois sempre presentes. Se um deles já é o I,
+// entra o V (ou o IV) para sobrar o que sortear. 3 acordes possíveis em vez de 6: a atenção fica na diferença entre os dois.
+export const pgFocoPool=(a,b)=>{const P=[...new Set([0,a,b])];if(P.length<3)P.push(P.includes(4)?3:4);return P.sort((x,y)=>x-y)};
+export function pgSorteiaFoco(a,b,ant){const P=pgFocoPool(a,b),L=[];
+ for(const x of P)for(const y of P)for(const z of P){const G=[0,x,y,z];if(x!=0&&y!=x&&z!=y&&G.includes(a)&&G.includes(b)&&(!ant||G.join()!=ant.join()))L.push(G)}
+ return L[Math.floor(Math.random()*L.length)]}
+
 // Levadas. Uma casa por passo, como na bateria (X forte, x normal, o fraco). bx = baixo (a tônica); md = mão direita (o
 // acorde); ar = dedilhado (1 a 3 = nota do acorde, da grave para a aguda). bat = ritmo da bateria; tp = tempos por acorde;
 // sub = passos por tempo; ct = cliques da contagem por tempo. No 6/8 o tempo é a semínima pontuada.
