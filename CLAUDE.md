@@ -451,6 +451,53 @@ Revisão de código feita pelo Claude a pedido do autor. Testes rodados (Node 22
 ### Caminho recomendado
 Três caminhos possíveis: **precisão** (MIDI), **loja** (domínio próprio + TWA) e **servidor** (vários instrumentos com Demucs/YourMT3, sala online da ideia 12). O mais consistente: precisão primeiro, depois loja. Servidor por último, só quando a sala online virar prioridade, porque aí o áudio passa a sair do aparelho (hoje é a principal garantia de privacidade do app).
 
+## Ideias para o Ouvido Fino (20/12/2026, combinadas com o autor; nada feito ainda)
+Ponto de partida: o tio testou as progressões novas (com ritmo) em 20/12/2026 e tirou **91% (10 de 11)**, o melhor aproveitamento do histórico dele, errando mais **IV e V** (um no lugar do outro). As ideias abaixo saem disso. Cada uma tem o objetivo e um esboço de onde mexer; conferir o código atual antes, porque ele pode ter mudado.
+
+**Ordem sugerida**: 0 (correção pequena) → 1 (treino dos erros: rápido e já melhora o uso do tio hoje) → 5 → 2 → 3 → 4. A de **mais potencial é a 4 (modo aula)**: o app vira ferramenta para professor, não só para quem estuda sozinho. Ela é a maior, e a primeira versão pode ser sem servidor (ver abaixo).
+
+### 0. Correção: dica igual para IV→V e V→IV
+- **O problema**: no histórico, "Quando é o IV, você costuma responder V" e "Quando é o V, você costuma responder IV" mostram o **mesmo texto**. `ouDica(a,b)` em `js/ouvido.js` ordena o par (`[a,b].sort().join()`), então `3>4` e `4>3` caem na mesma chave `'3,4'`.
+- **Como**: chave com direção (`a+'>'+b`) e um texto por sentido, explicando o acorde que **era** o certo. Ex.: IV respondido como V: "o IV soa como um respiro, sai do I sem pedir para voltar"; V respondido como IV: "o V tem tensão e pede para voltar ao I; o IV fica parado". Manter o texto ordenado como reserva para os pares sem texto próprio. Fazer o mesmo em `ouDicaIv` se fizer sentido (4ª→5ª × 5ª→4ª).
+- **Teste**: `testes/teste20.js` já confere os padrões de progressão; acrescentar os dois sentidos com textos diferentes.
+
+### 1. Treino dos erros (a fazer primeiro)
+- **Objetivo**: quando o app vê um par trocado muitas vezes (IV × V), monta uma rodada **só com esses dois** até o aproveitamento passar de 80%. Vale também para intervalos (4ª × 5ª, 3ª maior × menor).
+- **O que já existe**: `OU_PL.er[ex]` guarda as trocas (`c`, "esperado>respondido") e o aproveitamento por item (`i`), e `ouPadroes(e)` já escolhe as trocas com 3+ vezes. É só usar isso para sortear.
+- **Como**:
+  - Botão "Treinar este erro" ao lado da frase do padrão no `<details id="ouH">` (montado em `ouHist()`), ou um cartão no topo da aba quando houver troca com 3+ vezes.
+  - Estado `OU.foco = {ex, a, b}` (os dois graus ou os dois intervalos). Em `ouSorteia`: para `prog`, sequências de `PG_SEQ` (todos os níveis) que tenham `a` e `b`, mais sorteio solto com os dois forçados (em `js/progr.js`, uma `pgSorteiaFoco(a,b,ant)` ao lado de `pgSorteia`); para `int`, sortear só os dois intervalos.
+  - Variante mais direta, se a de 4 acordes ainda for difícil: "É o IV ou o V?" (I – ? – I, dois botões).
+  - Sair do foco quando a rodada do foco passar de 80% (`ouPct()` no `ouFim`), com uma mensagem de parabéns, e oferecer voltar ao nível normal. Rodada de foco entra no histórico marcada (campo novo, ex. `f:'3>4'`), validada em `ouLe` com regex como as outras chaves; o recorde normal (`ap`) não muda com rodada de foco.
+- **Teste**: no estilo do `teste20.js`: forçar trocas, ver o botão aparecer, conferir que os sorteios do foco sempre têm os dois graus e que passar de 80% sai do foco.
+
+### 2. Tocar de volta no instrumento (violão incluído)
+- **Atenção, boa parte já existe**: "Responder tocando" (`#ouMic`, `ouMic`/`ouMicModo`/`ouOuveAc`) já ouve o acorde pelo microfone nas progressões, com croma 55–1760 Hz e cosseno só contra os acordes possíveis do tom (`ouCroma`, `ouMolde`, `ouAcLe`). Antes de programar, testar com o tio no violão para saber o que falta de verdade.
+- **O que pode faltar**:
+  - **Tocar junto no tempo**: em vez de responder depois, o app toca a contagem e a levada sem o piano e a pessoa toca os 4 acordes no ritmo; confere o acorde de cada compasso (a grade de tempo já existe em `pgPronto`/`PG_LEV`).
+  - **Um jeito só de ler acorde**: `ouMolde` é uma cópia simplificada dos moldes da cifra (`TPL`/`Q` em `js/harmonia.js`, que já leem violão e teclado na Folha). Reaproveitar os da cifra (com o perfil do instrumento, `prof()`, para o violão, que soa uma oitava abaixo) em vez de manter dois leitores, e medir com gravação real do violão.
+  - **Mostrar a forma do acorde** quando errar: o diagrama do quadro "Acordes desta música" (`forma()`, `ABERTOS`) no tom sorteado.
+- **Cuidado**: o microfone continua surdo enquanto o app toca (`OU.surdo`); no "tocar junto" o som do app vaza no microfone, então só funciona com fone ou com o app tocando só a contagem e a bateria (o clique fica acima de 1760 Hz, como no metrônomo).
+
+### 3. Progressões de músicas brasileiras conhecidas
+- **Objetivo**: reconhecer a progressão no que a pessoa já ouve (ex.: o I–V–vi–IV de tanto sertanejo e pop).
+- **Só a sequência de acordes**, nunca letra nem melodia. Sequência de acordes não é obra protegida; o nome da música pode aparecer como referência ("soa como em …"), mas o repositório é público: guardar só título e artista, nada copiado.
+- **Como**: uma lista `PG_MUS` em `js/progr.js` (`{g:[0,4,5,3], est:'sertanejo', ref:'…'}`), um 4º exercício ou um nível "Músicas" em `#ouEx`/`#ouNv`, e levadas novas em `PG_LEV` (guarânia/sertanejo, bossa, pagode, baião) usando a bateria do app.
+- **Limite atual**: `OU_GR` só tem as 6 tríades da escala maior. Bossa e MPB pedem tétrades (ii7–V7–I7M) e acordes de empréstimo; isso exige `ouAcMs`/`ouMolde`/`ouAcNome` com 7ª e o leitor do microfone com mais moldes. Começar pelo que cabe nas tríades (sertanejo, pop, louvor, muito pagode).
+
+### 4. Modo aula (o de mais potencial)
+- **Objetivo**: o professor (o tio dá aula) monta uma lista de exercícios, manda um link para os alunos e vê quem fez e quanto acertou.
+- **Primeira versão sem servidor** (mantém a promessa de que nada sai do aparelho):
+  - **Lista no link**: o professor escolhe exercício, nível, levada, andamento e, se quiser, sequências fixas; o app gera `…/partitura-violao/#aula=<base64url(JSON)>`, como o "Salvar no Repertório" já faz com `#importar=`. O fragmento não vai para o servidor.
+  - **Resultado de volta**: no fim, o aluno toca em "Mandar para o professor", que compartilha (Web Share, WhatsApp) um link `#resultado=<base64url({aula, nome, ac, tt, erros})>`. O professor abre, o app valida e guarda numa lista "Minha turma" no IndexedDB, com quem fez, quanto acertou e o erro mais comum de cada um.
+  - **Segurança**: tudo que vem do link é não confiável: tamanho máximo, só as chaves esperadas (como `ouLe`/`ouValEr`), números com limites, nome do aluno escapado (nunca `innerHTML` com texto de fora), confirmação antes de guardar. Um código curto da aula dentro do resultado evita misturar turmas; não é autenticação, e isso deve estar escrito na tela.
+- **Depois, com servidor** (só se a versão do link pegar): turma com login e resultados automáticos, no plano já anotado em "Rumo a app de celular" (Supabase, Row Level Security, LGPD: nome de aluno é dado pessoal, e aluno menor de idade pede cuidado extra).
+
+### 5. Sequência diária de 5 minutos
+- **O que já existe**: "Dias seguidos" (`ouSeq`, `ouContaDia`, `OU_PL.dia`/`seq`) conta um dia quando a pessoa acerta um exercício.
+- **O que falta**: um botão "Treino do dia (5 min)" que mistura um pouco de cada exercício (com o treino dos erros da ideia 1 entrando sozinho quando houver troca frequente), com um cronômetro por horário (não por tiques, para a tela bloqueada não atrasar) e o dia só contando quando os 5 minutos fecham. Calendário dos últimos 30 dias no histórico.
+- **Tom**: convite, nunca cobrança. Sem perder a sequência por um dia (um "dia de folga" por semana) e sem notificação por enquanto (PWA sem servidor não tem aviso confiável no Android).
+
 ## Limitações conhecidas
 - Acordes aumentados, com 11ª/13ª, sétima maior e m9 saem simplificados. sus4, 9 e dim são reconhecidos, mas o app prefere a tríade quando a diferença é pequena. Baixo trocado (C/E) só automático depois que a Melodia leu as notas.
 - Melodia (IA): partitura simplificada (sem pausas, ligaduras, tercinas; menor figura colcheia). Na 1ª vez precisa de internet (~2 MB). Sem WebGL, volta ao método antigo (uma nota por vez).
@@ -476,7 +523,7 @@ Três caminhos possíveis: **precisão** (MIDI), **loja** (domínio próprio + T
 10. Capotraste no violão ("Capo 2: formas de G"). (Os tipos de acorde do louvor entraram em 14/12/2026.)
 12. **Sala online (ideia do autor, 06/12/2026, para depois; viabilidade avaliada)**: o tio abre uma sala, amigos de outras cidades entram pelo link e produzem juntos. **Ao vivo não dá** (tocar junto precisa de < ~25 ms; a internet dá 50–150 ms, mais no celular). **Viável assíncrona**, no modelo BandLab: base guardada na sala, cada um grava a sua camada no looper e envia, todos ouvem a mistura, ajustam faders e exportam. Precisa de servidor (Supabase ou Firebase, plano grátis: login, arquivos, aviso em tempo real). Segurança/privacidade: voz é dado pessoal (LGPD), código de sala difícil de adivinhar + expiração + regras de acesso **no servidor**, opcional e explícito (o app hoje promete que o áudio não sai do aparelho). Passo zero: importar áudio no looper (06/12/2026); fazer a sala só se o grupo trocar arquivos com frequência.
 13. **Aprender (ideia do autor, 06/12/2026, para mais adiante; viável)**: para iniciantes (um primo do autor aprende violão e guitarra). (a) **Primeiros passos**: tour na 1ª abertura, reaproveitando a janela das Novidades (hoje quem é novo não vê nada). (b) **Aba Aprender** com lições em sequência sobre o que já existe: afinar (afinador) → primeiros acordes (diagrama + "toque um Em": a detecção de acorde confere e diz a nota que falta/abafada) → trocar de acorde no tempo (metrônomo/bateria, mede o atraso da troca) → batidas simples → progresso (estrelas, dias seguidos, só no aparelho). Começar pelos acordes com conferência. Guitarra: pedir som limpo (distorção atrapalha o croma). Tolerância alta no acerto, senão desanima.
-14. ~~Treino de ouvido~~ (feito 12/12/2026: aba Ouvido). Ideias para depois: maior × menor, qualidade de acorde (m, 7, dim), ditado rítmico, frase em tom menor.
+14. ~~Treino de ouvido~~ (feito 12/12/2026: aba Ouvido). Ideias de 20/12/2026 em "Ideias para o Ouvido Fino". Outras para depois: maior × menor, qualidade de acorde (m, 7, dim), ditado rítmico, frase em tom menor.
 15. ~~Tom ideal para quem canta~~ (feito 14/12/2026: "Tom para a minha voz"). Ideia: guardar mais de uma voz ("Ana", "coral") e sugerir pela voz escolhida.
 16. ~~Ouvir mais devagar sem mudar o tom~~ (feito 12/12/2026, ver "Ouvir mais devagar"). ~~Repetir um trecho~~ (feito 14/12/2026).
 17. ~~Exportar MIDI~~ e ~~MusicXML~~ (feitos 14/12/2026).
