@@ -25,7 +25,6 @@ Um app web estático (HTML, CSS e módulos JavaScript, sem build) servido pelo G
                                                                  |
               entradas não confiáveis -------------------------->|
               - arquivo de áudio/vídeo/.zip escolhido            |
-              - link #importar vindo do app Repertório           |
               - dados já guardados no aparelho (podem ter        |
                 sido adulterados por extensão ou outro app       |
                 do mesmo endereço)                               |
@@ -80,7 +79,7 @@ Não se aplica: não há contas, transações nem ações entre pessoas. Nenhum 
 
 | Ameaça | Controle | Situação |
 |---|---|---|
-| XSS: um nome de arquivo, título de música, nome de projeto ou link do Repertório virar código | Textos de fora entram na página só por `textContent`/`setAttribute`; CSP `script-src 'self'` sem `unsafe-inline` nem `unsafe-eval` (script injetado, `onclick` e `onerror` não rodam) | Testado com `<img onerror>` e `<b>` em nomes de projeto, arquivo e dados guardados |
+| XSS: um nome de arquivo, título de música, ou nome de projeto virar código | Textos de fora entram na página só por `textContent`/`setAttribute`; CSP `script-src 'self'` sem `unsafe-inline` nem `unsafe-eval` (script injetado, `onclick` e `onerror` não rodam) | Testado com `<img onerror>` e `<b>` em nomes de projeto, arquivo e dados guardados |
 | Caminho do zip escapando da pasta (`../../`) | Só o nome final é usado, entradas com `..` são puladas e nada é gravado em disco | Testado |
 | Estilo injetado | `style-src-elem 'self'` bloqueia `<style>` injetado | Testado |
 | Permissão de microfone usada sem a pessoa saber | O navegador pede a permissão; o app só liga o microfone depois de um toque num botão | — |

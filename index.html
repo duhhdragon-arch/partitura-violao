@@ -80,7 +80,6 @@
 <div class="panel leva">
  <div class="row">
   <div class="g"><span class="lbl">Levar a música</span><div class="cnt">
-   <button id="save" class="tog2"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Salvar no Repertório</button>
    <button id="print"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/></svg>Imprimir / PDF</button>
    <button id="copy"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>Copiar cifra</button>
    <button id="midi" title="Arquivo MIDI com a melodia e os acordes da folha, para abrir no MuseScore ou em outro programa de música"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v8M12 5v8M16 5v8M6.5 13h3M10.5 13h3M14.5 13h3"/></svg>Baixar MIDI</button>
@@ -265,13 +264,6 @@
  <p class="svI ajd">As últimas 8 gravações e arquivos abertos ficam guardados só neste aparelho, com as correções de acorde. Toque numa para abrir.</p>
  <div id="gvL" class="gvL"></div>
  <div class="acts"><button type="button" id="gvDemo">Ver o exemplo</button><button value="x" class="pri push">Fechar</button></div>
-</form></dialog>
-<dialog id="sv" aria-labelledby="svT"><form method="dialog">
- <h3 id="svT">Salvar no Repertório</h3>
- <label class="fld"><span class="lbl">Nome da música</span><input id="svNome" maxlength="200" autocomplete="off" required></label>
- <label class="fld"><span class="lbl">Artista (opcional)</span><input id="svArt" maxlength="200" autocomplete="off"></label>
- <p class="svI" id="svI"></p>
- <div class="acts"><button value="cancel" class="push" formnovalidate>Cancelar</button><button value="ok" class="pri">Abrir no Repertório</button></div>
 </form></dialog>
 <footer class="band"><div class="wrap"><span>Tudo roda no seu navegador: o áudio não sai do aparelho. Leitor de notas da Melodia: <a href="https://github.com/spotify/basic-pitch">Basic Pitch</a> (Spotify) com <a href="https://github.com/tensorflow/tfjs">TensorFlow.js</a> (Google), licença <a href="bp/LICENSE-basic-pitch.txt">Apache 2.0</a>.</span><a href="https://github.com/duhhdragon-arch/partitura-violao">código no GitHub</a></div></footer>
 <script type="module" src="js/app.js"></script>

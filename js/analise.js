@@ -48,7 +48,7 @@ export function analise(){
  const rem=(last-b0+1)%st.bpb;if(rem>0&&rem<=st.bpb/2&&last-rem>=b0&&path.slice(last-rem+1,last+1).every(s=>s==path[last-rem])&&!tocou(last-rem+1,last))last-=rem;
  const bt=i=>((i<beats.length?beats[i]:beats[beats.length-1]+(i-beats.length+1)*per)+ATQ)/FPS;
  // Tempo de solo não ganha acorde novo: antes do acompanhamento entrar no compasso fica sem nome; depois, o acorde só continua.
- // Compasso inteiro de solo: marca solo (sem nome na pauta; em branco no Repertório, e não "%", que repetiria o anterior).
+ // Compasso inteiro de solo: marca solo (sem nome na pauta; em branco no Copiar cifra, e não "%", que repetiria o anterior).
  // Baixo trocado (C/E, 14/12/2026): só pelas notas da IA já limpas (ok), quando a Melodia já leu. A cada 20 ms, a nota mais
  // grave abaixo de BX; vira "/E" se ela domina o trecho do acorde (55% das leituras), é do acorde, não é a tônica, e a tônica
  // quase não aparece no grave (até 20%). Pelo áudio cru não: a fundamental grave sai fraca (violão, microfone de celular) e a

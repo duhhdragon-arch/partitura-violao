@@ -1,5 +1,5 @@
 const fs=require('fs');let js=require(require('path').resolve(require('path').dirname(process.argv[2]),'testes/carrega.js'))(process.argv[2]); // núcleo (js/*.js) + tela (js/app.js), ver testes/carrega.js
-js=require(require('path').resolve(require('path').dirname(process.argv[2]),'testes/carrega.js')).gancho(js,'{st,demo,frames,analyse,showDemo,flatKey,chName,cifraTxt,render,openPick,applyPick,PK,TPL,cifraRep,pacote,REP,b64u}');
+js=require(require('path').resolve(require('path').dirname(process.argv[2]),'testes/carrega.js')).gancho(js,'{st,demo,frames,analyse,showDemo,flatKey,chName,cifraTxt,render,openPick,applyPick,PK,TPL}');
 const el=()=>({textContent:'',innerHTML:'',value:'',hidden:false,clientWidth:900,dataset:{},style:{},classList:{add(){},remove(){},toggle(){}},setAttribute(){},replaceChildren(){},append(){},addEventListener(){},showModal(){}});const els={};
 globalThis.document={createElement:()=>el(),getElementById:id=>els[id]||(els[id]=el()),querySelectorAll:()=>[],documentElement:{dataset:{},classList:{add(){},remove(){},contains:()=>false}}};globalThis.ResizeObserver=class{observe(){}};
 globalThis.addEventListener=()=>{};globalThis.location={pathname:'/partitura-violao/',href:'https://duhhdragon-arch.github.io/partitura-violao/'};globalThis.localStorage={getItem:()=>null,setItem(){}};globalThis.cancelAnimationFrame=()=>{};globalThis.setTimeout=f=>f();
@@ -16,7 +16,3 @@ st.grid=null;st.ins='violao';T.showDemo();st.tr=2;T.openPick(1,0);console.log('p
 T.openPick(0,2);T.PK.r=9;T.PK.q=2;T.applyPick('ok');T.openPick(3,0);T.applyPick('del');
 console.log(T.cifraTxt());st.tr=0;console.log(T.cifraTxt().split('\n')[1]);
 console.log('edits',st.edits,'svg tem hit:',(els.score.innerHTML.match(/class="hit"/g)||[]).length,'ed:',(els.score.innerHTML.match(/fill:var\(--acc\)/g)||[]).length);
-console.log('--- pacote para o Repertório (com as correções acima, tr=0) ---');
-const pk=T.pacote('Ação de Graças','Tio');console.log(JSON.stringify({...pk,cifra:undefined}));console.log(pk.cifra);
-const url=T.REP+'#importar='+T.b64u(JSON.stringify(pk));console.log('URL',url.length,'chars',url.slice(0,90));
-fs.writeFileSync(process.argv[3]||'url.txt',url);

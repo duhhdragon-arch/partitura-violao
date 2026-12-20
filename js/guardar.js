@@ -1,6 +1,5 @@
-// Guardar e levar: compartilhar WAV, Gravações (IndexedDB) e "Salvar no Repertório".
-import {SR,okIns,st,prof} from './estado.js';
-import {flatKey,nm,chName} from './harmonia.js';
+// Guardar e levar: compartilhar WAV, baixar MIDI e MusicXML, Gravações (IndexedDB).
+import {SR,okIns,st} from './estado.js';
 import {wav} from './dsp.js';
 import {midiDe} from './midi.js';
 import {xmlDe} from './musicxml.js';
@@ -97,23 +96,3 @@ export async function gvMostra(){const el=$('gvL');let L=[];try{L=await gvList()
   row.append(o,x);el.append(row)}}
 $('gvBtn').addEventListener('click',()=>{if(R.on)return;gvMostra();$('gv').showModal()});
 $('gvDemo').addEventListener('click',()=>{$('gv').close();stop();vaiFolha();showDemo()});
-// ---- Salvar no Repertório Palco: a música vai no próprio link (#importar=...), em base64url.
-// O fragmento (#) não é enviado a servidor nenhum. O Repertório valida tudo e pergunta antes de salvar.
-export const REP=location.pathname.includes('/partitura-violao/')?new URL('../repertorio-palco/',location.href).href:'https://duhhdragon-arch.github.io/repertorio-palco/';
-export const b64u=s=>{const by=new TextEncoder().encode(s);let bin='';for(let i=0;i<by.length;i+=8192)bin+=String.fromCharCode.apply(null,by.subarray(i,i+8192));return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
-// Cifra no formato do Repertório: 4 compassos por linha, marca de tempo [m:ss] a cada 8; "%" = repete o compasso anterior
-export function cifraRep(){const A=st.A,fl=flatKey(A.key),L=[],mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
- for(let i=0;i<A.bars.length;i+=4){if(i%8==0){if(i)L.push('');L.push(`[${mmss(Math.max(0,A.bars[i].t0))}]`)}
-  L.push('| '+A.bars.slice(i,i+4).map(b=>b.ch.length?(b.ch.filter(c=>c.t).map(c=>chName(c.t,fl)).join(' ')||' '):'%').join(' | ')+' |')}
- return L.join('\n')}
-export function pacote(titulo,artista){const A=st.A,fl=flatKey(A.key),d=new Date().toLocaleDateString('pt-BR'),I=prof();
- return{v:1,app:'partitura',titulo,artista,tom:nm(A.key.r,fl)+(A.key.mi?'m':''),bpm:String(A.bpm),cifra:cifraRep(),
-  notas:`Cifra tirada no Partitura (${I.clef=='g8'?'violão':st.ins=='voz'?'voz':st.ins=='baixo'?'baixo':st.ins=='auto'?'teclado':'teclado, '+I.n.toLowerCase()}) em ${d}. Compasso ${st.bpb}/4.${st.edits?' Com acordes corrigidos à mão.':''} Conferir de ouvido.`}}
-$('save').addEventListener('click',()=>{if(!st.A)return;const t=$('ttl').textContent;
- $('svNome').value=/^(Exemplo|Gravação de)/.test(t)?'':t.slice(0,200);$('svArt').value='';
- const A=st.A,fl=flatKey(A.key);$('svI').textContent=`Tom ${nm(A.key.r,fl)}${A.key.mi?'m':''} · ${A.bpm} bpm · ${A.bars.length} compassos. O Repertório abre numa aba nova e pergunta antes de salvar.`;
- $('sv').returnValue='';$('sv').showModal();$('svNome').focus()});
-$('sv').addEventListener('close',()=>{if($('sv').returnValue!='ok')return;const nome=$('svNome').value.trim();if(!nome)return;
- const url=REP+'#importar='+b64u(JSON.stringify(pacote(nome,$('svArt').value.trim())));
- if(url.length>60000){$('msg').textContent='Música longa demais para mandar pelo link. Use "Copiar cifra" e cole no Repertório.';return}
- window.open(url,'_blank','noopener');$('msg').textContent='Abri o Repertório numa aba nova. Confirme lá para salvar.'});
