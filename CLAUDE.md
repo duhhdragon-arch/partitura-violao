@@ -168,6 +168,12 @@ Tio: "o app toca um intervalo de duas notas e eu tenho que reproduzir; ele toca 
   - Rodada de 10. Com `OU_META` = 80% ou mais (`ouFimFoco`), sai do treino, volta ao nível e **zera as trocas daquele par** (senão o convite nunca sumiria; volta se o erro voltar). Abaixo, a próxima rodada continua. Respostas do treino não entram em `er` (com 2 ou 3 opções, distorceriam a estatística), nem no recorde nem nas barras; a rodada entra na lista com `f:'3>4'` ("Treino IV × V"), validado por `ouPar`.
   - **Dicas com sentido**: `ouDica`/`ouDicaIv` procuram primeiro `'era>respondeu'` (IV × V, 4ª × 5ª) e falam do que era o certo; sem texto próprio, vale o do par.
   - `testes/teste30.js` (perfil novo, ~30 s, porta web 8784). **Falta o retorno do tio.**
+- **Treino do dia** (20/12/2026, ideia 5). Faixa `#ouDia` no alto do cartão ("Fazer 5 min"; some no meio de uma rodada comum). **Uma faixa por vez**: com o dia ainda não feito, só esta; com o dia feito, o convite do par trocado (`#ouFo`) toma o lugar dela, se houver. `OU.dia = {ex, nv, ms, t, iv}`: guarda o exercício e o nível de antes (devolvidos no fim; é o que o `ouSalva` grava) e o tempo já corrido.
+  - **Tempo** (`OU_DIA_S` = 300): `performance.now()`, só com a aba Ouvido na tela. `ouPara` pausa (tela bloqueada, outra aba) e o `ouDiaTic` (500 ms, só para mostrar e retomar) volta. O esboço dizia "a tela bloqueada não atrasar"; ficou pausa, senão o celular largado contava como treino. No zero, o exercício aberto termina antes.
+  - **Mistura** `OU_DORD`: 3 intervalos, 2 frases, 2 progressões, em ciclo (`ouDiaVez`), cada um no nível da última rodada completa dele. Nas voltas ímpares (1ª, 3ª…), intervalos e progressões vêm com o par mais trocado (`OU.foco`). Não entra em `h`, no recorde nem nas barras; os erros fora do foco contam nos padrões.
+  - **Dias seguidos**: agora o dia conta com o treino do dia **ou** com uma rodada completa (também a do treino dos erros); antes bastava um acerto. O esboço contava só os 5 minutos, mas isso puniria quem treina no modo livre. Uma **folga** por semana não zera (`fg` = data da última usada, gasta só na volta). `ds` = dias treinados (últimos 60, validados); dado antigo sem `ds` é reconstruído por `dia` e `seq`. Datas comparadas ao meio-dia UTC (`ouDif`).
+  - **Calendário** `#ouCal` no histórico: 30 dias, folga tracejada, hoje com borda.
+  - `testes/teste31.js` (perfil novo, ~30 s, porta web 8785).
 - `testes/teste19.js` (perfil novo, `[pasta das capturas]` opcional): sorteio 3000 × 6 níveis de nota + 2000 × 3 de progressão, 0 fora da regra, **todas as notas dentro do teclado da tela** (15 brancas, 10 pretas, 1ª marcada); placar (1 de 1 · 100%, 2 de 4 · 50%, rodada 9 de 15 · 60% guardada como melhor); oitava pela tela; aba e microfone desligado ao sair; Apagar, 4º erro mostra e toca de novo; rodada de 10 com recorde e dia guardados e de volta depois de recarregar; placar adulterado (`<img onerror>`, 99999, data inválida) não entra; microfone simulado (`OU.fakeIn`): intervalo, frase de 5 com oitavas alternadas, intervalo de oitava, nota tocada durante o som do app ignorada, **progressões nos 12 tons, nível difícil, acorde em outra posição: 12/12**; CSP limpa. **Falta testar com instrumento de verdade** (piano do teclado pela caixa, violão, voz).
 
 ## Bloco Tempo no looper e looper primeiro no Estúdio (09/12/2026, tio)
@@ -383,7 +389,7 @@ Rodar da pasta do projeto. Os testes 2 a 5 carregam núcleo + `js/app.js` por `t
 - `node testes/teste25.js`, `teste26.js`, `teste28.js` `<pasta que contém partitura-violao/> <porta>`: janela de acorde/MusicXML, nota nova/duração (precisa do piano: o teste escolhe), gravação pelo AudioWorklet com atraso conhecido.
 - `node testes/teste19.js <pasta que contém partitura-violao/> <porta> [pasta das capturas]`: treino de ouvido (perfil novo; ~1,5 min).
 - `node testes/teste29.js <pasta que contém partitura-violao/> <porta> [pasta das prévias]`: progressões com ritmo (perfil novo).
-- `node testes/teste30.js <pasta que contém partitura-violao/> <porta> [pasta das capturas]`: treino dos erros (perfil novo).
+- `node testes/teste30.js <pasta que contém partitura-violao/> <porta> [pasta das capturas]`: treino dos erros (perfil novo). `teste31.js`: treino do dia, mesmo uso.
 - **Consertados (12/12/2026)**: os testes Node 2, 3, 4 e 12 tinham parado (stub de DOM sem `document.documentElement` e a regex que cortava a abertura do `js/app.js` exigia que ela fosse a última linha). Agora o corte é `gancho(js, '{...}')` de `testes/carrega.js`: troca só a abertura (`setIns(st.ins);` … linha do `vinCalmo`) pelo objeto `T` e **falha com mensagem** se não achar. Conferido contra o código de 1ddf101 com os mesmos testes: `teste2` idêntico, `teste4` idêntico (600/600 com os 5 timbres), `teste3` com a mesma variação aleatória de sempre, `teste12` com a matriz desta página.
 - `node testes/teste12.js index.html`: timbre errado, matriz 5×5 de perfis (~3 min).
 - `node testes/teste11.js <pasta que contém partitura-violao/> <porta> [atraso ms]`: faders, último loop e projetos (perfil novo do Chrome).
@@ -456,10 +462,10 @@ Revisão de código feita pelo Claude a pedido do autor. Testes rodados (Node 22
 ### Caminho recomendado
 Três caminhos possíveis: **precisão** (MIDI), **loja** (domínio próprio + TWA) e **servidor** (vários instrumentos com Demucs/YourMT3, sala online da ideia 12). O mais consistente: precisão primeiro, depois loja. Servidor por último, só quando a sala online virar prioridade, porque aí o áudio passa a sair do aparelho (hoje é a principal garantia de privacidade do app).
 
-## Ideias para o Ouvido Fino (20/12/2026, combinadas com o autor; 0 e 1 feitas)
+## Ideias para o Ouvido Fino (20/12/2026, combinadas com o autor; 0, 1 e 5 feitas)
 Ponto de partida: o tio testou as progressões novas (com ritmo) em 20/12/2026 e tirou **91% (10 de 11)**, o melhor aproveitamento do histórico dele, errando mais **IV e V** (um no lugar do outro). As ideias abaixo saem disso. Cada uma tem o objetivo e um esboço de onde mexer; conferir o código atual antes, porque ele pode ter mudado.
 
-**Ordem sugerida**: ~~0~~ → ~~1~~ → 5 → 2 → 3 → 4. A de **mais potencial é a 4 (modo aula)**: o app vira ferramenta para professor, não só para quem estuda sozinho. Ela é a maior, e a primeira versão pode ser sem servidor (ver abaixo).
+**Ordem sugerida**: ~~0~~ → ~~1~~ → ~~5~~ → 6 (depois do retorno do tio) → 2 → 3 → 4. A de **mais potencial é a 4 (modo aula)**: o app vira ferramenta para professor, não só para quem estuda sozinho. Ela é a maior, e a primeira versão pode ser sem servidor (ver abaixo).
 
 ### 0. ~~Correção: dica igual para IV→V e V→IV~~ (feito 20/12/2026, ver "Treino dos erros")
 
@@ -488,10 +494,15 @@ Ficou de fora, se o de 4 acordes ainda for difícil: "É o IV ou o V?" (I – ? 
   - **Segurança**: tudo que vem do link é não confiável: tamanho máximo, só as chaves esperadas (como `ouLe`/`ouValEr`), números com limites, nome do aluno escapado (nunca `innerHTML` com texto de fora), confirmação antes de guardar. Um código curto da aula dentro do resultado evita misturar turmas; não é autenticação, e isso deve estar escrito na tela.
 - **Depois, com servidor** (só se a versão do link pegar): turma com login e resultados automáticos, no plano já anotado em "Rumo a app de celular" (Supabase, Row Level Security, LGPD: nome de aluno é dado pessoal, e aluno menor de idade pede cuidado extra).
 
-### 5. Sequência diária de 5 minutos
-- **O que já existe**: "Dias seguidos" (`ouSeq`, `ouContaDia`, `OU_PL.dia`/`seq`) conta um dia quando a pessoa acerta um exercício.
-- **O que falta**: um botão "Treino do dia (5 min)" que mistura um pouco de cada exercício (com o treino dos erros da ideia 1 entrando sozinho quando houver troca frequente), com um cronômetro por horário (não por tiques, para a tela bloqueada não atrasar) e o dia só contando quando os 5 minutos fecham. Calendário dos últimos 30 dias no histórico.
-- **Tom**: convite, nunca cobrança. Sem perder a sequência por um dia (um "dia de folga" por semana) e sem notificação por enquanto (PWA sem servidor não tem aviso confiável no Android).
+### 5. ~~Sequência diária de 5 minutos~~ (feito 20/12/2026, ver "Treino do dia" em "Treino de ouvido")
+
+### 6. Desafio por link (ideia de 20/12/2026, anotada a pedido do autor; nada feito)
+- **Objetivo**: no fim de uma rodada, "Desafiar um amigo" compartilha um link ("fiz 9 de 10, tenta aí"). Quem abre faz **os mesmos exercícios** e no fim vê os dois resultados. Só começar depois do retorno do tio sobre o treino dos erros e o treino do dia.
+- **Como**: guardar os exercícios da rodada (`alvo` e `ton` de cada um, mais exercício, nível, levada e andamento) e gerar `…/partitura-violao/#desafio=<base64url(JSON)>`, com versão (`v:1`). Os exercícios vão no link, não uma semente: uma mudança futura no sorteio não estraga links antigos. O fragmento (`#`) não vai para o servidor. Envio por `navigator.share({text, url})`, com copiar como reserva.
+- **Base do modo aula (ideia 4)**: o `#aula=` é o mesmo formato com mais de uma rodada. Fazer a leitura e a validação do link uma vez só, para os dois.
+- **Segurança**: tudo que vem do link é não confiável. Tamanho máximo antes de decodificar, `try/catch` no JSON, só as chaves esperadas, no máximo 10 exercícios, notas e graus dentro das faixas do `ouSorteia`, apelido opcional, curto e só por `textContent`. Mostrar o desafio e pedir o toque em Começar (nada roda sozinho); limpar o `#` da barra depois de ler. Sem servidor, a pontuação dá para falsificar: é brincadeira, não placar.
+- **Placar local**: rodada de desafio marcada no histórico, fora do recorde (como o treino dos erros).
+- **Teste**: ida e volta do link nos 3 exercícios; links adulterados (gigante, JSON quebrado, nota fora da faixa, HTML no apelido, `__proto__`) recusados com mensagem; CSP limpa.
 
 ## Limitações conhecidas
 - Acordes aumentados, com 11ª/13ª, sétima maior e m9 saem simplificados. sus4, 9 e dim são reconhecidos, mas o app prefere a tríade quando a diferença é pequena. Baixo trocado (C/E) só automático depois que a Melodia leu as notas.

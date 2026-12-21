@@ -124,8 +124,9 @@
   <div class="ouRt cnt" id="ouRt" hidden><select id="ouLv" aria-label="Ritmo da progressão"></select>
    <div class="seg"><button type="button" id="ouBDn" aria-label="Mais lento">−</button><input id="ouBpm" type="number" inputmode="numeric" min="40" max="160" value="96" aria-label="Andamento da progressão em bpm"><span class="u">bpm</span><button type="button" id="ouBUp" aria-label="Mais rápido">+</button></div>
    <button type="button" class="tog" id="ouBat" aria-pressed="true">Bateria</button></div>
+  <div class="ouFo ouDia" id="ouDia"><span id="ouDiaT"></span><button type="button" id="ouDiaB"></button></div>
   <div class="ouFo" id="ouFo" hidden><span id="ouFoT"></span><button type="button" id="ouFoB"></button></div>
-  <div class="ouPl"><span>Exercício <b id="ouN">–</b> de 10</span><span>Acertos <b id="ouAc">0 de 0</b></span><span>Aprovei&shy;tamento <b id="ouPc">–</b><small id="ouRc"></small></span><span>Dias seguidos <b id="ouDs">0</b></span></div>
+  <div class="ouPl"><span>Exercício <b id="ouN">–</b><i id="ouNd"> de 10</i></span><span>Acertos <b id="ouAc">0 de 0</b></span><span>Aprovei&shy;tamento <b id="ouPc">–</b><small id="ouRc"></small></span><span>Dias seguidos <b id="ouDs">0</b></span></div>
   <b class="ouTom" id="ouTom" hidden></b>
   <div class="ouSl" id="ouSl" aria-label="Notas do exercício e a sua resposta"></div>
   <p class="ouM" id="ouM" role="status" aria-live="polite">Toque em Começar.</p>
@@ -138,6 +139,7 @@
    <p class="ouHgT" id="ouHgT"></p>
    <div class="ouHg" id="ouHg" role="img" aria-label="Aproveitamento das últimas rodadas deste exercício e nível"></div>
    <p class="ouHtd" id="ouHtd"></p>
+   <h4>Últimos 30 dias</h4><div class="ouCal" id="ouCal" role="img"></div><small class="ouHn" id="ouCalT"></small>
    <h4>Onde você mais erra</h4><ul class="ouPd" id="ouPd"></ul>
    <h4>Últimas rodadas deste exercício</h4><ul class="ouHl" id="ouHl"></ul>
    <small class="ouHn">Só as rodadas completas (10 exercícios) entram no histórico. Os padrões contam todas as respostas, de todos os níveis. Tudo fica só neste aparelho.</small>

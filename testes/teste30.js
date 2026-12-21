@@ -9,7 +9,7 @@ const srv=http.createServer((q,r)=>{let p=path.resolve(path.join(root,decodeURIC
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const COMUM=`const U=window.__OU,OU=U.OU,$=id=>document.getElementById(id),esp=ms=>new Promise(r=>setTimeout(r,ms)),falhas=[],pc=m=>((m%12)+12)%12;
  const ok=(n,c,x='')=>{if(!c)falhas.push(n+' '+x)},ls=()=>JSON.parse(localStorage.getItem('partitura.ouvido'));
- const cod=i=>OU.ex=='prog'?OU.alvo[i]:pc(OU.alvo[i]),certo=()=>{for(let i=1;i<OU.alvo.length;i++)U.ouNota(cod(i))};
+ const cod=i=>OU.ex=='prog'?OU.alvo[i]:pc(OU.alvo[i]),certo=()=>{const c=OU.alvo.map((_,i)=>cod(i));for(let i=1;i<c.length;i++)U.ouNota(c[i])};
  const erra=()=>{for(let i=1;i<OU.alvo.length;i++)U.ouNota(OU.ex=='prog'?(OU.alvo[i]==OU.foco?.a?OU.foco.b:OU.foco?.a??3):pc(OU.alvo[i]+1))};
  const nivel=(e,n)=>{$('ouEx').querySelector('[data-e='+e+']').click();$('ouNv').querySelector('[data-n="'+n+'"]').click()};
  const exerc=(alvo,tents)=>{$('ouGo').click();OU.alvo=alvo;OU.resp=[cod(0)];for(const t of tents)for(const c of t)U.ouNota(c)};
@@ -59,8 +59,8 @@ const fonte=f=>f.toString().replace('/*COMUM*/',COMUM);
  const cmd=(method,params={})=>new Promise(r=>{const i=++id;pend[i]=r;ws.send(JSON.stringify({id:i,method,params}))});
  await cmd('Runtime.enable');await cmd('Page.enable');const csp=await require('./csp.js')(ws,cmd);
  const ev=async x=>{const r=await cmd('Runtime.evaluate',{expression:x,awaitPromise:true,returnByValue:true});if(r.result?.exceptionDetails){ruim++;console.log('EXCEÇÃO',r.result.exceptionDetails.exception?.description)}return r.result?.result?.value};
- const roda=async(n,F)=>{const f=await ev(`(${fonte(F)})()`);console.log(n,f&&!f.length?'ok':'FALHA '+JSON.stringify(f));if(!f||f.length)ruim++};
- const vai=async()=>{await cmd('Page.navigate',{url:`http://127.0.0.1:${WEB}/partitura-violao/?semvinheta`});await sleep(2500)};
+ const roda=async(n,F)=>{const f=await ev(`(${fonte(F)})()`);console.log(n,Array.isArray(f)&&!f.length?'ok':'FALHA '+JSON.stringify(f));if(!Array.isArray(f)||f.length)ruim++};
+ const vai=async()=>{await cmd('Page.navigate',{url:`http://127.0.0.1:${WEB}/partitura-violao/?semvinheta`});for(let i=0;i<80;i++){await sleep(250);if(await ev("document.readyState=='complete'&&!!window.__OU"))break}await sleep(1000)}; // espera o app ficar pronto (tempo fixo falhava com o PC ocupado)
  await vai();await roda('treino dos erros',F1);
  if(CAP){fs.mkdirSync(CAP,{recursive:true});
   for(const[w,h,mob,tema,foco,nm]of[[375,780,true,'light',0,'convite-375'],[375,780,true,'dark',1,'treino-375-escuro'],[1024,900,false,'light',1,'treino-1024']]){await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:tema}]});
