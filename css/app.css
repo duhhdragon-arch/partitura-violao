@@ -355,19 +355,36 @@ html.vin,html.vin body{background:#0d1217}html.vin body>*:not(#vin){visibility:h
 }
 /* Treino de ouvido (12/12/2026) */
 .ouCard{max-width:720px}
-.ouRow{display:flex;flex-wrap:wrap;gap:8px 12px}.ouRow .seg{flex-wrap:wrap}
+/* Duas telas (20/12/2026): .tre no cartão = treinar; sem ela = escolher */
+.ouCard{scroll-margin-top:8px}.ouCard.tre>.ci,.ouCard.tre>h2,.ouCard.tre>.ajd{display:none}
+.ouTop{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center}.ouTop h2{margin:0;font-size:20px;outline:0}
+.card .ouTop button{margin:0;min-height:44px}.card .ouVolt{width:44px;padding:0;justify-content:center}.ouAjB[aria-expanded=true]{border-color:var(--acc);color:var(--acc)}
+.ouAj{display:grid;gap:8px;justify-items:start;padding:10px;border:1px solid var(--line);border-radius:14px;margin-top:4px}.card .ouAj button{margin:0}
+.ouSub{margin:14px 0 8px;font:700 14px Inter,sans-serif;color:var(--mute)}
+.ouEx{display:grid;gap:8px}
+.card .ouEx button{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;justify-self:stretch;width:100%;margin:0;min-height:64px;padding:8px 14px 8px 12px;border-radius:16px;text-align:left}
+.ouEx .ic{width:40px;height:40px;padding:8px;border-radius:12px;background:var(--accbg);color:var(--acc)}.ouEx b,.ouEx small{display:block}
+.ouEx b{font:700 16px Archivo,sans-serif}.ouEx small{font-size:13px;font-weight:400;color:var(--mute);margin-top:2px}.ouEx em{font:700 16px Archivo,sans-serif;color:var(--acc);font-variant-numeric:tabular-nums}
+.card .ouSeq{margin:18px 0 8px;color:var(--ink);font-size:15px}.ouSeq b{font:800 20px Archivo,sans-serif}
+.ouSem{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:420px;text-align:center}
+.ouSem small{display:block;font-size:12px;color:var(--mute);margin-bottom:4px}.ouSem i{display:grid;place-items:center;width:34px;height:34px;margin:0 auto;border-radius:50%;background:var(--soft);color:var(--mute);font:500 13px Inter,sans-serif;border:2px solid transparent}
+.ouSem .on{background:var(--acc);color:var(--accon);font-weight:700}.ouSem .fg{border:2px dashed var(--mute)}.ouSem .hj i{border-color:var(--ink)}
+.card .ouRes{padding:10px 12px;border-radius:12px;background:light-dark(#e2f5ea,#16301f);color:light-dark(#1d6b3c,#8fe0ad);font-size:14px}
+.card.ouCard .ouM{margin-top:10px}.ouZn.pg{min-height:80px!important}
+.ouZn{display:grid;align-content:center;min-height:164px;margin-top:10px}.card .ouZn .ouGo{justify-self:stretch;justify-content:center;margin:0;min-height:60px;font-size:18px}
 .ouNvI{color:var(--mute);font-size:13px;margin-top:-2px}
 .ouRt{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:6px}.card .ouRt button,.card .ouRt select{margin:0;min-height:44px}
 .ouFo{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:6px;padding:8px 12px;border-radius:12px;background:var(--accbg);font-size:14px;scroll-margin-top:12px}.ouFo span{flex:1 1 11em}
-.ouDia{background:var(--soft)}.ouDia span{flex-basis:8em;font-variant-numeric:tabular-nums}.ouPl i{font-style:normal}
+.ouDia{background:var(--soft)}.ouDia span{flex-basis:8em;font-variant-numeric:tabular-nums}.ouDia b,.ouDia small{display:block}.tre .ouDia b{font-weight:500}.tre .ouFo{padding:4px 5px 4px 12px}
+.ouCard:not(.tre) .ouDia{background:var(--acc);color:var(--accon);padding:18px 16px;border-radius:18px;margin-top:8px}.ouCard:not(.tre) .ouDia b{font:800 20px Archivo,sans-serif}.ouCard:not(.tre) .ouDia small{font-size:14px;margin-top:3px}
 .ouCal{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;max-width:420px}
 .ouCal span{display:grid;place-items:center;min-height:28px;border-radius:8px;background:var(--soft);color:var(--mute);font-size:12px;border:2px solid transparent}
 .ouCal .on{background:var(--acc);color:var(--accon);font-weight:700}.ouCal .fg{border:2px dashed var(--line)}.ouCal .hj{border-color:var(--ink)}
 .card .ouFo button,.card .ouFb{margin:0;min-height:44px;border-color:var(--acc);color:var(--acc)}.card .ouFb{display:flex;margin:6px 0 8px}
+.card.ouCard:not(.tre) .ouDia button{min-height:52px;padding:0 20px;font-size:16px;font-weight:700;background:var(--accon);color:var(--acc);border-color:var(--accon)}
 .ouS.toca{box-shadow:0 0 0 3px var(--acc)}
-.ouPl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
-.ouPl span{background:var(--soft);border-radius:12px;padding:8px 6px;text-align:center;font-size:12px;color:var(--mute);line-height:1.2}
-.ouPl b{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+.ouPl{margin-top:8px;color:var(--mute);font-size:14px}.ouPl>div{display:flex;align-items:center;gap:10px}.ouPl b{color:var(--ink);font:700 16px Archivo,sans-serif;font-variant-numeric:tabular-nums}.ouPl i{font-style:normal}
+.ouPl .ouBa{flex:1;height:8px;border-radius:4px;background:var(--soft);overflow:hidden}.ouBa i{display:block;height:100%;width:0;background:var(--acc);border-radius:4px}.ouPl>small{display:block;margin-top:2px;font-size:13px}#ouRc:not(:empty)::before{content:" · "}
 .ouSl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:68px;margin-top:10px}
 .ouS{display:grid;place-items:center;align-content:center;min-width:64px;min-height:60px;padding:4px 8px;border-radius:14px;border:2px dashed var(--line);font:700 18px/1.1 Archivo,sans-serif;color:var(--mute)}
 .ouS small{font:500 12px Inter,sans-serif;color:var(--mute)}
@@ -378,20 +395,19 @@ html.vin,html.vin body{background:#0d1217}html.vin body>*:not(#vin){visibility:h
 .ouS.rv{border-style:solid;border-color:light-dark(#c0392b,#ff8a7a);color:light-dark(#a3271b,#ff9d8f)}
 .ouM{text-align:center;min-height:2.6em}
 .ouA button{flex:1 1 0}
-.card>.ouMic{justify-self:center}
+.ouT{display:grid;grid-template-columns:minmax(0,1fr)}.card .ouMic{justify-self:center}
 /* 15 teclas brancas (2 oitavas); as pretas recebem o left pelo JS (ouTeclas) */
-.ouK{position:relative;display:grid;grid-template-columns:repeat(15,minmax(0,1fr));height:150px;margin-top:10px;user-select:none;touch-action:manipulation}
+.ouK{position:relative;display:grid;grid-template-columns:repeat(15,minmax(0,1fr));height:150px;user-select:none;touch-action:manipulation}
 .card .ouK button{margin:0;justify-self:stretch;min-width:0;border-radius:0 0 8px 8px;padding:0 0 10px;align-items:flex-end;justify-content:center;font-size:11px;min-height:0;overflow:hidden}
 .ouW{height:150px;background:#fff;color:#333;border:1px solid #bbb}
 .card .ouK .ouB{position:absolute;top:0;z-index:1;height:92px;width:4.2%;margin-left:-2.1%;background:#222;color:#eee;border:1px solid #000;padding:0}
 .card .ouK button.ref{box-shadow:inset 0 -7px 0 var(--acc)}
 .card .ouK .ouB.ref{box-shadow:inset 0 -6px 0 var(--acc)}
-.ouPl small{display:block;font-size:11px;min-height:1.2em}
 .ouK button:active:not(:disabled){filter:brightness(.82)}
 .ouK button:disabled{opacity:.55}
 .ouTom{text-align:center;margin-top:8px;font:700 15px Archivo,sans-serif;color:var(--acc)}
-.ouG{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
-.card .ouG button{margin:0;justify-self:stretch;min-height:64px;flex-direction:column;gap:2px;font:800 20px Archivo,sans-serif}
+.ouG{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.card .ouG button{margin:0;justify-self:stretch;min-height:72px;flex-direction:column;gap:2px;font:800 20px Archivo,sans-serif}
 .ouG small{font:500 13px Inter,sans-serif;color:var(--mute)}
 .ouG button:disabled{opacity:.55}
 .ouH{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
@@ -408,7 +424,7 @@ html.vin,html.vin body{background:#0d1217}html.vin body>*:not(#vin){visibility:h
 .ouPd li+li,.ouHl li+li{margin-top:4px}.ouPd li.vz{list-style:none;margin-left:-18px;color:var(--mute)}
 .ouHl{font-variant-numeric:tabular-nums}
 .ouHn{display:block;margin-top:10px;color:var(--mute)}
-@media(max-width:420px){.ouPl b{font-size:17px}.card .ouK button{font-size:9.5px;padding-bottom:8px}.ouS{min-width:56px;font-size:16px}.ouRow .seg button{padding:0 11px}}
+@media(max-width:420px){.card .ouK button{font-size:9.5px;padding-bottom:8px}.ouS{min-width:56px;font-size:16px}}
 
 /* Velocidade do Ouvir (12/12/2026): mais devagar sem mudar o tom */
 .velR{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 2px}

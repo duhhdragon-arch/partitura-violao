@@ -36,7 +36,7 @@ const OU_POOL=[[0,3,4],[0,1,3,4,5],[0,1,2,3,4,5]];
 export const OU_NIVEIS={int:['2ª e 3ª maiores, 4ª, 5ª e oitava, subindo','Todos os intervalos até a oitava, subindo','Todos os intervalos, subindo ou descendo'],
  fra:['4 notas vizinhas da escala','4 ou 5 notas, saltos pequenos','5 notas, saltos maiores'],
  prog:['4 acordes com I, IV e V','4 acordes com I, ii, IV, V e vi','4 acordes com os 6 do tom: I ii iii IV V vi']};
-export const OU={foco:null,dia:null,pgTk:0,ex:'int',nv:0,alvo:null,ton:0,resp:[],erros:0,feito:false,ok:false,n:0,ac:0,tt:0,mic:false,surdo:0,cand:null,ult:null,sil:0,toca:null,som:-1,tms:[],lev:'pop',bpm:pgLev('pop').bpm,bat:true,fakeIn:null};
+export const OU={tela:'ini',tg:0,aj:false,hb:false,nvs:{int:0,fra:0,prog:0},foco:null,dia:null,pgTk:0,ex:'int',nv:0,alvo:null,ton:0,resp:[],erros:0,feito:false,ok:false,n:0,ac:0,tt:0,mic:false,surdo:0,cand:null,ult:null,sil:0,toca:null,som:-1,tms:[],lev:'pop',bpm:pgLev('pop').bpm,bat:true,fakeIn:null};
 const ouRnd=n=>Math.floor(Math.random()*n),ouPc=m=>((m%12)+12)%12;
 // Sorteio. Intervalos: 1ª nota de G3 a G4 (região confortável para tocar e ouvir); frases: tônica de G3 a E4;
 // progressões: graus, pelas sequências do progr.js (o tom é sorteado à parte, em ouNovo).
@@ -94,9 +94,11 @@ export function ouLe(){let o=null;try{o=JSON.parse(localStorage.getItem('partitu
   if(Array.isArray(o.ds))r.ds=[...new Set(o.ds.slice(-OU_DMAX).filter(ouDt))].sort();
   else if(r.dia)for(let i=Math.min(r.seq,OU_DMAX)-1;i>=0;i--)r.ds.push(ouMenos(r.dia,i)); // de antes do calendário: os dias seguidos dizem quais foram
   if(o.pg&&typeof o.pg=='object'){const l=pgLev(o.pg.l);OU.lev=l.id;OU.bpm=pgBpm(o.pg.b,l);OU.bat=o.pg.d!==false} // levada, andamento e bateria das progressões
-  if(OU_EX.includes(o.ex))OU.ex=o.ex;if([0,1,2].includes(o.nv))OU.nv=o.nv;
+  if(OU_EX.includes(o.ex))OU.ex=o.ex;if([0,1,2].includes(o.nv))OU.nv=o.nv;const nq=o.nvs&&typeof o.nvs=='object'?o.nvs:{};
   if(Array.isArray(o.h))for(const x of o.h.slice(-OU_HMAX)){if(!x||typeof x!='object')continue;const n=Math.round(+x.n),a=Math.round(+x.a),t=Math.round(+x.t);
    if(typeof x.d=='string'&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&OU_EX.includes(x.e)&&[0,1,2].includes(n)&&t>0&&t<1000&&a>=0&&a<=t&&(x.f===undefined||ouPar(x.e,x.f)))r.h.push({d:x.d,e:x.e,n,a,t,...(x.f===undefined?{}:{f:x.f})})}
+  // Nível de cada exercício. De antes de 20/12/2026 (sem nvs): o da última rodada completa dele
+  for(const e of OU_EX)OU.nvs[e]=[0,1,2].includes(nq[e])?nq[e]:r.h.filter(x=>x.e==e&&!x.f).pop()?.n??0;if([0,1,2].includes(o.nv))OU.nvs[OU.ex]=OU.nv;
   if(o.er&&typeof o.er=='object')for(const e of OU_EX){const q=o.er[e];if(q&&typeof q=='object')r.er[e]=ouValEr(q,e)}}
  return r}
 // Estatística de erros por exercício (validada ao ler: só chaves no formato esperado e números inteiros; uma chave como
@@ -114,7 +116,7 @@ function ouValEr(q,e){const r={c:{},i:{},x:{}},K=e=='prog'?/^[0-5]>[0-5]$/:/^-?\
 export function ouPar(e,k){if(typeof k!='string'||!(e=='prog'?/^[0-5]>[0-5]$/:e=='int'?/^-?\d{1,2}>-?\d{1,2}$/:/^$/).test(k))return null;const[a,b]=k.split('>').map(Number);
  return e=='prog'?(a!=b?[a,b]:null):Math.abs(a)>=1&&Math.abs(a)<=12&&Math.abs(b)>=1&&Math.abs(b)<=12&&(a-b)%12?[a,b]:null}
 let OU_PL=ouLe();
-const ouSalva=()=>{try{localStorage.setItem('partitura.ouvido',JSON.stringify({...OU_PL,ex:OU.dia?OU.dia.ex:OU.ex,nv:OU.dia?OU.dia.nv:OU.nv,pg:{l:OU.lev,b:OU.bpm,d:OU.bat}}))}catch(e){}};
+const ouSalva=()=>{try{localStorage.setItem('partitura.ouvido',JSON.stringify({...OU_PL,ex:OU.dia?OU.dia.ex:OU.ex,nv:OU.dia?OU.dia.nv:OU.nv,nvs:OU.nvs,pg:{l:OU.lev,b:OU.bpm,d:OU.bat}}))}catch(e){}};
 // Dias seguidos (20/12/2026): conta com o treino do dia ou uma rodada completa. Um dia de folga por semana não zera (fg = a
 // última folga usada); ela só é gasta quando a pessoa volta a treinar.
 const ouSegue=h=>{if(!OU_PL.dia)return 0;const d=ouDif(OU_PL.dia,h);if(d==0||d==1)return 1;return d==2&&(!OU_PL.fg||Math.abs(ouDif(OU_PL.fg,ouMenos(h,1)))>=7)?2:0};
@@ -129,33 +131,53 @@ const ouChave=()=>OU.ex+OU.nv;
 export const ouPct=()=>OU.tt?Math.round(100*OU.ac/OU.tt):null;
 const ouAp=()=>{const p=ouPct();return p==null?'–':p+'%'};
 function ouGraus(){const g=$('ouG'),P=ouPool();g.innerHTML=P.map(i=>`<button type="button" data-g="${i}">${OU_GR[i].n}<small>${OU.alvo?ouAcNome(i):''}</small></button>`).join('')}
-export function ouUI(){const pr=OU.ex=='prog';
- document.querySelectorAll('#ouEx button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.e==OU.ex));
+// ---- Duas telas (20/12/2026, o autor: "muita coisa num aplicativo só?"; maquete aprovada por ele): 'ini' = escolher
+// (treino do dia, os três exercícios, a semana) e 'tre' = treinar (só o exercício; nível e ritmo em Ajustes). Recarregar
+// volta a 'ini'. Voltar no meio de uma rodada não a perde: o cartão do mesmo exercício continua de onde parou.
+// Botão Voltar do Android: entrar em 'tre' põe uma entrada no histórico do navegador; voltar tira. OU.hb = um back() nosso
+// a caminho (é assíncrono): se a pessoa já entrou em outro treino, a entrada é posta de novo quando ele chega.
+const ouHs=()=>{try{return globalThis.history}catch(e){return null}},ouPoe=()=>{const s=ouHs();if(s?.pushState&&!OU.hb&&!s.state?.ou)s.pushState({ou:1},'')};
+export function ouTela(t){if(t==OU.tela)return;OU.tela=t;OU.tg=performance.now();const ini=t!='tre';
+ if(ini){ouCala();ouDiaPausa();const s=ouHs();if(s?.state?.ou&&!OU.hb){OU.hb=true;s.back()}}else{OU.aj=!OU.alvo&&!OU.dia;ouPoe();const r=$('ouRes');r.hidden=true;r.textContent=''}
+ if(ini&&OU.mic)ouMic(false);ouUI();if(typeof scrollTo=='function'&&scrollY>0)scrollTo({top:0});
+ (ini?document.querySelector?.(`#ouEx [data-e=${OU.ex}]`):$('ouTt'))?.focus?.({preventScroll:true})}
+globalThis.addEventListener?.('popstate',()=>{if(OU.hb){OU.hb=false;if(OU.tela=='tre')ouPoe();return}if(OU.tela=='tre'&&!ouHs()?.state?.ou)ouTela('ini')});
+if(ouHs()?.state?.ou)ouHs().replaceState(null,''); // recarregou no meio de um treino
+const ouAberta=()=>!!OU.alvo&&!OU.dia&&!(OU.feito&&ouFechou()); // rodada pela metade
+function ouIni(){for(const e of OU_EX){const n=e==OU.ex&&!OU.dia&&!OU.foco?OU.nv:OU.nvs[e],p=OU_PL.ap[e+n];$('ouI_'+e).textContent=ouNvN[n]+(e==OU.ex&&ouAberta()?` · continuar, ${OU.n} de ${OU_RODADA}`:'');$('ouP_'+e).textContent=p?p+'%':'';$('ouP_'+e).title=p?'Seu melhor neste nível':''}
+ const s=ouSeq(),h=ouHoje(),D=new Set(OU_PL.ds),g=$('ouSem');let c=0;$('ouDs').textContent=s;$('ouDsT').textContent=s==1?'dia de treino':'dias seguidos';g.replaceChildren();
+ for(let i=6;i>=0;i--){const d=ouMenos(h,i),x=document.createElement('span'),l=document.createElement('small'),b=document.createElement('i'),f=D.has(d);if(f)c++;
+  l.textContent='DSTQQSS'[new Date(d+'T12:00Z').getUTCDay()];b.textContent=f?'✓':+d.slice(8);b.className=f?'on':d==OU_PL.fg?'fg':'';x.className=i?'':'hj';x.append(l,b);g.append(x)}
+ g.setAttribute('aria-label',`Treinou em ${c} dos últimos 7 dias`)}
+export function ouUI(){const pr=OU.ex=='prog',tre=OU.tela=='tre',zn=$('ouZn'),fz=!!zn.contains?.(document.activeElement);
+ $('ouCd').classList.toggle('tre',tre);$('ouTop').hidden=$('ouT').hidden=!tre;$('ouI').hidden=tre;ouIni();$('ouTt').textContent=OU_NIVEIS_N[OU.ex];
  document.querySelectorAll('#ouNv button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n==OU.nv)); // trocar recomeça a rodada
- $('ouNvI').textContent=OU.foco?`Treino dos erros: só ${pr?ouPool().map(i=>OU_GR[i].n).join(', ').replace(/, ([^,]*)$/,' e $1'):ouParN(OU.ex,OU.foco.a,OU.foco.b,' e ')}`:OU_NIVEIS[OU.ex][OU.nv];ouFaixa();ouDiaUI();$('ouNd').hidden=!!OU.dia;
+ $('ouNvI').textContent=OU.foco?`Treino dos erros: só ${pr?ouPool().map(i=>OU_GR[i].n).join(', ').replace(/, ([^,]*)$/,' e $1'):ouParN(OU.ex,OU.foco.a,OU.foco.b,' e ')}`:`${ouNvN[OU.nv]}: ${OU_NIVEIS[OU.ex][OU.nv]}`;ouFaixa();ouDiaUI();$('ouNd').hidden=!!OU.dia;
+ $('ouNv').hidden=!!OU.dia;$('ouAjB').hidden=!!OU.dia&&!pr;$('ouAj').hidden=!OU.aj||$('ouAjB').hidden;$('ouAjB').setAttribute('aria-expanded',!$('ouAj').hidden);
  const ap=OU_PL.ap[ouChave()];
- $('ouN').textContent=OU.n?OU.n:'–';$('ouAc').textContent=`${OU.ac} de ${OU.tt}`;$('ouPc').textContent=ouAp();$('ouRc').textContent=OU.dia?'':OU.foco?`meta ${OU_META}%`:ap?`melhor ${ap}%`:'';$('ouDs').textContent=ouSeq();
+ $('ouN').textContent=OU.n?OU.n:'–';$('ouAc').textContent=`${OU.ac} de ${OU.tt}`;$('ouPc').textContent=ouAp();$('ouRc').textContent=OU.dia?'':OU.foco?`meta ${OU_META}%`:ap?`melhor ${ap}%`:'';if(!OU.dia)$('ouBr').style.width=100*Math.max(0,OU.n-(OU.feito?0:1))/OU_RODADA+'%';
  const a=OU.alvo,sl=$('ouSl');
  if(!a)sl.innerHTML='';else sl.innerHTML=a.map((_,i)=>{const c=ouCod(i),r=OU.resp[i];
   if(OU.feito)return`<span class="ouS ${OU.ok?'ok':'rv'}">${ouNome(c)}</span>`; // rv: resposta mostrada depois do 4º erro
   if(i==0)return`<span class="ouS ref" title="Começa aqui">${ouNome(c)}<i>começa aqui</i></span>`;
   if(r!=null)return`<span class="ouS on">${ouNome(r)}</span>`;
   return'<span class="ouS">?</span>'}).join('');
- $('ouK').hidden=pr;$('ouG').hidden=!pr;$('ouTom').hidden=!pr||!a;if(pr&&a)$('ouTom').textContent=`Tom: ${(ouBem(OU.ton)?OU_SOLB:OU_SOLF)[OU.ton]} maior`;
+ const meio=!!a&&!OU.feito;sl.hidden=$('ouPl').hidden=$('ouA').hidden=!a;$('ouK').hidden=pr||!meio;$('ouG').hidden=!pr||!meio;$('ouGo').hidden=meio;zn.classList.toggle('pg',pr||!a);$('ouDel').hidden=!meio;$('ouH').hidden=meio;$('ouTom').hidden=!pr||!a;if(pr&&a)$('ouTom').textContent=`Tom: ${(ouBem(OU.ton)?OU_SOLB:OU_SOLF)[OU.ton]} maior`;
  $('ouRt').hidden=!pr;$('ouLv').value=OU.lev;$('ouBpm').value=OU.bpm;$('ouBat').setAttribute('aria-pressed',OU.bat);ouAcende();
- const meio=!!a&&!OU.feito;$('ouOuv').disabled=!a;$('ouOuv').textContent=ouTocando()?'■ Parar':'Ouvir de novo';$('ouDel').disabled=!meio||OU.resp.length<=1;$('ouDel').textContent=pr?'↶ Apagar acorde':'↶ Apagar nota';
+ $('ouOuv').disabled=!a;$('ouOuv').textContent=ouTocando()?'■ Parar':'Ouvir de novo';$('ouDel').disabled=!meio||OU.resp.length<=1;$('ouDel').textContent=pr?'↶ Apagar acorde':'↶ Apagar nota';
  document.querySelectorAll('#ouK button,#ouG button').forEach(b=>{b.disabled=!meio});
  const g=$('ouGo');g.textContent=!a?'▶︎ Começar':!OU.feito?'Responda…':ouFechou()?'▶︎ Nova rodada':'Próximo ▶︎';g.disabled=meio;
- $('ouMic').setAttribute('aria-pressed',OU.mic);$('ouMicT').textContent=OU.mic?ouTocando()?'Escuto quando acabar de tocar':'Ouvindo o instrumento':'Responder tocando';ouHist()}
+ $('ouMic').setAttribute('aria-pressed',OU.mic);$('ouMicT').textContent=OU.mic?ouTocando()?'Escuto quando acabar de tocar':'Ouvindo o instrumento':'Responder tocando';ouHist();
+ if(fz&&tre)(meio?$(pr?'ouG':'ouK').querySelector('button'):$('ouGo'))?.focus?.({preventScroll:true})} // a tecla com foco sumiu: não perder o teclado
 const ouMsg=t=>{$('ouM').textContent=t};
 const ouFechou=()=>!OU.dia&&OU.n>=OU_RODADA; // rodada de 10 completa (o treino do dia acaba pelo tempo)
-export function ouNovo(){if(ouFechou()&&OU.feito){OU.n=0;OU.ac=0;OU.tt=0}
+export function ouNovo(){OU.aj=false;ouTela('tre');OU.aj=false;if(ouFechou()&&OU.feito){OU.n=0;OU.ac=0;OU.tt=0}
  if(OU.ex=='prog'&&OU.alvo)OU.ant=OU.alvo;if(OU.dia)ouDiaVez();OU.n++;OU.alvo=ouSorteia(OU.ex,OU.nv);OU.ton=ouRnd(12);OU.erros=0;OU.feito=false;OU.ok=false;
  OU.resp=[ouCod(0)]; // a 1ª já vem dada (é a referência); a resposta começa na 2ª
  if(OU.ex=='prog')ouGraus();else ouTeclas();if(OU.mic)ouMicModo();ouUI();
  ouMsg(OU.ex=='int'?OU.foco?`É ${ouParN('int',OU.foco.a,OU.foco.b,' ou ')}? Toque a 2ª nota.`:'Ouça as duas notas e toque a 2ª (pode tocar as duas, começando pela que aparece escrita).':
   OU.ex=='fra'?`Ouça as ${OU.alvo.length} notas e toque as que faltam (pode começar pela que aparece escrita).`:
-  'Um compasso para cada acorde, começando pelo I. Diga os outros três: nos botões, até enquanto toca, ou no instrumento, quando acabar.');ouTocaAlvo()}
+  'Um compasso por acorde. Diga os outros três: nos botões (já pode) ou no instrumento, quando acabar.');ouTocaAlvo()}
 // Um passo da resposta (botão da tela ou microfone). A 1ª já está dada: se a pessoa tocar a referência de novo no
 // começo, é ignorada (tocar "as duas notas" também funciona).
 export function ouNota(c){if(!OU.alvo||OU.feito||OU.resp.length>=OU.alvo.length)return;if(OU.resp.length==1&&c===ouCod(0)&&c!==ouCod(1))return;
@@ -168,7 +190,7 @@ export function ouConfere(){const n=OU.alvo.length,certas=OU.resp.filter((c,i)=>
  if(OU.erros>=OU_TENT){OU.feito=true;OU.ok=false;ouMsg(`Não foi dessa vez: a resposta está aí em cima${det?' ('+det+')':''}. Ouça de novo.`);ouFim();{const a=OU.alvo;setTimeout(()=>{if(OU.alvo===a&&!$('pOuvido').hidden&&!document.hidden)ouTocaAlvo()},600)}return}
  OU.resp=[ouCod(0)];ouUI();const q=OU.ex=='prog'?['acorde certo','acordes certos']:['nota certa','notas certas'];
  ouMsg(`Ainda não: ${certas} de ${tot} ${certas==1||tot==1?q[0]:q[1]}. Tentativa ${OU.erros+1} de ${OU_TENT}. Toque em Ouvir de novo se quiser.`)}
-function ouFim(){if(OU.dia){if(ouDiaMs()<=0)ouDiaFim(true);else ouUI();return}if(ouFechou())ouContaDia();
+function ouFim(){OU.tg=performance.now();if(OU.dia){if(ouDiaMs()<=0)ouDiaFim(true);else ouUI();return}if(ouFechou())ouContaDia();
  if(ouFechou()&&OU.foco){ouFimFoco();return}
  if(ouFechou()){const k=ouChave(),p=ouPct()||0,rec=p>(OU_PL.ap[k]||0);if(rec)OU_PL.ap[k]=p;
   OU_PL.h.push({d:ouHoje(),e:OU.ex,n:OU.nv,a:OU.ac,t:OU.tt});if(OU_PL.h.length>OU_HMAX)OU_PL.h.splice(0,OU_PL.h.length-OU_HMAX);ouSalva();ouMic(false);
@@ -181,35 +203,35 @@ function ouFim(){if(OU.dia){if(ouDiaMs()<=0)ouDiaFim(true);else ouUI();return}if
 const ouParN=(e,a,b,j)=>e=='prog'?OU_GR[a].n+j+OU_GR[b].n:ouIvN(a,a<0||b<0)+j+ouIvN(b,a<0||b<0);
 export function ouTrocas(e){const E=OU_PL.er[e],m={};if(E)for(const[k,v]of Object.entries(E.c)){const p=ouPar(e,k);if(!p)continue;const q=[...p].sort((x,y)=>x-y),c=q.join('>');(m[c]=m[c]||{a:q[0],b:q[1],v:0}).v+=v}
  return Object.values(m).filter(x=>x.v>=OU_TROCA).sort((x,y)=>y.v-x.v)}
-// Uma faixa por vez (no celular, duas empurravam o Começar para fora da tela): antes do treino de hoje, a do treino do dia,
-// que já inclui o par trocado; depois dele, o convite para o par. O botão da lista de padrões está sempre lá.
-// Faixa no alto do cartão: convite (só entre uma rodada e outra) ou, no treino, o que está sendo treinado e como sair
-function ouFaixa(){const f=!OU.dia&&OU.foco,t=OU.dia||f||OU.alvo&&!(OU.feito&&ouFechou())||OU_PL.dia!=ouHoje()?null:ouTrocas(OU.ex)[0];$('ouFo').hidden=!f&&!t;if(!f&&!t)return;
- $('ouFoT').textContent=f?`Treinando ${ouParN(OU.ex,f.a,f.b,' × ')}, até ${OU_META}% de aproveitamento.`:`Você tem trocado ${ouParN(OU.ex,t.a,t.b,' e ')}.`;
+// Faixa #ouFo. Na tela de escolher: convite para o par mais trocado, entre intervalos e progressões, só depois do treino de
+// hoje (que já inclui o par). Na de treinar: o que está sendo treinado e como sair, ou o convite do exercício aberto, entre rodadas.
+const ouConv=()=>OU.dia||OU_PL.dia!=ouHoje()?null:OU.tela=='tre'?ouAberta()?null:ouTrocas(OU.ex).map(t=>({...t,e:OU.ex}))[0]:OU_EX.flatMap(e=>ouTrocas(e).slice(0,1).map(t=>({...t,e}))).sort((x,y)=>y.v-x.v)[0];
+function ouFaixa(){const f=OU.tela=='tre'&&!OU.dia&&OU.foco,t=f?null:ouConv();$('ouFo').hidden=!f&&!t;if(!f&&!t)return;
+ $('ouFoT').textContent=f?`Treinando ${ouParN(OU.ex,f.a,f.b,' × ')}, até ${OU_META}% de aproveitamento.`:`Você tem trocado ${ouParN(t.e,t.a,t.b,' e ')}.`;
  $('ouFoB').textContent=f?'Sair do treino':'Treinar só esses dois'}
-export function ouFoca(a,b){if(!ouPar(OU.ex,a+'>'+b))return;ouCala();OU.foco={a,b};ouZera();ouNovo();$('ouFo').scrollIntoView?.({block:'start'})}
+export function ouFoca(a,b){if(!ouPar(OU.ex,a+'>'+b))return;ouCala();OU.foco={a,b};ouZera();ouNovo();$('ouCd').scrollIntoView?.({block:'start'})}
 function ouFimFoco(){const{a,b}=OU.foco,p=ouPct()||0,ok=p>=OU_META;OU_PL.h.push({d:ouHoje(),e:OU.ex,n:OU.nv,a:OU.ac,t:OU.tt,f:a+'>'+b});if(OU_PL.h.length>OU_HMAX)OU_PL.h.splice(0,OU_PL.h.length-OU_HMAX);
  if(ok){const c=ouEr(OU.ex).c;delete c[a+'>'+b];delete c[b+'>'+a];OU.foco=null}ouSalva();ouMic(false);
  ouMsg($('ouM').textContent+` Fim da rodada: ${p}% (${OU.ac} de ${OU.tt}). `+(ok?`Parabéns, você já separa ${ouParN(OU.ex,a,b,' de ')}! A próxima rodada volta ao nível ${ouNvN[OU.nv]}.`:`Ainda abaixo de ${OU_META}%: a próxima rodada continua com esses dois.`));ouUI()}
-// ---- Treino do dia (20/12/2026, ideia 5): 5 minutos misturando os três exercícios, cada um no nível da última rodada
-// completa dele. Volta sim, volta não, intervalos e progressões vêm com o par que a pessoa mais troca (treino dos erros).
+// ---- Treino do dia (20/12/2026, ideia 5): 5 minutos misturando os três exercícios, cada um no nível escolhido
+// nele (OU.nvs). Volta sim, volta não, intervalos e progressões vêm com o par que a pessoa mais troca (treino dos erros).
 // O tempo só corre com a aba Ouvido na tela (tela bloqueada ou outra aba: pausa) e é medido pelo relógio
 // (performance.now), não por tiques. No zero, o exercício aberto ainda termina. Convite, nunca cobrança.
 const OU_DORD=['int','int','int','fra','fra','prog','prog'];
-const ouNvDe=e=>{const u=OU_PL.h.filter(x=>x.e==e&&!x.f).pop();return u?u.n:e==OU.dia.ex?OU.dia.nv:0};
 const ouDiaMs=()=>OU_DIA_S*1000-OU.dia.ms-(OU.dia.t==null?0:performance.now()-OU.dia.t);
 function ouDiaPausa(){const d=OU.dia;if(d&&d.t!=null){d.ms+=performance.now()-d.t;d.t=null}}
-function ouDiaVez(){const k=OU.n%OU_DORD.length,e=OU_DORD[k],t=Math.floor(OU.n/OU_DORD.length)%2==0?ouTrocas(e)[0]:null;OU.ex=e;OU.nv=ouNvDe(e);OU.foco=t?{a:t.a,b:t.b}:null}
-export function ouDiaTic(){const d=OU.dia;if(!d)return;if(document.hidden||$('pOuvido').hidden){ouDiaPausa();return}if(d.t==null)d.t=performance.now();
+function ouDiaVez(){const k=OU.n%OU_DORD.length,e=OU_DORD[k],t=Math.floor(OU.n/OU_DORD.length)%2==0?ouTrocas(e)[0]:null;OU.ex=e;OU.nv=OU.nvs[e];OU.foco=t?{a:t.a,b:t.b}:null}
+export function ouDiaTic(){const d=OU.dia;if(!d)return;if(document.hidden||$('pOuvido').hidden||OU.tela!='tre'){ouDiaPausa();return}if(d.t==null)d.t=performance.now();
  if(ouDiaMs()<=0&&OU.feito){ouDiaFim(true);return}ouDiaTx()}
-function ouDiaTx(){const s=Math.max(0,Math.ceil(ouDiaMs()/1000));$('ouDiaT').textContent=s?`Treino do dia · ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:'Treino do dia · é o último'}
-function ouDiaUI(){const d=OU.dia;$('ouDia').hidden=!d&&(!$('ouFo').hidden||!!OU.foco||!!OU.alvo&&!(OU.feito&&ouFechou()));if(d){ouDiaTx();$('ouDiaB').textContent='Encerrar';return}
- const f=OU_PL.dia==ouHoje();$('ouDiaT').textContent=f?'Treino de hoje feito!':'Treino do dia: um pouco de tudo';$('ouDiaB').textContent=f?'Mais 5 min':'Fazer 5 min'}
-export function ouDiaVai(){ouCala();OU.foco=null;ouZera();OU.dia={ex:OU.ex,nv:OU.nv,ms:0,t:performance.now(),iv:setInterval(ouDiaTic,500)};ouNovo();$('ouDia').scrollIntoView?.({block:'start'})}
+function ouDiaTx(){const s=Math.max(0,Math.ceil(ouDiaMs()/1000));$('ouDiaT').textContent=s?`Treino do dia · ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:'Treino do dia · é o último';$('ouBr').style.width=100-s/OU_DIA_S*100+'%'}
+function ouDiaUI(){const d=OU.dia,tre=OU.tela=='tre',S=$('ouDiaS');$('ouDia').hidden=tre&&!d;S.hidden=tre;
+ if(d){ouDiaTx();$('ouDiaB').textContent=tre?'Encerrar':'Continuar';S.textContent='Parado no tempo que falta.';return}
+ const f=OU_PL.dia==ouHoje();$('ouDiaT').textContent=f?'Treino de hoje feito!':'Treino do dia';S.textContent=f?'Quer mais um pouco?':'5 minutos: um pouco de tudo, no seu nível';$('ouDiaB').textContent=f?'Mais 5 min':'Começar'}
+export function ouDiaVai(){ouCala();OU.foco=null;ouZera();OU.dia={ex:OU.ex,nv:OU.nv,ms:0,t:performance.now(),iv:setInterval(ouDiaTic,500)};ouNovo();$('ouCd').scrollIntoView?.({block:'start'})}
 // Desliga o relógio e devolve o exercício e o nível de antes
 function ouDiaSai(){const d=OU.dia;if(!d)return;clearInterval(d.iv);OU.dia=null;OU.foco=null;OU.ex=d.ex;OU.nv=d.nv}
-function ouDiaFim(ok){const m=$('ouM').textContent,ac=OU.ac,tt=OU.tt,p=ouPct();ouCala();ouMic(false);ouDiaSai();ouZera();if(ok)ouContaDia();ouVolta();const s=ouSeq();
- if(ok)ouMsg(`${m} Treino do dia feito: ${ac} ${ac==1?'acerto':'acertos'} em ${tt} tentativas (${p}%). ${s>1?s+' dias seguidos!':'Até amanhã!'}`)}
+function ouDiaFim(ok){const m=$('ouM').textContent,ac=OU.ac,tt=OU.tt,p=ouPct();ouCala();ouMic(false);ouDiaSai();ouZera();if(ok)ouContaDia();ouVolta();ouTela('ini');const s=ouSeq();
+ if(ok){const r=$('ouRes');r.textContent=`${m} Treino do dia feito: ${ac} ${ac==1?'acerto':'acertos'} em ${tt} tentativas (${p}%). ${s>1?s+' dias seguidos!':'Até amanhã!'}`;r.hidden=false}}
 // Calendário: os últimos 30 dias, hoje por último
 function ouCal(){const h=ouHoje(),D=new Set(OU_PL.ds),g=$('ouCal');let n=0;g.replaceChildren();
  for(let i=29;i>=0;i--){const d=ouMenos(h,i),c=document.createElement('span'),f=D.has(d);if(f)n++;c.className=(f?'on':d==OU_PL.fg?'fg':'')+(i?'':' hj');c.textContent=+d.slice(8);c.title=ouData(d)+(f?': treinou':d==OU_PL.fg?': folga':'');g.append(c)}
@@ -335,15 +357,19 @@ $('ouBat').addEventListener('click',()=>ouRit(()=>{OU.bat=!OU.bat}));
 $('ouDel').addEventListener('click',()=>{if(!OU.feito&&OU.resp.length>1){OU.resp.pop();ouUI()}});
 $('ouMic').addEventListener('click',()=>ouMic(!OU.mic));
 $('ouHz').addEventListener('click',()=>{if(!confirm('Apagar o histórico de rodadas e os padrões de erro de todos os exercícios? Os recordes e os dias seguidos ficam.'))return;OU_PL.h=[];OU_PL.er={};ouSalva();ouUI()});
-$('ouDiaB').addEventListener('click',()=>OU.dia?ouDiaFim(false):ouDiaVai());
-$('ouFoB').addEventListener('click',()=>{if(OU.foco){ouCala();OU.foco=null;ouZera();ouVolta();return}const t=ouTrocas(OU.ex)[0];if(t)ouFoca(t.a,t.b)});
+$('ouDiaB').addEventListener('click',()=>!OU.dia?ouDiaVai():OU.tela=='tre'?ouDiaFim(false):ouTela('tre'));
+$('ouFoB').addEventListener('click',()=>{if(OU.foco&&OU.tela=='tre'){ouCala();OU.foco=null;ouZera();ouVolta();return}const t=ouConv();if(!t)return;OU.ex=t.e;OU.nv=OU.nvs[t.e];ouFoca(t.a,t.b)});
+$('ouVolt').addEventListener('click',()=>ouTela('ini'));$('ouAjB').addEventListener('click',()=>{OU.aj=!OU.aj;ouUI()});
+// Ao acertar, o Próximo entra no lugar das teclas; ao trocar de tela, um botão no lugar do outro. O 2º toque de um toque
+// duplo não pode apertar o que acabou de aparecer (só toque de verdade; os testes clicam por programa)
+$('ouCd').addEventListener('click',e=>{if(e.isTrusted&&e.detail>0&&performance.now()-OU.tg<350){e.preventDefault();e.stopPropagation()}},true);
 // Rodada nova do zero (trocar exercício ou nível, entrar ou sair do treino dos erros)
 function ouZera(){OU.n=0;OU.ac=0;OU.tt=0;OU.alvo=null;OU.resp=[];OU.feito=false}
 function ouVolta(){if(OU.ex=='prog')ouGraus();else ouTeclas();if(OU.mic)ouMicModo();ouSalva();ouUI();ouMsg('Toque em Começar.');ouAquece()}
-const ouTroca=(sel,f)=>$(sel).addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;ouCala();ouDiaSai();OU.foco=null;f(b);ouZera();ouVolta()});
-ouTroca('ouEx',b=>{OU.ex=OU_EX.includes(b.dataset.e)?b.dataset.e:'int'});
-ouTroca('ouNv',b=>{const n=+b.dataset.n;OU.nv=[0,1,2].includes(n)?n:0});
+const ouTroca=(sel,f)=>$(sel).addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(sel=='ouEx'&&OU.tela!='tre'&&b.dataset.e==OU.ex&&ouAberta()){ouTela('tre');return}ouCala();ouDiaSai();OU.foco=null;f(b);ouZera();ouVolta();ouTela('tre')});
+ouTroca('ouEx',b=>{OU.ex=OU_EX.includes(b.dataset.e)?b.dataset.e:'int';OU.nv=OU.nvs[OU.ex]});
+ouTroca('ouNv',b=>{const n=+b.dataset.n;OU.nvs[OU.ex]=OU.nv=[0,1,2].includes(n)?n:0});
 export const ouPara=()=>{ouDiaPausa();if(OU.toca){ouCala();ouUI()}ouMic(false)}; // ao sair da aba
 if(typeof document!='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.hidden)ouPara()});
 ouGraus();ouUI();
-if(typeof location!='undefined'&&location.hostname=='127.0.0.1')window.__OU={OU,get PL(){return OU_PL},ouSeq,ouContaDia,ouHoje,ouMenos,ouDiaTic,ouDiaMs,pgToca,pgPronto,pgTocaPronto,pgBatCiclo,pgVozes,pgSorteia,PG_LEV,ouTocando,ouFoca,ouTrocas,ouPar,ouPadroes,ouLeIv,ouHist,ouSorteia,ouTeclas,ouJanela,ouPct,ouNota,ouLeitura,ouNovo,ouLe,OU_INT,OU_GR,ouAcMs,ouAcNome,ouCroma,ouAcLe};
+if(typeof location!='undefined'&&location.hostname=='127.0.0.1')window.__OU={OU,ouTela,get PL(){return OU_PL},ouSeq,ouContaDia,ouHoje,ouMenos,ouDiaTic,ouDiaMs,pgToca,pgPronto,pgTocaPronto,pgBatCiclo,pgVozes,pgSorteia,PG_LEV,ouTocando,ouFoca,ouTrocas,ouPar,ouPadroes,ouLeIv,ouHist,ouSorteia,ouTeclas,ouJanela,ouPct,ouNota,ouLeitura,ouNovo,ouLe,OU_INT,OU_GR,ouAcMs,ouAcNome,ouCroma,ouAcLe};

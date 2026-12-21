@@ -116,35 +116,50 @@
 <!-- Treino de ouvido (12/12/2026, pedido do tio): o app toca, a pessoa repete no instrumento (microfone) ou nas teclas. js/ouvido.js -->
 <section class="aba" id="pOuvido" role="tabpanel" aria-labelledby="tbO" hidden>
 <div class="cards">
- <div class="card ouCard"><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9a5.5 5.5 0 0 1 11 0c0 3.2-2.4 4.2-3.3 5.8-.8 1.4-.7 3.2-2.4 4.4a2.6 2.6 0 0 1-3.6-.6"/><path d="M9.6 9.2a2.4 2.4 0 0 1 4.8 0c0 1.4-1.4 1.8-1.8 2.9"/></svg></span><h2>Treino de ouvido</h2>
-  <p class="ajd">O app toca e você responde: no instrumento (ligue Responder tocando, o microfone confere) ou nos botões aqui embaixo. A 1ª nota (ou o 1º acorde) aparece escrita e fica marcada no teclado. Cada resposta conta como uma tentativa, certa ou errada, e o placar mostra o seu aproveitamento. No 4º erro ele mostra a resposta e toca de novo. Nas progressões, escolha o ritmo e o andamento: depois da contagem, cada acorde dura um compasso e a casa dele acende enquanto soa.</p>
-  <div class="ouRow"><div class="seg" id="ouEx" role="group" aria-label="Exercício"><button type="button" data-e="int">Intervalos</button><button type="button" data-e="fra">Frases</button><button type="button" data-e="prog">Progressões</button></div>
-   <div class="seg" id="ouNv" role="group" aria-label="Nível"><button type="button" data-n="0">Fácil</button><button type="button" data-n="1">Médio</button><button type="button" data-n="2">Difícil</button></div></div>
-  <small class="ouNvI" id="ouNvI"></small>
-  <div class="ouRt cnt" id="ouRt" hidden><select id="ouLv" aria-label="Ritmo da progressão"></select>
-   <div class="seg"><button type="button" id="ouBDn" aria-label="Mais lento">−</button><input id="ouBpm" type="number" inputmode="numeric" min="40" max="160" value="96" aria-label="Andamento da progressão em bpm"><span class="u">bpm</span><button type="button" id="ouBUp" aria-label="Mais rápido">+</button></div>
-   <button type="button" class="tog" id="ouBat" aria-pressed="true">Bateria</button></div>
-  <div class="ouFo ouDia" id="ouDia"><span id="ouDiaT"></span><button type="button" id="ouDiaB"></button></div>
+ <div class="card ouCard" id="ouCd">
+  <span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9a5.5 5.5 0 0 1 11 0c0 3.2-2.4 4.2-3.3 5.8-.8 1.4-.7 3.2-2.4 4.4a2.6 2.6 0 0 1-3.6-.6"/><path d="M9.6 9.2a2.4 2.4 0 0 1 4.8 0c0 1.4-1.4 1.8-1.8 2.9"/></svg></span><h2>Treino de ouvido</h2>
+  <p class="ajd">O app toca e você responde nos botões da tela ou no instrumento (ligue Responder tocando, o microfone confere). O treino do dia mistura tudo em 5 minutos; ou escolha um exercício. A 1ª nota (ou o 1º acorde) aparece escrita e fica marcada no teclado. Cada resposta conta como uma tentativa, certa ou errada, e a porcentagem é o seu aproveitamento. No 4º erro ele mostra a resposta e toca de novo. Em Ajustes ficam o nível e, nas progressões, o ritmo e o andamento: depois da contagem, cada acorde dura um compasso e a casa dele acende enquanto soa.</p>
+  <div class="ouTop" id="ouTop" hidden><button type="button" class="ouVolt" id="ouVolt" aria-label="Voltar para a escolha do treino"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+   <div class="ouTx"><h2 id="ouTt" tabindex="-1"></h2><small class="ouNvI" id="ouNvI"></small></div>
+   <button type="button" class="ouAjB" id="ouAjB" aria-expanded="false" aria-controls="ouAj">Ajustes</button></div>
+  <div class="ouFo ouDia" id="ouDia"><span><b id="ouDiaT"></b><small id="ouDiaS"></small></span><button type="button" id="ouDiaB"></button></div>
+  <p class="ouRes" id="ouRes" role="status" hidden></p>
   <div class="ouFo" id="ouFo" hidden><span id="ouFoT"></span><button type="button" id="ouFoB"></button></div>
-  <div class="ouPl"><span>Exercício <b id="ouN">–</b><i id="ouNd"> de 10</i></span><span>Acertos <b id="ouAc">0 de 0</b></span><span>Aprovei&shy;tamento <b id="ouPc">–</b><small id="ouRc"></small></span><span>Dias seguidos <b id="ouDs">0</b></span></div>
-  <b class="ouTom" id="ouTom" hidden></b>
-  <div class="ouSl" id="ouSl" aria-label="Notas do exercício e a sua resposta"></div>
-  <p class="ouM" id="ouM" role="status" aria-live="polite">Toque em Começar.</p>
-  <div class="acts ouA"><button type="button" class="pri big" id="ouGo">▶︎ Começar</button><button type="button" id="ouOuv" disabled>Ouvir de novo</button></div>
-  <button type="button" class="tog ouMic" id="ouMic" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span id="ouMicT">Responder tocando</span></button>
-  <div class="ouK" id="ouK" role="group" aria-label="Teclas para responder"></div>
-  <div class="ouG" id="ouG" role="group" aria-label="Acordes do tom para responder" hidden></div>
-  <div class="acts"><button type="button" id="ouDel" disabled>↶ Apagar nota</button></div>
+  <div class="ouI" id="ouI">
+   <h3 class="ouSub">Ou escolha um</h3>
+   <div class="ouEx" id="ouEx" role="group" aria-label="Exercício">
+    <button type="button" data-e="int"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="16" r="3"/><circle cx="17" cy="8" r="3"/><path d="M10 13.5l4-3"/></svg><span><b>Intervalos</b><small id="ouI_int"></small></span><em id="ouP_int"></em></button>
+    <button type="button" data-e="fra"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="4.5" cy="15" r="2"/><circle cx="9.5" cy="10" r="2"/><circle cx="14.5" cy="13" r="2"/><circle cx="19.5" cy="7" r="2"/></svg><span><b>Frases</b><small id="ouI_fra"></small></span><em id="ouP_fra"></em></button>
+    <button type="button" data-e="prog"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="7.5" height="6" rx="1.5"/><rect x="13.5" y="5" width="7.5" height="6" rx="1.5"/><rect x="3" y="14" width="7.5" height="6" rx="1.5"/><rect x="13.5" y="14" width="7.5" height="6" rx="1.5"/></svg><span><b>Progressões</b><small id="ouI_prog"></small></span><em id="ouP_prog"></em></button></div>
+   <p class="ouSeq"><b id="ouDs">0</b> <span id="ouDsT">dias seguidos</span></p>
+   <div class="ouSem" id="ouSem" role="img"></div>
+   <details class="ouH" id="ouHD"><summary>Últimos 30 dias</summary><div class="ouCal" id="ouCal" role="img"></div><small class="ouHn" id="ouCalT"></small></details>
+  </div>
+  <div class="ouT" id="ouT" hidden>
+   <div class="ouAj" id="ouAj" hidden>
+    <div class="seg" id="ouNv" role="group" aria-label="Nível"><button type="button" data-n="0">Fácil</button><button type="button" data-n="1">Médio</button><button type="button" data-n="2">Difícil</button></div>
+    <div class="ouRt cnt" id="ouRt" hidden><select id="ouLv" aria-label="Ritmo da progressão"></select>
+     <div class="seg"><button type="button" id="ouBDn" aria-label="Mais lento">−</button><input id="ouBpm" type="number" inputmode="numeric" min="40" max="160" value="96" aria-label="Andamento da progressão em bpm"><span class="u">bpm</span><button type="button" id="ouBUp" aria-label="Mais rápido">+</button></div>
+     <button type="button" class="tog" id="ouBat" aria-pressed="true">Bateria</button></div></div>
+   <div class="ouPl" id="ouPl" hidden><div><span><b id="ouN">–</b><i id="ouNd"> de 10</i></span><span class="ouBa" aria-hidden="true"><i id="ouBr"></i></span><b id="ouPc" aria-label="Aproveitamento">–</b></div><small>Acertos: <span id="ouAc">0 de 0</span><span id="ouRc"></span></small></div>
+   <b class="ouTom" id="ouTom" hidden></b>
+   <div class="ouSl" id="ouSl" aria-label="Notas do exercício e a sua resposta" hidden></div>
+   <p class="ouM" id="ouM" role="status" aria-live="polite">Toque em Começar.</p>
+   <div class="acts ouA" id="ouA" hidden><button type="button" id="ouOuv" disabled>Ouvir de novo</button><button type="button" id="ouDel" disabled>↶ Apagar nota</button></div>
+   <div class="ouZn" id="ouZn"><div class="ouK" id="ouK" role="group" aria-label="Teclas para responder"></div>
+    <div class="ouG" id="ouG" role="group" aria-label="Acordes do tom para responder" hidden></div>
+    <button type="button" class="pri big ouGo" id="ouGo">▶︎ Começar</button></div>
+   <button type="button" class="tog ouMic" id="ouMic" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span id="ouMicT">Responder tocando</span></button>
   <details class="ouH" id="ouH"><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="M8 15v-3M12 15V8M16 15v-5"/></svg>Histórico e padrões de erro</summary>
    <p class="ouHgT" id="ouHgT"></p>
    <div class="ouHg" id="ouHg" role="img" aria-label="Aproveitamento das últimas rodadas deste exercício e nível"></div>
    <p class="ouHtd" id="ouHtd"></p>
-   <h4>Últimos 30 dias</h4><div class="ouCal" id="ouCal" role="img"></div><small class="ouHn" id="ouCalT"></small>
    <h4>Onde você mais erra</h4><ul class="ouPd" id="ouPd"></ul>
    <h4>Últimas rodadas deste exercício</h4><ul class="ouHl" id="ouHl"></ul>
    <small class="ouHn">Só as rodadas completas (10 exercícios) entram no histórico. Os padrões contam todas as respostas, de todos os níveis. Tudo fica só neste aparelho.</small>
    <div class="acts"><button type="button" id="ouHz">Apagar histórico</button></div>
   </details>
+  </div>
  </div>
 </div>
 </section>
