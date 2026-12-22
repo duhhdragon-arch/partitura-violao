@@ -171,7 +171,7 @@ document.querySelectorAll('#tim button').forEach(b=>b.addEventListener('click',(
 // <dialog> com showModal: o foco fica dentro, Esc fecha, e tocar fora (no fundo) fecha. data-sai = o botão faz a ação e a
 // folha fecha ANTES dela (fase de captura): Imprimir não sai com a folha aberta e janelas como Gravações e Tom para a minha
 // voz não abrem por cima dela. data-fecha = só fecha.
-const FOLHAS={insB:'insD',ajB:'ajD',prB:'prD',levB:'levD',maisB:'maisD'};
+const FOLHAS={insB:'insD',ajB:'ajD',prB:'prD',levB:'levD',maisB:'maisD',stBat:'batD'};
 for(const[b,d]of Object.entries(FOLHAS)){const D=$(d);$(b).addEventListener('click',()=>{if(!D.open)D.showModal()});
  D.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('[data-sai]');if(x&&!x.disabled)D.close()},true);
  D.addEventListener('click',e=>{if(e.target===D||(e.target.closest&&e.target.closest('[data-fecha]')))D.close()})}
@@ -291,10 +291,12 @@ setIns(st.ins);
 // Abertura: a última gravação ou a demonstração. É a conta mais pesada do carregamento (~1 s num celular lento), então espera
 // a vinheta ficar com o desenho completo (window.vinCalmo, js/vinheta.js): assim a animação não congela no meio.
 (window.vinCalmo||Promise.resolve()).then(()=>{if(window.indexedDB)gvList().then(L=>L.length?gvAbrir(L[0].id,true):false).catch(()=>false).then(ok=>{if(!ok&&!st.buf)showDemo()});else showDemo()});
-// Estúdio em dois níveis (09/12/2026): Metrônomo e Bateria abrem o painel deles, um de cada vez; tocar de novo no
-// aberto fecha. O escolhido fica guardado (partitura.estudio). Fechar o painel não para o som: o botão mostra um ponto (CSS :has).
-const ESTUDIO={stMet:'mCard',stBat:'bCard'};
-export function estudio(k){for(const [b,c] of Object.entries(ESTUDIO)){const on=b===k;$(c).hidden=!on;$(b).setAttribute('aria-expanded',on)}
- try{localStorage.setItem('partitura.estudio',k||'-')}catch(e){}}
-for(const b of Object.keys(ESTUDIO))$(b).addEventListener('click',()=>estudio($(b).getAttribute('aria-expanded')==='true'?'':b));
-{let k='stMet';try{const v=localStorage.getItem('partitura.estudio');if(v==='-'||v in ESTUDIO)k=v==='-'?'':v}catch(e){}estudio(k)}
+// Estúdio mais limpo (22/12/2026): o Tocar do metrônomo e o da bateria ficam na lista; a linha diz o que está acontecendo.
+// A bateria abre a folha #batD (FOLHAS); o Tocar de lá (#bTocar2) é o mesmo da lista. Sem MutationObserver (testes de Node),
+// as linhas ficam só sem o texto de estado.
+function stUI(){const on=id=>$(id).getAttribute('aria-pressed')=='true',o=$('bRit').selectedOptions&&$('bRit').selectedOptions[0];
+ $('stMetS').textContent=on('tOuv')?'Tocando':'Clique no tempo';
+ $('stBatS').textContent=(on('bTocar')?'Tocando · ':'')+(o?o.textContent:'')+(on('bVira')?' · com virada':'');
+ $('bTocar2').textContent=$('bTocar').textContent;$('bTocar2').setAttribute('aria-pressed',on('bTocar'))}
+if(typeof MutationObserver!='undefined'){const mo=new MutationObserver(stUI);for(const id of['tOuv','bTocar','bVira'])mo.observe($(id),{attributes:true,attributeFilter:['aria-pressed']});
+ $('bRit').addEventListener('change',stUI);$('bTocar2').addEventListener('click',()=>$('bTocar').click());stUI()}

@@ -29,7 +29,14 @@ export function lpAutoJa(){clearTimeout(lpAuT);lpAuT=0;
  lpAuP=lpAuP.then(()=>{if(LP.layers.length)return lpGuarda('atual','Último loop');LP.proj=null;return lpApaga('atual')})
   .catch(e=>{console.warn('Looper:',e);if(e&&e.name=='QuotaExceededError')lpMsg('O aparelho está sem espaço: o último loop não ficou guardado.')});return lpAuP}
 // Fechar o looper ou sair para outro app (o Android pode fechar a aba) grava o que estiver pendente na hora
-$('lp').addEventListener('close',()=>{if(lpAuT)lpAutoJa()});
+// Estúdio (22/12/2026): embaixo de "Looper", o que está guardado ("Último loop: 4 compassos · 2 camadas"). Números do próprio
+// banco, conferidos, e só por textContent.
+export async function lpSubUI(){const e=$('lpSub');if(!e||typeof indexedDB=='undefined')return;let m=null;
+ try{const d=await gvOpen();m=await gvReq(d.transaction('lpMeta').objectStore('lpMeta').get('atual'))}catch(err){m=null}
+ const c=m&&Number.isInteger(m.c)&&m.c>0?m.c:0,nn=m&&Number.isInteger(m.n)&&m.n>0?m.n:0,ss=m&&Number.isFinite(m.s)?Math.round(m.s):0;
+ e.textContent=!c?'Grave alguns compassos e toque por cima':'Último loop: '+(m.modo=='cont'?ss+' s':nn+(nn==1?' compasso':' compassos'))+' · '+c+(c==1?' camada':' camadas')}
+$('lp').addEventListener('close',()=>{(lpAuT?lpAutoJa():lpAuP).then(lpSubUI,lpSubUI)});
+if(typeof document!='undefined'&&document.readyState)lpSubUI();
 document.addEventListener?.('visibilitychange',()=>{if(document.hidden&&lpAuT)lpAutoJa()});
 
 // O que vem do banco é conferido antes de usar (arquivo corrompido ou de uma versão futura não pode travar o looper)
