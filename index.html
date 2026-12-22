@@ -190,13 +190,43 @@
 </div>
 </section>
 <section class="aba" id="pSobre" role="tabpanel" aria-labelledby="tbS" hidden>
+<!-- Sobre mais limpo (22/12/2026, maquete aprovada pelo autor, com os textos encurtados): 3 passos, tópicos que abrem
+     (<details name>: um aberto por vez, sem JS) e o cartão de privacidade, que substitui o rodapé. -->
 <div class="sobreT"><img src="icon.svg" alt="" class="sobreI"><div><h1>Ouvido <em>Fino</em></h1><p class="lede">Do teclado, do violão, da voz e do baixo para a partitura.</p></div></div>
-<button type="button" id="nvBtn" class="nvB"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>Novidades desta versão</button>
-<p class="lede">Escolha o instrumento, toque perto do microfone ou envie uma gravação (do celular serve, até em vídeo). A página descobre o andamento, o tom e os acordes, e escreve a cifra numa pauta. No modo Melodia, escreve as notas.</p>
-<div class="cols">
-<div><h2>O que funciona bem</h2><p><span class="ok">Acordes e cifra.</span> O som é decomposto nas 12 notas da escala e comparado com moldes de acordes (maiores, menores, com sétima, sus4, com nona e diminutos), batida por batida. Depois que a Melodia leu as notas, a mais grave mostra o baixo trocado (C/E).</p><p><span class="ok">Andamento e tom.</span> Os ataques das batidas marcam o pulso, e o app acompanha quem acelera ou desacelera aos poucos. Com o Metrônomo ligado, as batidas seguem os cliques. O conjunto das notas indica o tom.</p><p><span class="ok">Teclado.</span> Piano, órgão, strings e pad. No modo Melodia o teclado usa pauta dupla: clave de sol para a mão direita, clave de fá para a esquerda.</p><p><span class="ok">Melodia com IA.</span> Um leitor de notas treinado (Basic Pitch) pega várias notas ao mesmo tempo: a melodia, o baixo da mão esquerda e o acorde do fim da frase. Na primeira vez ele baixa uns 2 MB; depois funciona até sem internet. O áudio continua sem sair do aparelho.</p></div>
-<div><h2>Onde ainda erra</h2><p>Acordes com nona, suspensos (sus4), diminutos e com baixo trocado (C/E) são reconhecidos, mas o app prefere o acorde simples quando a diferença é pequena: confira de ouvido e corrija com um toque. Acordes aumentados, com 11ª, 13ª ou sétima maior saem simplificados. A Melodia sai simplificada: sem pausas, ligaduras nem tercinas, e a menor figura é a colcheia. Se o andamento sair o dobro ou a metade, use ½× ou 2×.</p><p>No órgão, os registros somam oitavas ao som: a Melodia já descarta essas cópias, mas uma oitava tocada de verdade pode sumir junto. Na Melodia, trecho sem acompanhamento (só a melodia) fica sem acorde em cima.</p><p>Sem metrônomo, uma mudança brusca de andamento (trecho lento que vira rápido) confunde. Pad e strings entram devagar, sem ataque marcado: sem metrônomo, o andamento sai das trocas de acorde. Nesses casos, grave com o Metrônomo ligado.</p></div>
-<div><h2>Dica de gravação</h2><p>Grave perto do instrumento, num lugar quieto. Com a contagem ligada, comece no 1 que vem depois do 1-2-3-4. Para tirar uma música nova, ligue o Metrônomo: os compassos caem no lugar certo.</p><p>Para ouvir o clique, prefira alto-falante ou fone com fio. Som saindo por Bluetooth (fone ou caixa do teclado) atrasa: com a contagem ligada, o app mede esse atraso nos cliques do 1-2-3-4, desde que o microfone escute o clique. Celular tocando outro celular funciona, mas alto-falante pequeno perde o grave: uma caixinha de som ajuda. Gravações e arquivos: até 4 minutos.</p></div>
+<div class="sbW">
+<button type="button" id="nvBtn" class="nvB"><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg></span><span class="sbN"><b>Novidades desta versão</b><small id="nvRes"></small></span><svg class="ic stC" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+<div class="card sbCo"><h2>Como funciona</h2>
+ <ol class="sbP">
+  <li>Escolha o instrumento: teclado, violão, voz ou baixo.</li>
+  <li>Toque perto do microfone ou envie uma gravação (do celular serve, até vídeo).</li>
+  <li>Saem o andamento, o tom e a cifra numa pauta. Na Melodia, as notas.</li>
+ </ol></div>
+<div class="card sbL">
+ <details class="sbT sbBem" name="sobre"><summary><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span class="sbN"><b>O que funciona bem</b><small>Acordes, andamento, tom e Melodia</small></span><svg class="ic sbC" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+  <div class="sbX">
+  <p><b>Acordes e cifra.</b> Maiores, menores, com sétima, sus4, com nona e diminutos, batida por batida. Com a Melodia lida, aparece o baixo trocado (C/E).</p>
+  <p><b>Andamento e tom.</b> Acompanha quem acelera ou desacelera aos poucos. Com o Metrônomo ligado, segue os cliques.</p>
+  <p><b>Teclado.</b> Piano, órgão, strings e pad. Na Melodia, pauta dupla: clave de sol e de fá.</p>
+  <p><b>Melodia com IA.</b> O Basic Pitch pega várias notas ao mesmo tempo. Baixa uns 2 MB na primeira vez e depois funciona sem internet.</p>
+  </div></details>
+ <details class="sbT sbErra" name="sobre"><summary><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg></span><span class="sbN"><b>Onde ainda erra</b><small>Acordes raros, órgão e mudança brusca</small></span><svg class="ic sbC" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+  <div class="sbX">
+  <p><b>Acordes difíceis.</b> Na dúvida, prefere o acorde simples: confira de ouvido e corrija com um toque. Aumentados, 11ª, 13ª e sétima maior saem simplificados.</p>
+  <p><b>Melodia simplificada.</b> Sem pausas, ligaduras nem tercinas; a menor figura é a colcheia.</p>
+  <p><b>Andamento.</b> Saiu o dobro ou a metade? Use ½× ou 2×. Sem metrônomo, mudança brusca de andamento e pad ou strings confundem.</p>
+  <p><b>Órgão.</b> Os registros somam oitavas: uma oitava tocada de verdade pode sumir.</p>
+  </div></details>
+ <details class="sbT sbDica" name="sobre"><summary><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="sbN"><b>Dicas de gravação</b><small>Perto, quieto e com metrônomo</small></span><svg class="ic sbC" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+  <div class="sbX">
+  <p><b>Perto e quieto.</b> Grave perto do instrumento, sem barulho em volta. Até 4 minutos.</p>
+  <p><b>Contagem.</b> Comece no 1 que vem depois do 1-2-3-4.</p>
+  <p><b>Música nova?</b> Ligue o Metrônomo: os compassos caem no lugar certo.</p>
+  <p><b>Bluetooth atrasa.</b> Prefira alto-falante ou fone com fio. Com a contagem ligada, o app mede o atraso nos cliques.</p>
+  </div></details>
+</div>
+<div class="card sbPr"><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><h2>Seu áudio não sai do aparelho</h2>
+ <p>Tudo roda no navegador. Leitor de notas da Melodia: <a href="https://github.com/spotify/basic-pitch">Basic Pitch</a> (Spotify) com <a href="https://github.com/tensorflow/tfjs">TensorFlow.js</a> (Google), licença <a href="bp/LICENSE-basic-pitch.txt">Apache 2.0</a>.</p>
+ <p><a class="sbGh" href="https://github.com/duhhdragon-arch/partitura-violao">Código no GitHub</a></p></div>
 </div>
 </section>
 </div></main>
@@ -309,6 +339,5 @@
  <div id="gvL" class="gvL"></div>
  <div class="acts"><button type="button" id="gvDemo">Ver o exemplo</button><button value="x" class="pri push">Fechar</button></div>
 </form></dialog>
-<footer class="band"><div class="wrap"><span>Tudo roda no seu navegador: o áudio não sai do aparelho. Leitor de notas da Melodia: <a href="https://github.com/spotify/basic-pitch">Basic Pitch</a> (Spotify) com <a href="https://github.com/tensorflow/tfjs">TensorFlow.js</a> (Google), licença <a href="bp/LICENSE-basic-pitch.txt">Apache 2.0</a>.</span><a href="https://github.com/duhhdragon-arch/partitura-violao">código no GitHub</a></div></footer>
 <script type="module" src="js/app.js"></script>
 </body></html>

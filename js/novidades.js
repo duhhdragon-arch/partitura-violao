@@ -19,11 +19,16 @@ export const NOV_11={id:'2026-12-22',passos:[
   img:ic('<rect x="6" y="20" width="32" height="32" rx="8" fill="none" stroke="var(--acc)" stroke-width="3"/><rect x="42" y="20" width="44" height="32" rx="8" fill="currentColor"/><circle cx="54" cy="36" r="4" fill="#ff5146"/><rect x="90" y="20" width="24" height="32" rx="8" fill="none" stroke="currentColor" stroke-width="2.5"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M96 30h12M96 36h12M96 42h12"/></g>'),
   ir:'Mostrar onde fica',fn:()=>{aba('folha');const b=$('insB');b.scrollIntoView({block:'center'});b.focus()}}]};
 // 2026-12-22b: Estúdio mais limpo; repete os dois passos da Partitura (NOV_11) para quem ainda não tinha aberto o app
-export const NOV={id:'2026-12-22b',passos:[
+export const NOV_12={id:'2026-12-22b',passos:[
  {t:'Estúdio mais limpo',d:'O andamento ficou num lugar só, lá em cima: vale para o metrônomo, a bateria e o looper. O looper vem logo abaixo e mostra o último loop guardado. Depois, uma lista com Metrônomo, Bateria e Afinador: o Tocar fica na própria linha, então dá para ligar o metrônomo ou a bateria sem abrir nada. Para trocar o ritmo, a virada ou o volume da bateria, toque no nome dela.',
   img:ic('<rect x="14" y="4" width="92" height="16" rx="5" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="14" y="24" width="92" height="16" rx="5" fill="var(--acc)" opacity=".3"/><g fill="none" stroke="currentColor" stroke-width="2.5"><rect x="14" y="44" width="92" height="26" rx="5"/><path d="M14 57h92"/></g><rect x="80" y="47" width="20" height="7" rx="3.5" fill="var(--acc)"/><rect x="80" y="60" width="20" height="7" rx="3.5" fill="var(--acc)"/>'),
   ir:'Mostrar onde fica',fn:()=>{aba('treino');const b=$('tOuv');b.scrollIntoView({block:'center'});b.focus()}},
  ...NOV_11.passos]};
+// 2026-12-22c: Sobre mais limpo; repete os do Estúdio e da Partitura (NOV_12), que saíram no mesmo dia
+export const NOV={id:'2026-12-22c',passos:[...NOV_12.passos,
+ {t:'Sobre mais limpo',d:'A aba Sobre ficou curta: como funciona em três passos e, logo abaixo, três tópicos que abrem com um toque (o que funciona bem, onde ainda erra e dicas de gravação). Os créditos e o lembrete de que o seu áudio não sai do aparelho ficaram num cartão só, no fim.',
+  img:ic('<g fill="none" stroke="currentColor" stroke-width="2.5"><rect x="14" y="4" width="92" height="20" rx="5"/><rect x="14" y="28" width="92" height="40" rx="5"/><path d="M14 41h92M14 54h92"/></g><path d="M94 33l4 4 4-4" fill="none" stroke="var(--acc)" stroke-width="2.5"/><circle cx="24" cy="14" r="4" fill="var(--acc)"/>'),
+  ir:'Mostrar onde fica',fn:()=>{aba('sobre');const d=document.querySelector('#pSobre .sbT');d.scrollIntoView({block:'center'});d.querySelector('summary').focus()}}]};
 export const NOV_10={id:'2026-12-20c',passos:[
  {t:'Aba Ouvido mais limpa',d:'Agora são duas telas. Na primeira você só escolhe: o treino do dia ou um dos três exercícios, com o seu nível e o seu melhor resultado. Ao tocar num deles, abre a tela de treinar, só com o exercício. O nível, o ritmo e o andamento ficam no botão Ajustes, no alto. A seta (ou o Voltar do celular) volta para a escolha.',
   img:ic('<g fill="none" stroke="currentColor" stroke-width="2"><rect x="10" y="4" width="38" height="64" rx="7"/><rect x="72" y="4" width="38" height="64" rx="7"/><rect x="16" y="32" width="26" height="7" rx="2.5"/><rect x="16" y="43" width="26" height="7" rx="2.5"/><rect x="16" y="54" width="26" height="7" rx="2.5"/><rect x="77" y="20" width="12" height="13" rx="3"/><rect x="93" y="20" width="12" height="13" rx="3"/></g><rect x="16" y="11" width="26" height="16" rx="4" fill="var(--acc)"/><rect x="78" y="48" width="26" height="12" rx="4" fill="var(--acc)"/><path d="M54 36h11M60 30l6 6-6 6" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'),
@@ -136,6 +141,8 @@ $('nvProx').addEventListener('click',()=>{if(i<NOV.passos.length-1){i++;mostra()
 $('nvIr').addEventListener('click',()=>{const f=NOV.passos[i].fn;visto();$('nv').close();setTimeout(f,50)});
 $('nv').addEventListener('close',visto); // Esc ou voltar do Android também contam como visto
 $('nvBtn').addEventListener('click',abreNovidades);
+// linha do Sobre: "22/12 · 4 novidades", do próprio NOV (não fica desatualizada)
+{const [,m,d]=NOV.id.slice(0,10).split('-'),n=NOV.passos.length;$('nvRes').textContent=`${d}/${m} · ${n} ${n==1?'novidade':'novidades'}`}
 // Primeira abertura depois da atualização: espera o app montar e não atrapalha se já houver uma janela aberta
 if(lsGet(CH)!==NOV.id){if(!veterano)visto();
  else if(typeof window!='undefined'&&!document.documentElement.classList.contains('moldura'))(window.vinFim||Promise.resolve()).then(()=>setTimeout(()=>{if(lsGet(CH)!==NOV.id&&!document.querySelector('dialog[open]'))abreNovidades()},700))} // depois da vinheta (a janela ficaria por cima dela)

@@ -271,7 +271,7 @@ O autor achou o app "amontoado de informação e funções". Regra: nenhuma fun�
 - **Folha**: `.shA` = Ouvir · `#prB` Praticar (mostra `#prE` "70% · trecho" quando ligado, `prUI()` no clique da velocidade e no `repUI`) · `#levB` · `#maisB`. Depois Cifra/Melodia e o `#dicaB` "?".
 - **Dica** de como corrigir (`#dica`, dentro da folha): aparece até tocar em Entendi (`localStorage` `partitura.dica` = `'1'`); depois o "?" mostra e esconde.
 - **`#sub`** (texto técnico da gravação) não aparece na tela: o mesmo texto vai para o `#subM` no Mais (`setSub`), e o `#sub` continua saindo na impressão.
-- **Rodapé só na aba Sobre**: `aba()` grava `body.dataset.aba`; CSS `body:not([data-aba=sobre])>footer{display:none}`.
+- **Rodapé só na aba Sobre** (desde 22/12/2026 o rodapé saiu: o texto dele virou o cartão de privacidade do Sobre; o `body.dataset.aba` continua): `aba()` grava `body.dataset.aba`; CSS `body:not([data-aba=sobre])>footer{display:none}`.
 - Novidades `2026-12-22` (2 passos; a anterior virou `NOV_10`, e os `teste30`/`teste31` apontam para ela). Sem trocar o `CACHE` (nenhum arquivo novo).
 - Testes: `todos.mjs` TODOS OK; `teste8`, 21, 23, 25, 26, 30, 31, 32 ok; script de fotos e cliques fora do repositório (folhas abrem e fecham, tocar fora fecha, Imprimir com a folha fechada, dica guardada, rodapé, console sem erro). Página da Partitura no celular: 2264 → ~1600 px de altura. **Falta o autor e o tio testarem no celular.** Ficou para depois: Estúdio e Sobre (mesma limpeza).
 
@@ -284,6 +284,13 @@ Mesma regra da Partitura: nenhuma função sai, todos os `id` continuam (os test
 - Saíram `#stMet`, `#mCard`, `#bCard`, `.stG`, `estudio()` e o `partitura.estudio` (fica esquecido no `localStorage`, sem efeito).
 - Novidades `2026-12-22b`: o passo do Estúdio e, de novo, os dois da Partitura (`...NOV_11.passos`, o antigo `2026-12-22`). Sem trocar o `CACHE`.
 - Testes: `todos.mjs` TODOS OK; Chrome (mudo, perfil novo, `--use-fake-ui-for-media-stream --use-fake-device-for-media-stream`) 7, 8, 11, 13, 14, 15, 16, 17, 21 ok; script de fotos e cliques fora do repositório (Tocar na linha, folha da bateria, virada e ritmo na linha, bateria segue tocando com a folha fechada, afinador, subtítulo do looper, Mostrar onde fica), sem erros no console.
+
+## Sobre mais limpo (22/12/2026, maquete aprovada pelo autor, "com os textos encurtados")
+- De 2.732 para ~1.100 px no celular. Ordem: título · `#nvBtn` (linha com `#nvRes` "22/12 · 4 novidades", montado do `NOV` em `novidades.js`) · "Como funciona" (`ol.sbP`, 3 passos) · `.sbL` com três `<details class="sbT" name="sobre">` (`sbBem`, `sbErra`, `sbDica`: o `name` deixa só um aberto, sem JS; em navegador antigo abrem vários, sem quebrar) · cartão `.sbPr` "Seu áudio não sai do aparelho" (créditos do Basic Pitch/TensorFlow.js e link do código).
+- Textos encurtados e em itens com título em negrito; o conteúdo técnico é o mesmo de antes.
+- **Cuidado com nomes de classe**: a primeira versão usou `.dica` e herdou a caixa da dica da Partitura. Classes novas do Sobre começam com `sb`.
+- Saíram o `<footer>` e as regras `.cols` e `footer`. Novidades `2026-12-22c` = os 3 passos da `NOV_12` + "Sobre mais limpo".
+- Testes: `todos.mjs` TODOS OK; Chrome 8, 15, 25, 26, 30, 31 ok; fotos e cliques fora do repositório (sem rodapé, resumo das Novidades, um tópico aberto por vez, Mostrar onde fica foca o primeiro tópico), sem erros no console.
 
 ## Abas: Partitura · Estúdio · Ouvido · Sobre (05/12/2026; Ouvido desde 12/12/2026)
 Tio: os botões principais deviam dizer a função; "Gravar" gera a partitura e pode ficar junto com a Folha; "Treino" viraria "Gravações". O nome "Gravações" já era do botão da lista de gravações guardadas; o autor escolheu **Estúdio** para a aba (looper, metrônomo, afinador). Gravar e Folha viraram **uma aba só, Partitura** (`#pFolha`, chave interna `folha`): o painel de gravar em cima, o da folha e a pauta embaixo. Chaves internas mantidas (`folha`, `treino`, `sobre`); `aba()` manda qualquer outra (inclusive o `gravar` antigo guardado no sessionStorage) para `folha`. Saíram: a aba `tbG`/`pGravar`, o cartão "Na folha agora" (`#now`) e o Cifra/Melodia duplicado do painel de gravar (`gC`/`gM`; fica o `mC`/`mM`, visível antes de gravar). Bolinha de gravando agora no `#tbF`. `vaiFolha()` (app.js) desce até a folha depois de gravar, abrir arquivo ou abrir da lista. Testes: `teste2` idêntico, `teste8` TUDO OK.
