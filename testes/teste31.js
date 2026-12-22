@@ -48,7 +48,7 @@ const F2=async function(){/*COMUM*/
  const bom=localStorage.getItem('partitura.ouvido'),le=o=>{localStorage.setItem('partitura.ouvido',JSON.stringify(o));const l=U.ouLe();localStorage.setItem('partitura.ouvido',bom);return l};
  const v=le({dia:'2026-12-18',seq:3});ok('dado antigo vira calendário',v.ds.join()=='2026-12-16,2026-12-17,2026-12-18',v.ds.join());
  const x=le({dia:'2026-99-99',fg:'<b>',seq:3,ds:['2026-12-01','2026-12-01','<img src=x onerror=alert(1)>',7,null,'2026-13-40','2026-11-30']});ok('adulterado',x.dia==''&&x.fg==''&&x.ds.join()=='2026-11-30,2026-12-01',JSON.stringify(x));
- ok('lista gigante',le({ds:Array(5000).fill(hoje)}).ds.length==1);const N=await import('./js/novidades.js');N.NOV.passos.forEach(p=>p.fn());ok('novidades',N.NOV.passos.length==3&&!$('pOuvido').hidden);
+ ok('lista gigante',le({ds:Array(5000).fill(hoje)}).ds.length==1);const N=await import('./js/novidades.js');N.NOV_10.passos.forEach(p=>p.fn());ok('novidades',N.NOV_10.passos.length==3&&!$('pOuvido').hidden);
  return falhas};
 const fonte=f=>f.toString().replace('/*COMUM*/',COMUM);
 (async()=>{await new Promise(r=>srv.listen(WEB,'127.0.0.1',r));const t=await(await fetch(`http://127.0.0.1:${port}/json/new?about:blank`,{method:'PUT'})).json();const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.addEventListener('open',r));

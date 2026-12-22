@@ -63,17 +63,23 @@ button:focus-visible,.file:focus-within{outline:3px solid var(--acc);outline-off
 /* folha */
 .sheet{color-scheme:light;color:var(--ink);background:var(--paper);border-radius:20px;border-top:5px solid var(--acc);box-shadow:0 1px 0 var(--line),0 28px 50px -30px rgba(0,0,0,.45);padding:18px clamp(12px,2.5vw,30px) 26px;transition:border-color .3s}
 .sheet h3{font:800 clamp(19px,2.4vw,26px)/1.15 Archivo,sans-serif;margin:0;letter-spacing:-.01em;text-wrap:balance}
-.sheet .sub{color:var(--mute);font-size:13px;margin:6px 0 0}
+.sheet .sub{display:none;color:var(--mute);font-size:13px;margin:6px 0 0} /* na tela, o mesmo texto fica no Mais (#subM) */
 /* cabeça da folha: título e resumo à esquerda, Ouvir à direita; embaixo Cifra/Melodia, tom e "Mais" */
 .shH{display:flex;align-items:flex-start;gap:12px}.shT{flex:1}
-.shH #play{border-radius:99px;padding:0 18px;font-weight:700;flex:none}
+/* linha de ações da folha (22/12/2026): Ouvir · Praticar · Levar a música · Mais */
+.shA{display:flex;align-items:center;gap:8px;margin-top:12px}
+.shA #play{border-radius:99px;padding:0 18px;font-weight:700;flex:none}
+.prB{border-radius:99px;padding:0 14px;background:var(--soft);gap:6px}.prE{font:700 12px Inter,sans-serif;color:var(--acc);white-space:nowrap}
+.icB{width:44px;padding:0;border-radius:50%;flex:none}.icB .ic{width:20px;height:20px}
+.shC .dicaB{margin-left:auto;font:800 16px Inter,sans-serif;color:var(--mute);border-color:transparent;background:transparent}.dicaB[aria-expanded=true]{color:var(--acc);border-color:var(--acc)}
+@media(max-width:380px){.shA{gap:6px}.prB{padding:0 10px}.shA #play{padding:0 14px}}
 .shC{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
 .seg.tom{align-items:center}.seg.tom .u{font-size:12px;color:var(--mute);padding:0 2px}
 .maisB{padding:0 14px;gap:6px}.maisB .ic{width:18px;height:18px}
 @media(max-width:420px){.shC{gap:6px}.shC .seg button{padding:0 11px}.seg.tom .u,.maisB .mT,.maisB .chev{display:none}.maisB{width:44px;padding:0}.maisB .ic{width:22px;height:22px}}
 .maisB .chev,.ajB .chev{width:18px;height:18px;transition:transform .2s}
 [aria-expanded=true]>.chev{transform:rotate(180deg)}
-.maisP{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.maisP{display:grid;gap:12px}.subM{margin:4px 0 0;font-size:13px;color:var(--mute)}.subM:empty{display:none}
 #score{margin-top:14px}
 #score svg{display:block;width:100%;overflow:visible}
 #msg{min-height:24px;font-size:15px;color:var(--mute);margin:0 2px 8px}#msg:empty{min-height:0;margin:0}
@@ -104,7 +110,9 @@ footer a{color:inherit}
 #score text{pointer-events:none}
 /* texto da pauta (clave, compasso, acorde) na cor do tema; sem isto o SVG usa preto e no tema escuro some */
 #score text:not([fill]){fill:currentColor}
-.hint{color:var(--mute);font-size:14px;margin:2px 0 0}
+/* dica de como corrigir: aparece até tocar em Entendi; depois fica no "?" ao lado de Cifra/Melodia */
+.dica{display:flex;gap:12px;align-items:flex-start;background:var(--soft);border-radius:16px;padding:12px 14px;margin-top:12px}
+.dica p{margin:0;flex:1;font-size:14px;line-height:1.45}.dica button{flex:none;border-radius:99px;background:var(--acc);color:var(--accon);border-color:var(--acc);font-weight:700}
 dialog{border:1px solid var(--line);border-radius:20px;background:var(--paper);color:var(--ink);padding:20px 22px;width:min(440px,94vw);box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
 dialog::backdrop{background:rgba(10,10,14,.5);backdrop-filter:blur(2px)}
 dialog h3{font:800 22px Archivo,sans-serif;margin:0 0 14px}
@@ -145,7 +153,8 @@ dialog form{display:grid;gap:8px}
  @page{size:A4;margin:14mm 12mm}
  :root{color-scheme:light}
  body{background:#fff}
- body>*:not(main),main .wrap>*:not(#pFolha),#pFolha>.ctlz,.folz>*:not(.sheet),.shC,.maisP,#play{display:none!important}
+ body>*:not(main),main .wrap>*:not(#pFolha),#pFolha>.ctlz,#pFolha>dialog,.dica,.folz>*:not(.sheet),.shA,.shC,#play{display:none!important}
+ .sheet .sub{display:block}
  #pFolha,.folz{display:block!important;animation:none!important}
  .sheet h3,.sheet .sub{text-align:center}
  body{padding-bottom:0!important}
@@ -251,10 +260,16 @@ html.vin,html.vin body{background:#0d1217}html.vin body>*:not(#vin){visibility:h
 .ins[aria-pressed=true]{background:var(--accbg);color:var(--ink);border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .ins[aria-pressed=true] .ic,.ins[aria-pressed=true] .iS{color:var(--acc);stroke:var(--acc)}
 .timz{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:10px 12px}.timz .seg{flex-wrap:wrap}
-.ajB{justify-content:flex-start;gap:10px;width:100%;color:var(--mute);background:transparent;font-size:14px;padding:0 14px}
-.ajB b{color:var(--ink);font-weight:700}.ajB .ic{flex:none}.ajB .chev{margin-left:auto}
-.ajR{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
-.ajP{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:14px;box-shadow:0 20px 40px -32px rgba(0,0,0,.45)}
+/* linha do Gravar (22/12/2026): instrumento · Gravar · Ajustes; o resumo dos ajustes embaixo */
+.recz .ajB{flex:none;width:56px;min-height:64px;padding:0;border-radius:18px}.recz .ajB .ic{width:22px;height:22px}
+.insB{flex:1 1 0;justify-content:flex-start;gap:8px;min-height:64px;padding:0 10px;border-radius:18px;text-align:left}
+.insIc{display:inline-flex;flex:none;color:var(--acc)}.insIc .ic{width:24px;height:24px;stroke:var(--acc)}
+.insIc .ic{display:none}:root[data-ins=kbd] .insIc [data-i=kbd],:root[data-ins=vio] .insIc [data-i=vio],:root[data-ins=voz] .insIc [data-i=voz],:root[data-ins=baixo] .insIc [data-i=baixo],:root:not([data-ins]) .insIc [data-i=kbd]{display:block}
+.insT{display:grid;line-height:1.15;overflow:hidden}.insT .iN{font:700 15px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.insT .iS{font:600 12px Inter,sans-serif;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recz:has(#recX:not([hidden])) :is(#insB,#ajB){display:none}
+.ajR{margin:-4px 4px 0;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ajP{display:grid;gap:14px}
 .ajP .arq{border-top:1px dashed var(--line);padding-top:14px}.ajP .arq>*{flex:1 1 0;padding:0 10px;white-space:nowrap}
 @media(max-width:700px){
  .nvTopo{margin-left:auto}
@@ -267,8 +282,8 @@ html.vin,html.vin body{background:#0d1217}html.vin body>*:not(#vin){visibility:h
  body{padding-bottom:80px}
 }
 /* aba Gravar */
-.recz{display:flex;gap:10px;flex-wrap:wrap}
-.recz #rec{flex:1 1 150px;min-height:64px;font:800 20px Archivo,sans-serif;border-radius:18px;gap:12px}
+.recz{display:flex;gap:8px}
+.recz #rec{flex:1 1 0;padding:0 14px;min-height:64px;font:800 20px Archivo,sans-serif;border-radius:18px;gap:12px}
 .recz #rec .rd{width:18px;height:18px;box-shadow:0 0 0 5px rgba(255,81,70,.25)}
 .recz #recX{min-height:64px;border-radius:18px}
 #lvW{flex:1 1 100%;width:100%;height:46px;display:block}
@@ -457,3 +472,21 @@ html.vin,html.vin body{background:#0d1217}html.vin body>*:not(#vin){visibility:h
 .ajd:not([hidden]){animation:ajdIn .18s ease-out}@keyframes ajdIn{from{opacity:0;transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.ajd{animation:none!important}}
 @media print{.ajdB{display:none}}
+
+/* Folhas que sobem de baixo (22/12/2026, Partitura mais limpa). No computador, janela no meio. */
+dialog.folha{padding:0;width:100%;max-width:min(560px,100%);margin:auto auto 0;border-radius:22px 22px 0 0;border-bottom:0;max-height:88vh;overflow:auto}
+.flI{display:grid;gap:14px;padding:8px 18px calc(20px + env(safe-area-inset-bottom))}
+.flI::before{content:"";justify-self:center;width:40px;height:4px;border-radius:2px;background:var(--line)}
+.flT{display:flex;align-items:center;justify-content:space-between;gap:8px}.flT h3{margin:0}
+.flX{width:44px;padding:0;border-color:transparent;background:transparent;color:var(--mute);flex:none}
+.flR{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
+.flL{display:grid}
+.flL button{justify-content:flex-start;gap:14px;min-height:62px;padding:8px 4px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;text-align:left}
+.flL button:last-child{border-bottom:0}.flL button .ic{width:22px;height:22px;color:var(--acc)}
+.flL span{display:grid;gap:1px}.flL b{font-weight:600}.flL small{font-size:13px;font-weight:400;color:var(--mute)}
+dialog.folha .velR,dialog.folha .repR{margin:0}
+#prOuvir{border-radius:99px}
+@media(min-width:700px){dialog.folha{margin:auto;border-radius:20px;border-bottom:1px solid var(--line)}.flI{padding:18px 22px 22px}.flI::before{display:none}}
+@media(prefers-reduced-motion:no-preference) and (max-width:699px){dialog.folha[open]{animation:folhaIn .26s cubic-bezier(.2,.8,.3,1)}@keyframes folhaIn{from{transform:translateY(40%);opacity:.4}}}
+/* o rodapé só aparece na aba Sobre */
+body:not([data-aba=sobre])>footer{display:none}

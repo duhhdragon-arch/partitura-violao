@@ -51,7 +51,7 @@ const F2=async function(){/*COMUM*/
  for(const f of['<img src=x onerror=alert(1)>','3>3','9>1','__proto__',5,null,['3>4']])o.h.push({d:'2026-12-20',e:'prog',n:0,a:1,t:2,f});o.h.push({d:'2026-12-20',e:'int',n:0,a:1,t:2,f:'5>-7'},{d:'2026-12-20',e:'fra',n:0,a:1,t:2,f:'1>2'},{d:'2026-12-20',e:'int',n:0,a:1,t:2,f:'5>99'});
  o.er.int.c={'5>-7':9,'0>5':9,'5>77':9};localStorage.setItem('partitura.ouvido',JSON.stringify(o));const L=U.ouLe();ok('adulterado fora',L.h.length==n,L.h.length+' '+n);localStorage.setItem('partitura.ouvido',bom);
  ok('ouPar',!U.ouPar('int','5>-7')&&!U.ouPar('int','0>5')&&!U.ouPar('int','5>77')&&!!U.ouPar('int','-5>-7'));
- ok('sem botão do Repertório',!$('save')&&!$('sv'));const N=await import('./js/novidades.js');N.NOV.passos[0].fn();ok('novidade abre a aba',!$('pOuvido').hidden);
+ ok('sem botão do Repertório',!$('save')&&!$('sv'));const N=await import('./js/novidades.js');N.NOV_10.passos[0].fn();ok('novidade abre a aba',!$('pOuvido').hidden);
  return falhas};
 const fonte=f=>f.toString().replace('/*COMUM*/',COMUM);
 (async()=>{await new Promise(r=>srv.listen(WEB,'127.0.0.1',r));const t=await(await fetch(`http://127.0.0.1:${port}/json/new?about:blank`,{method:'PUT'})).json();const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.addEventListener('open',r));

@@ -74,7 +74,7 @@ function run(x,o){st.buf=x;st.ntSalvo=o?ntValida(o.nt,o.ned):null;$("shr").disab
   $('msg').textContent=o&&o.msg||'Pronto. Confira ouvindo: o compasso que está tocando fica destacado.';escreve();melodiaIA()},30)}
 
 const subNote=()=>prof().clef=='g8'?'violão soa uma oitava abaixo do escrito':st.ins=='voz'?'voz · voz grave é escrita uma oitava acima':st.ins=='baixo'?'baixo soa uma oitava abaixo do escrito':st.ins=='auto'?'teclado, timbre automático · soa como está escrito':prof().n.toLowerCase()+' · teclado soa como está escrito';
-function setSub(pre){st.pre=pre;$('sub').textContent=pre+subNote()}
+function setSub(pre){st.pre=pre;$('sub').textContent=pre+subNote();$('subM').textContent=$('sub').textContent} // na tela, o subtítulo fica no Mais (subM); o #sub só sai na impressão
 
 function showDemo(){$('ttl').textContent=st.ins=='voz'?'Exemplo: melodia cantada':st.ins=='baixo'?'Exemplo: linha de baixo em C – Am – F – G':'Exemplo: C – Am – F – G'+(st.ins=='violao'?'':' · '+(st.ins=='auto'?'Piano':prof().n));st.demo=true;st.gravado=false;st.grid=null;st.gidP=null;setSub('gravação de demonstração gerada aqui mesmo · ');run(demo())}
 
@@ -101,7 +101,7 @@ function repT(){const A=st.A;if(!st.rep.on||!A||!A.bars.length)return null;const
  const a=A.bars[de].t0,b=A.bars[ate].t1;return b-a>.2?{a,b}:null}
 // Chamado no fim de cada render (pauta.js): o número de compassos pode ter mudado (½×, 2×, compasso, IA terminando)
 function repUI(){const A=st.A,n=A?A.bars.length:0,r=st.rep;if(!n)r.on=false;r.de=Math.max(0,Math.min(r.de,n-1));r.ate=Math.max(r.de,Math.min(r.ate,n-1));
- $('rep').setAttribute('aria-pressed',r.on);$('rep').disabled=!n;$('repF').hidden=!r.on;if(!r.on)return;
+ $('rep').setAttribute('aria-pressed',r.on);prUI();$('rep').disabled=!n;$('repF').hidden=!r.on;if(!r.on)return;
  for(const[id,v,lo]of[['repDe',r.de,0],['repAte',r.ate,r.de]]){const s=$(id);let h='';for(let i=lo;i<n;i++)h+=`<option value="${i}">${i+1}</option>`;if(s.dataset.k!==lo+'/'+n){s.innerHTML=h;s.dataset.k=lo+'/'+n}s.value=v}}
 // Trocou o trecho tocando: continua de onde está, se estiver dentro do trecho novo; senão, do começo dele
 function repMuda(){render();if(!st.src)return;const L=repT();let t=tAgora();if(L&&(t<L.a||t>=L.b))t=L.a;para();toca(t)}
@@ -122,7 +122,7 @@ async function toca(de){const tk=++VEL.tk,v=st.vel;let x;try{x=await velBuf(v)}c
  catch(e){$('msg').textContent='O navegador não deixou tocar o áudio aqui.'}}
 // Trocar a velocidade tocando: continua do mesmo ponto da música, na velocidade nova
 document.querySelectorAll('#vel button').forEach(b=>b.addEventListener('click',()=>{const v=+b.dataset.v;if(![1,.85,.7,.5].includes(v)||v===st.vel)return;st.vel=v;
- document.querySelectorAll('#vel button').forEach(o=>o.setAttribute('aria-pressed',o===b));if(st.src){const t=tAgora();para();toca(t)}}));
+ document.querySelectorAll('#vel button').forEach(o=>o.setAttribute('aria-pressed',o===b));prUI();if(st.src){const t=tAgora();para();toca(t)}}));
 function tick(){const t=tAgora(),bi=st.A?st.A.bars.findIndex(b=>t>=b.t0&&t<b.t1):-1;document.querySelectorAll('.hl').forEach(r=>r.classList.toggle('on',+r.dataset.b===bi));cursor(bi,t);st.raf=requestAnimationFrame(tick)}
 
 $('rec').addEventListener('click',()=>R.on?recStop():recStart());$('recX').addEventListener('click',recCancel);
@@ -158,12 +158,33 @@ function setIns(k){if(!okIns(k)||(st.buf&&!st.demo&&k!=st.ins&&!keepEdits()))ret
 // Timbre (visual Ouvido Fino, 06/12/2026): a escolha do timbre fica recolhida. Tocar no Teclado já escolhido abre e fecha;
 // escolher um timbre fecha. Embaixo da palavra Teclado aparece o timbre atual ("timbre auto" no Automático).
 const TIM={a:false},TIMN={auto:'timbre auto',piano:'piano',orgao:'órgão',strings:'strings',pad:'pad'};
-function timUI(){const kbd=teclado(st.ins);$('tim').hidden=!kbd||!TIM.a;$('iT').setAttribute('aria-expanded',kbd&&TIM.a);$('iTs').textContent=TIMN[kbd?st.ins:st.lastKb]||TIMN.auto}
+function timUI(){const kbd=teclado(st.ins);$('tim').hidden=!kbd||!TIM.a;$('iT').setAttribute('aria-expanded',kbd&&TIM.a);$('iTs').textContent=TIMN[kbd?st.ins:st.lastKb]||TIMN.auto;insUI()}
+// Botão do instrumento ao lado do Gravar (22/12/2026): o ícone e o nome do escolhido; no teclado, o timbre embaixo.
+// O ícone é o do instrumento escolhido, pelo CSS (:root[data-ins]); aqui só os textos.
+const INSN={iT:'Teclado',iV:'Violão',iVz:'Voz',iBx:'Baixo'};
+function insUI(){const k=teclado(st.ins)?'iT':st.ins=='violao'?'iV':st.ins=='voz'?'iVz':'iBx',t=k=='iT'?$('iTs').textContent:'';
+ $('insN').textContent=INSN[k];$('insS').textContent=t;$('insS').hidden=!t;$('insB').setAttribute('aria-label','Instrumento: '+INSN[k]+(t?', '+t:''))}
 $('iV').addEventListener('click',()=>setIns('violao'));$('iVz').addEventListener('click',()=>setIns('voz'));$('iBx').addEventListener('click',()=>setIns('baixo'));
 $('iT').addEventListener('click',()=>{if(teclado(st.ins)){TIM.a=!TIM.a;timUI()}else setIns(st.lastKb)});
 document.querySelectorAll('#tim button').forEach(b=>b.addEventListener('click',()=>{TIM.a=false;setIns(b.dataset.t);timUI()}));
-// Linhas recolhíveis: Ajustes (contagem, andamento, entrada, arquivo, gravações) e Mais (½×/2×, compasso)
-for(const[b,p]of[['ajB','ajP'],['maisB','maisP']])$(b).addEventListener('click',()=>{const abre=$(p).hidden;$(p).hidden=!abre;$(b).setAttribute('aria-expanded',abre)});
+// Folhas que sobem de baixo (22/12/2026, Partitura mais limpa): instrumento, Ajustes, Praticar, Levar a música e Mais.
+// <dialog> com showModal: o foco fica dentro, Esc fecha, e tocar fora (no fundo) fecha. data-sai = o botão faz a ação e a
+// folha fecha ANTES dela (fase de captura): Imprimir não sai com a folha aberta e janelas como Gravações e Tom para a minha
+// voz não abrem por cima dela. data-fecha = só fecha.
+const FOLHAS={insB:'insD',ajB:'ajD',prB:'prD',levB:'levD',maisB:'maisD'};
+for(const[b,d]of Object.entries(FOLHAS)){const D=$(d);$(b).addEventListener('click',()=>{if(!D.open)D.showModal()});
+ D.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('[data-sai]');if(x&&!x.disabled)D.close()},true);
+ D.addEventListener('click',e=>{if(e.target===D||(e.target.closest&&e.target.closest('[data-fecha]')))D.close()})}
+$('prOuvir').addEventListener('click',()=>{if(!st.src)$('play').click()});
+// Praticar: o botão mostra o que está ligado (70%, ↻ trecho), para nada ficar escondido
+function prUI(){const v=st.vel!==1?Math.round(st.vel*100)+'%':'',r=st.rep&&st.rep.on?'trecho':'';const e=[v,r].filter(Boolean).join(' · ');
+ $('prE').textContent=e;$('prE').hidden=!e;$('prOuvir').textContent='▶︎ Ouvir'+(v?' a '+v:'')+(r?', repetindo o trecho':'')}
+// Dica de como corrigir a folha: aparece sozinha até a pessoa tocar em Entendi; depois fica no "?" ao lado de Cifra/Melodia
+const DICA='partitura.dica';
+function dicaUI(on){$('dica').hidden=!on;$('dicaB').setAttribute('aria-expanded',on)}
+{let vista=false;try{vista=localStorage.getItem(DICA)==='1'}catch(e){}dicaUI(!vista)}
+$('dicaOk').addEventListener('click',()=>{dicaUI(false);try{localStorage.setItem(DICA,'1')}catch(e){}$('dicaB').focus()});
+$('dicaB').addEventListener('click',()=>dicaUI($('dica').hidden));
 $('nvTopo').addEventListener('click',()=>$('nvBtn').click()); // o sininho do topo abre as mesmas Novidades da aba Sobre
 if(teclado(st.ins))st.lastKb=st.ins;
 
@@ -255,7 +276,7 @@ function aba(n,foco){if(!ABAS.includes(n))n='folha';let mudou=false;if(n!=PV.aba
  if(n!='ouvido')ouPara(); // o microfone do treino de ouvido não fica ligado fora da aba
  document.querySelectorAll('[role=tab]').forEach(t=>{const on=t.dataset.aba==n,p=$(t.getAttribute('aria-controls'));t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;
   if(p.hidden==on){p.hidden=!on;mudou=true}if(on&&foco)t.focus()});
- st.aba=n;ssSet('partitura.aba',n);if(mudou&&typeof scrollTo=='function'&&scrollY>0)scrollTo({top:0});if(n=='folha'&&st.wrP)escreve()}
+ st.aba=n;if(document.body)document.body.dataset.aba=n;ssSet('partitura.aba',n);if(mudou&&typeof scrollTo=='function'&&scrollY>0)scrollTo({top:0});if(n=='folha'&&st.wrP)escreve()}
 // Teclado: setas trocam de aba (padrão de abas do WAI-ARIA)
 // Trocar de aba com o dedo apaga a mensagem antiga do topo (ela falava da aba anterior); gravando ou lendo as notas, ela
 // é o progresso e fica. Quando é o app que troca de aba (ao parar a gravação, por exemplo), a mensagem também fica.
