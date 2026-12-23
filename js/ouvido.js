@@ -136,14 +136,22 @@ function ouGraus(){const g=$('ouG'),P=ouPool();g.innerHTML=P.map(i=>`<button typ
 // volta a 'ini'. Voltar no meio de uma rodada não a perde: o cartão do mesmo exercício continua de onde parou.
 // Botão Voltar do Android: entrar em 'tre' põe uma entrada no histórico do navegador; voltar tira. OU.hb = um back() nosso
 // a caminho (é assíncrono): se a pessoa já entrou em outro treino, a entrada é posta de novo quando ele chega.
-const ouHs=()=>{try{return globalThis.history}catch(e){return null}},ouPoe=()=>{const s=ouHs();if(s?.pushState&&!OU.hb&&!s.state?.ou)s.pushState({ou:1},'')};
-export function ouTela(t){if(t==OU.tela)return;OU.tela=t;OU.tg=performance.now();const ini=t!='tre';
- if(ini){ouCala();ouDiaPausa();const s=ouHs();if(s?.state?.ou&&!OU.hb){OU.hb=true;s.back()}}else{OU.aj=!OU.alvo&&!OU.dia;ouPoe();const r=$('ouRes');r.hidden=true;r.textContent=''}
+// Desde o menu de entrada (23/12/2026) a entrada do treino é {m:1,ou:1}: o m diz ao app.js que ainda não é o menu.
+const ouHs=()=>{try{return globalThis.history}catch(e){return null}},ouPoe=()=>{const s=ouHs();if(s?.pushState&&!OU.hb&&!s.state?.ou)s.pushState({m:1,ou:1},'')};
+export function ouTela(t){if(t==OU.tela)return;OU.tela=t;OU.tg=performance.now();const ini=t!='tre';ouEsbFecha();
+ if(ini){ouCala();ouDiaPausa();ouDeita(false);const s=ouHs();if(s?.state?.ou&&!OU.hb){OU.hb=true;s.back()}}else{OU.aj=!OU.alvo&&!OU.dia;ouPoe();const r=$('ouRes');r.hidden=true;r.textContent='';if(OU.ex!='prog'||OU.dia)ouDeita(true)}
  if(ini&&OU.mic)ouMic(false);ouUI();if(typeof scrollTo=='function'&&scrollY>0)scrollTo({top:0});
  (ini?document.querySelector?.(`#ouEx [data-e=${OU.ex}]`):$('ouTt'))?.focus?.({preventScroll:true})}
 globalThis.addEventListener?.('popstate',()=>{if(OU.hb){OU.hb=false;if(OU.tela=='tre')ouPoe();return}if(OU.tela=='tre'&&!ouHs()?.state?.ou)ouTela('ini')});
-if(ouHs()?.state?.ou)ouHs().replaceState(null,''); // recarregou no meio de um treino
+if(ouHs()?.state?.ou)ouHs().replaceState({m:1},''); // recarregou no meio de um treino
+// "‹ Menu" no meio do treino: o app.js volta o histórico de uma vez (go(-2)); aqui só fecha a tela, sem o back() nosso.
+export function ouSaiMenu(){if(OU.tela!='tre')return;if(ouHs()?.state?.ou)OU.hb=true;ouTela('ini')}
 const ouAberta=()=>!!OU.alvo&&!OU.dia&&!(OU.feito&&ouFechou()); // rodada pela metade
+// Para o cartão do menu: dias seguidos, treino do dia e o último aproveitamento (só números e textos fixos)
+export function ouResumo(){const s=ouSeq(),f=OU_PL.dia==ouHoje(),u=OU_PL.h.filter(x=>!x.f).pop(),r=[];
+ if(s)r.push(s==1?'1 dia de treino':`${s} dias seguidos`);r.push(OU.dia?'Treino do dia pela metade':f?'Treino de hoje feito':'Treino do dia: 5 min');
+ if(u&&u.t)r.push(`Último: ${Math.round(100*u.a/u.t)}%`);
+ return{st:r,go:OU.dia||ouAberta()?'Continuar treino':OU_PL.h.length||OU_PL.dia?'Treinar':'Começar'}}
 function ouIni(){for(const e of OU_EX){const n=e==OU.ex&&!OU.dia&&!OU.foco?OU.nv:OU.nvs[e],p=OU_PL.ap[e+n];$('ouI_'+e).textContent=ouNvN[n]+(e==OU.ex&&ouAberta()?` · continuar, ${OU.n} de ${OU_RODADA}`:'');$('ouP_'+e).textContent=p?p+'%':'';$('ouP_'+e).title=p?'Seu melhor neste nível':''}
  const s=ouSeq(),h=ouHoje(),D=new Set(OU_PL.ds),g=$('ouSem');let c=0;$('ouDs').textContent=s;$('ouDsT').textContent=s==1?'dia de treino':'dias seguidos';g.replaceChildren();
  for(let i=6;i>=0;i--){const d=ouMenos(h,i),x=document.createElement('span'),l=document.createElement('small'),b=document.createElement('i'),f=D.has(d);if(f)c++;
@@ -167,11 +175,11 @@ export function ouUI(){const pr=OU.ex=='prog',tre=OU.tela=='tre',zn=$('ouZn'),fz
  $('ouOuv').disabled=!a;$('ouOuv').textContent=ouTocando()?'■ Parar':'Ouvir de novo';$('ouDel').disabled=!meio||OU.resp.length<=1;$('ouDel').textContent=pr?'↶ Apagar acorde':'↶ Apagar nota';
  document.querySelectorAll('#ouK button,#ouG button').forEach(b=>{b.disabled=!meio});
  const g=$('ouGo');g.textContent=!a?'▶︎ Começar':!OU.feito?'Responda…':ouFechou()?'▶︎ Nova rodada':'Próximo ▶︎';g.disabled=meio;
- $('ouMic').setAttribute('aria-pressed',OU.mic);$('ouMicT').textContent=OU.mic?ouTocando()?'Escuto quando acabar de tocar':'Ouvindo o instrumento':'Responder tocando';ouHist();
+ $('ouMic').setAttribute('aria-pressed',OU.mic);$('ouMicT').textContent=OU.mic?ouTocando()?'Escuto quando acabar de tocar':'Ouvindo o instrumento':'Responder tocando';ouHist();ouViraUI();
  if(fz&&tre)(meio?$(pr?'ouG':'ouK').querySelector('button'):$('ouGo'))?.focus?.({preventScroll:true})} // a tecla com foco sumiu: não perder o teclado
 const ouMsg=t=>{$('ouM').textContent=t};
 const ouFechou=()=>!OU.dia&&OU.n>=OU_RODADA; // rodada de 10 completa (o treino do dia acaba pelo tempo)
-export function ouNovo(){OU.aj=false;ouTela('tre');OU.aj=false;if(ouFechou()&&OU.feito){OU.n=0;OU.ac=0;OU.tt=0}
+export function ouNovo(){OU.aj=false;ouTela('tre');OU.aj=false;OU.esbU=false;ouEsbFecha();if(ouFechou()&&OU.feito){OU.n=0;OU.ac=0;OU.tt=0}
  if(OU.ex=='prog'&&OU.alvo)OU.ant=OU.alvo;if(OU.dia)ouDiaVez();OU.n++;OU.alvo=ouSorteia(OU.ex,OU.nv);OU.ton=ouRnd(12);OU.erros=0;OU.feito=false;OU.ok=false;
  OU.resp=[ouCod(0)]; // a 1ª já vem dada (é a referência); a resposta começa na 2ª
  if(OU.ex=='prog')ouGraus();else ouTeclas();if(OU.mic)ouMicModo();ouUI();
@@ -330,20 +338,62 @@ export function ouOuveAc(){if(!OU.mic||!OU.an)return;if(performance.now()<OU.sur
 // brancas (2 oitavas), numa janela escolhida a cada exercício para caber TODAS as notas dele, começando num Dó quando dá
 // (senão num Fá; frase difícil chega a 19 semitons). Cada tecla soa na altura dela; a da 1ª nota fica marcada. A conferência
 // continua pela classe de altura (igual ao microfone). Progressões: um botão por grau do nível, com o nome do acorde no tom.
-const OU_BR=15,OU_WI=[0,0,1,1,2,3,3,4,4,5,5,6],OU_WPC=[0,2,4,5,7,9,11];
+// Teclado maior (23/12/2026, maquete aprovada pelo tio: com 15 brancas num celular em pé cada tecla tinha ~23 px e o dedo
+// esbarrava na vizinha). Em tela larga (celular deitado, tablet, computador: OU_KLARG px ou mais) continuam as 15 (2 oitavas).
+// Em pé: só as teclas de que o exercício precisa, de OU_KMIN (8, ~46 px) para cima, começando num Dó ou num Fá se couber
+// com até 2 teclas a mais. O tio achou ruim treinar em pé ("perde a oitava"): por isso o treino deita a tela (ouDeita).
+const OU_BR=15,OU_KMIN=8,OU_KLARG=560,OU_WI=[0,0,1,1,2,3,3,4,4,5,5,6],OU_WPC=[0,2,4,5,7,9,11];
 const ouWi=m=>7*Math.floor(m/12)+OU_WI[ouPc(m)],ouWm=w=>12*Math.floor(w/7)+OU_WPC[((w%7)+7)%7];
-export function ouJanela(lo,hi){const a=ouWi(lo),z=ouWi(hi)+(OU_WPC.includes(ouPc(hi))?0:1); /* preta no alto: a branca de cima também */for(const pr of[0,3])for(let w=a;w>=z-OU_BR+1;w--)if(((w%7)+7)%7==pr)return w;return Math.max(z-OU_BR+1,a-1)}
-export function ouTeclas(){const k=$('ouK');if(!k)return;const a=OU.alvo&&OU.ex!='prog'?OU.alvo:[60,67],w0=ouJanela(Math.min(...a),Math.max(...a));
- if(OU.kw0===w0&&k.children?.length){ouMarca();return}OU.kw0=w0;let h='';
- for(let j=0;j<OU_BR;j++){const m=ouWm(w0+j),pc=ouPc(m);h+=`<button type="button" class="ouW" data-m="${m}" data-pc="${pc}" aria-label="${OU_SOLF[pc]} ${Math.floor(m/12)-1}">${OU_SOLF[pc]}</button>`;
-  if(j<OU_BR-1&&[0,2,5,7,9].includes(pc)){const b=m+1;h+=`<button type="button" class="ouB" data-m="${b}" data-pc="${pc+1}" aria-label="${OU_SOLF[pc+1]} ${Math.floor(b/12)-1}" style="left:${(100*(j+1)/OU_BR).toFixed(3)}%"></button>`}}
- k.innerHTML=h;ouMarca()} // só números e nomes das tabelas fixas
+const ouWz=hi=>ouWi(hi)+(OU_WPC.includes(ouPc(hi))?0:1); // preta no alto: a branca de cima também
+export function ouJanela(lo,hi,N=OU_BR){const a=ouWi(lo),z=ouWz(hi);for(const pr of[0,3])for(let w=a;w>=z-N+1;w--)if(((w%7)+7)%7==pr)return w;return Math.max(z-N+1,a-1)}
+// Quantas brancas e onde começa: {w, n}
+export function ouJanelaN(lo,hi,larg){if(larg)return{w:ouJanela(lo,hi),n:OU_BR};const a=ouWi(lo),z=ouWz(hi),n0=Math.min(OU_BR,Math.max(OU_KMIN,z-a+1));
+ for(let n=n0;n<=Math.min(OU_BR,n0+2);n++)for(const pr of[0,3])for(let w=a;w>=z-n+1;w--)if(((w%7)+7)%7==pr)return{w,n};return{w:Math.max(z-n0+1,a-1),n:n0}}
+const ouLarg=()=>{const w=$('ouCd')?.clientWidth||globalThis.innerWidth||1000;return w>=OU_KLARG};
+export function ouTeclas(){const k=$('ouK');if(!k)return;const a=OU.alvo&&OU.ex!='prog'?OU.alvo:[60,67],{w:w0,n}=ouJanelaN(Math.min(...a),Math.max(...a),ouLarg());
+ if(OU.kw0===w0&&OU.kn===n&&k.children?.length){ouMarca();return}OU.kw0=w0;OU.kn=n;let h='';
+ for(let j=0;j<n;j++){const m=ouWm(w0+j),pc=ouPc(m);h+=`<button type="button" class="ouW" data-m="${m}" data-pc="${pc}" aria-label="${OU_SOLF[pc]} ${Math.floor(m/12)-1}">${OU_SOLF[pc]}</button>`;
+  if(j<n-1&&[0,2,5,7,9].includes(pc)){const b=m+1;h+=`<button type="button" class="ouB" data-m="${b}" data-pc="${pc+1}" aria-label="${OU_SOLF[pc+1]} ${Math.floor(b/12)-1}" style="--j:${j+1}"></button>`}}
+ k.style?.setProperty?.('--n',n);k.innerHTML=h;ouMarca()} // só números e nomes das tabelas fixas
 function ouMarca(){const r=OU.alvo&&OU.ex!='prog'?OU.alvo[0]:null;document.querySelectorAll('#ouK button').forEach(b=>b.classList.toggle('ref',+b.dataset.m===r))}
 ouTeclas();
+// Virou o celular (ou mudou a janela): mais ou menos teclas
+globalThis.addEventListener?.('resize',()=>{clearTimeout(OU.rz);OU.rz=setTimeout(()=>{if(ouLarg()!=(OU.kn==OU_BR))ouTeclas();ouViraUI()},120)});
+// Tecla que afunda (.p) e soa no toque (pointerdown), não ao soltar; a resposta continua no click (teclado e testes também)
+const ouSolta=()=>document.querySelectorAll('#ouK .p').forEach(b=>b.classList.remove('p'));
+$('ouK').addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-m]');if(!b||b.disabled)return;b.classList.add('p');OU.pd={b,t:performance.now()};
+ ouToca([+b.dataset.m],.6,700)}); // 0,7 s surdo: o eco da tecla não vira resposta pelo microfone
+for(const x of['pointerup','pointercancel','pointerleave'])$('ouK').addEventListener(x,ouSolta,true);
 $('ouK').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b||b.disabled)return;const m=+b.dataset.m;
- ouToca([m],.6,700); // 0,7 s surdo: o eco da tecla não vira resposta pelo microfone
+ if(OU.pd?.b===b&&performance.now()-OU.pd.t<1500)OU.pd=null;else{ouToca([m],.6,700);b.classList.add('p');setTimeout(ouSolta,120)}
  if(OU.alvo&&OU.resp.length==1&&m===OU.alvo[0])return; // tocar a própria 1ª nota de novo (também no intervalo de oitava)
- ouNota(ouPc(m))});
+ const S=OU.esbU||OU.feito?null:{pl:JSON.stringify(OU_PL),resp:[...OU.resp],erros:OU.erros,tt:OU.tt,ac:OU.ac,m:$('ouM').textContent};
+ ouNota(ouPc(m));if(S&&OU.tt>S.tt&&!OU.feito)ouEsb(S,m)});
+// "Esbarrei" (23/12/2026, maquete): tocou a tecla errada e a resposta contou como erro; por 2 s dá para desfazer (a
+// tentativa, os erros guardados e a mensagem voltam a como estavam). Uma vez por exercício, para não virar tentativa grátis.
+// Só quando o exercício continua: no 4º erro (resposta mostrada, rodada podendo fechar) não aparece. Só pela tela.
+function ouEsb(S,m){OU.esb=S;const e=$('ouEsb');$('ouEsbT').textContent=`${OU_SOLF[ouPc(m)]}? Contou como erro.`;e.hidden=false;e.classList.remove('vai');void e.offsetWidth;e.classList.add('vai');
+ clearTimeout(OU.esbT);OU.esbT=setTimeout(ouEsbFecha,2000)}
+function ouEsbFecha(){clearTimeout(OU.esbT);OU.esb=null;const e=$('ouEsb');if(e)e.hidden=true}
+$('ouEsbB').addEventListener('click',()=>{const S=OU.esb;if(!S||OU.feito){ouEsbFecha();return}ouEsbFecha();OU.esbU=true;
+ try{const p=JSON.parse(S.pl);if(p&&typeof p=='object')OU_PL=p}catch(e){}OU.resp=S.resp;OU.erros=S.erros;OU.tt=S.tt;OU.ac=S.ac;ouSalva();ouUI();
+ ouMsg('Tudo bem, não contou. Toque de novo.')});
+// ---- Tela deitada (23/12/2026, o tio: "na vertical é meio ruim; quando fica na pequena perde a oitava; na horizontal não
+// tem esse problema"). No celular, abrir um exercício de teclado pede tela cheia e trava deitado (Screen Orientation API: o
+// Chrome do Android só trava em tela cheia; o iPhone não trava, aí fica a dica de virar). Sair do treino solta. Precisa do
+// toque da pessoa (o navegador recusa sem ele): ouTela('tre') roda dentro do clique. Desligável em Ajustes ("Tela deitada").
+const ouCel=()=>{try{return matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=600}catch(e){return false}};
+const ouTrava=()=>!!(globalThis.screen?.orientation?.lock&&document.documentElement?.requestFullscreen);
+OU.deita=(()=>{try{return localStorage.getItem('partitura.deitar')!=='0'}catch(e){return true}})();
+function ouDeita(on,forca){if(on){if(!(OU.deita||forca)||!ouCel()||!ouTrava())return;const d=document,p=d.fullscreenElement?Promise.resolve():d.documentElement.requestFullscreen({navigationUI:'hide'});
+  p.then(()=>screen.orientation.lock('landscape')).then(()=>{OU.deitou=true}).catch(()=>{if(d.fullscreenElement&&!OU.deitou)d.exitFullscreen?.().catch(()=>{})});return}
+ if(!OU.deitou)return;OU.deitou=false;try{screen.orientation.unlock()}catch(e){}if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})}
+document.addEventListener?.('fullscreenchange',()=>{if(!document.fullscreenElement)OU.deitou=false});
+// Em pé, no celular, com o teclado na tela: dica para deitar (e o botão, se o aparelho trava a tela)
+function ouViraUI(){const v=$('ouVira');if(!v)return;let pe=false;try{pe=matchMedia('(orientation:portrait)').matches}catch(e){}
+ v.hidden=!(ouCel()&&pe&&OU.tela=='tre'&&OU.ex!='prog');$('ouViraB').hidden=!ouTrava();const d=$('ouDeit');d.hidden=!ouCel()||!ouTrava();d.setAttribute('aria-pressed',OU.deita)}
+$('ouViraB').addEventListener('click',()=>ouDeita(true,true));
+$('ouDeit').addEventListener('click',()=>{OU.deita=!OU.deita;try{localStorage.setItem('partitura.deitar',OU.deita?'1':'0')}catch(e){}if(OU.deita&&OU.tela=='tre')ouDeita(true);else if(!OU.deita)ouDeita(false);ouViraUI()});
 $('ouG').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b||b.disabled)return;const g=+b.dataset.g;if(!OU_GR[g])return;
  if(!ouTocando())ouToca([ouAcMs(g)],.9,900);ouNota(g)});
 $('ouGo').addEventListener('click',()=>{if(OU.alvo&&!OU.feito)return;ouNovo()});

@@ -12,7 +12,7 @@ import {gvList,gvNovo,gvMeta,gvAbrir} from './guardar.js';
 import {LP,notch,lpOnset,lpExporta,CT,lpCalT} from './looper.js';
 import {BAT,RIT,VOZ,passo,batPara} from './bateria.js';
 import {tunLe} from './afinador.js'; // liga os botões do afinador; tunLe só vai para o gancho de teste
-import {ouPara} from './ouvido.js'; // treino de ouvido (aba Ouvido)
+import {ouPara,ouTela,ouSaiMenu,ouResumo} from './ouvido.js'; // treino de ouvido (aba Ouvido)
 import {VZ,vzLe,faixaMel} from './voz.js'; // tom para a voz de quem canta (painel Mais)
 import './novidades.js'; // mini tutorial do que mudou, uma vez por versão
 export {PK,repUI,setMode,run,setSub,stop,aba,vaiFolha,showDemo,setIns}; // usados pelos outros módulos da tela
@@ -270,12 +270,26 @@ if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.
 if(location.hostname=='127.0.0.1')window.__P={st,RF,get R(){return R},showDemo,run,analyse,setMode,setIns,kb,pluck,forma,BPS,setSeed,LP,lpOnset,notch,lpCalT,CT,gvNovo,gvList,lpExporta,latConta,clickAt,BAT,RIT,VOZ,passo,tunLe,VZ,vzLe,faixaMel};
 // ---- Abas (29/11/2026). Gravar · Folha · Treino · Sobre. A aba atual fica no sessionStorage: sobrevive quando o Android
 // recarrega a aba do navegador, mas não vaza para outras abas nem fica guardada depois de fechar.
-const ABAS=['folha','treino','ouvido','sobre']; // folha = "Partitura" (gravar + folha), treino = "Estúdio", ouvido = treino de ouvido
+const ABAS=['menu','folha','treino','ouvido','sobre']; // folha = "Partitura" (gravar + folha), treino = "Estúdio", ouvido = treino de ouvido
 const ssGet=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},ssSet=(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}};
-function aba(n,foco){if(!ABAS.includes(n))n='folha';let mudou=false;if(n!=PV.aba)pvStop();if(n!='treino')batPara(); // a bateria fica no Estúdio, como o metrônomo de lá
+// ---- Menu de entrada (23/12/2026, maquete aprovada pelo tio): o app abre nos cartões; dentro de uma parte, o topo mostra
+// "‹ Menu" e o nome dela. Voltar do Android: entrar numa parte põe {m:1} no histórico do navegador; o treino de ouvido põe
+// {m:1,ou:1} por cima (ouvido.js). Voltar até um estado sem m = menu. O "‹ Menu" da tela volta o histórico junto
+// (go(-1) ou go(-2)); MN.hb marca esse go nosso a caminho (é assíncrono), para o popstate dele não fazer nada.
+const MN={hb:false},mnHs=()=>{try{return globalThis.history}catch(e){return null}};
+const MN_T={folha:'Tirar partitura',treino:'Estúdio',ouvido:'Treino de ouvido',sobre:'Sobre'};
+function mnHist(n){const h=mnHs();if(!h?.pushState)return;const s=h.state;
+ if(n=='menu'){const d=s?.ou?2:s?.m?1:0;if(d){MN.hb=true;h.go(-d)}}else if(!s?.m)h.pushState({m:1},'')}
+globalThis.addEventListener?.('popstate',()=>{if(MN.hb){MN.hb=false;return}if(!mnHs()?.state?.m&&st.aba!='menu')aba('menu',false,true)});
+// Cartão do treino: dias seguidos, treino do dia e o último aproveitamento (ouResumo, só números e textos fixos)
+function mnUI(){const r=ouResumo(),s=$('mnSt');if(!s)return;s.replaceChildren(...r.st.map(t=>{const e=document.createElement('span');e.textContent=t;return e}));s.hidden=!r.st.length;$('mnGo').textContent=r.go}
+function aba(n,foco,semHist){if(!ABAS.includes(n))n='folha';let mudou=false;if(n!=PV.aba)pvStop();if(n!='treino')batPara(); // a bateria fica no Estúdio, como o metrônomo de lá
  if(n!='ouvido')ouPara(); // o microfone do treino de ouvido não fica ligado fora da aba
+ if(st.aba=='ouvido'&&n!='ouvido'){if(n=='menu'&&!semHist)ouSaiMenu();else ouTela('ini')} // a tela de treinar fecha junto
+ if(!semHist&&n!=st.aba)mnHist(n);
  document.querySelectorAll('[role=tab]').forEach(t=>{const on=t.dataset.aba==n,p=$(t.getAttribute('aria-controls'));t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;
   if(p.hidden==on){p.hidden=!on;mudou=true}if(on&&foco)t.focus()});
+ const m=$('pMenu');if(m&&m.hidden!=(n!='menu')){m.hidden=n!='menu';mudou=true}if(n=='menu')mnUI();if($('mnT'))$('mnT').textContent=MN_T[n]||'';
  st.aba=n;if(document.body)document.body.dataset.aba=n;ssSet('partitura.aba',n);if(mudou&&typeof scrollTo=='function'&&scrollY>0)scrollTo({top:0});if(n=='folha'&&st.wrP)escreve()}
 // Teclado: setas trocam de aba (padrão de abas do WAI-ARIA)
 // Trocar de aba com o dedo apaga a mensagem antiga do topo (ela falava da aba anterior); gravando ou lendo as notas, ela
@@ -285,7 +299,10 @@ document.querySelectorAll('[role=tab]').forEach((t,i,L)=>{t.addEventListener('cl
  t.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key],j=e.key=='Home'?0:e.key=='End'?L.length-1:d?(i+d+L.length)%L.length:-1;if(j<0)return;e.preventDefault();if(L[j].dataset.aba!=st.aba&&!R.on&&!BPS.busy)$('msg').textContent='';aba(L[j].dataset.aba,true)})});
 // Depois de gravar ou abrir um arquivo, desce até a folha (agora fica na mesma aba, embaixo dos controles de gravar)
 function vaiFolha(){aba('folha');const s=document.querySelector('#pFolha .sheet')||$('score');if(s&&s.scrollIntoView)setTimeout(()=>s.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}),60)}
-aba(ssGet('partitura.aba')||'folha');
+// Cartões do menu e (i) do topo abrem a parte; "‹ Menu" volta. O foco vai para o "‹ Menu" (e, na volta, para o cartão).
+document.querySelectorAll('[data-vai]').forEach(b=>b.addEventListener('click',()=>{abaMao(b.dataset.vai);$('mnVt').focus?.({preventScroll:true})}));
+$('mnVt').addEventListener('click',()=>{const de=st.aba;abaMao('menu');document.querySelector(`#pMenu [data-vai=${de}]`)?.focus?.({preventScroll:true})});
+aba(ssGet('partitura.aba')||'menu');
 setIns(st.ins);
 // Ao abrir: volta a última gravação guardada (o Android costuma recarregar a aba quando se vai a outro app). Sem nenhuma, a demo.
 // Abertura: a última gravação ou a demonstração. É a conta mais pesada do carregamento (~1 s num celular lento), então espera

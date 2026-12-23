@@ -12,18 +12,42 @@
 </head><body>
 <header class="band top"><div class="wrap topw">
 <div class="brand"><img src="icon.svg" alt="">Ouvido Fino</div>
-<!-- Abas (29/11/2026): a tela inicial tinha uns 25 controles de uma vez. Agora fica separada pelo momento de uso.
-     Os botões têm os mesmos id de antes: só mudaram de lugar. No celular a barra vai para baixo, perto do dedão. -->
-<nav class="tabs" role="tablist" aria-label="Partes do app">
+<!-- Menu de entrada (23/12/2026, maquete aprovada pelo tio): o app abre nos cartões (#pMenu); dentro de uma parte, o topo
+     mostra "‹ Menu" e o nome dela. A barra de abas ficou escondida (os botões continuam, com os mesmos id: aba() e os
+     testes usam). -->
+<button type="button" class="mnVt" id="mnVt"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Menu</button>
+<b class="mnT" id="mnT"></b>
+<nav class="tabs" role="tablist" aria-label="Partes do app" hidden>
  <button role="tab" id="tbF" data-aba="folha" aria-controls="pFolha" aria-selected="true"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></span><span>Partitura</span></button>
  <button role="tab" id="tbT" data-aba="treino" aria-controls="pTreino" aria-selected="false" tabindex="-1"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21v-7M5 10V3M12 21v-9M12 8V3M19 21v-5M19 12V3M2.5 14h5M9.5 8h5M16.5 16h5"/></svg></span><span>Estúdio</span></button>
  <button role="tab" id="tbO" data-aba="ouvido" aria-controls="pOuvido" aria-selected="false" tabindex="-1"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9a5.5 5.5 0 0 1 11 0c0 3.2-2.4 4.2-3.3 5.8-.8 1.4-.7 3.2-2.4 4.4a2.6 2.6 0 0 1-3.6-.6"/><path d="M9.6 9.2a2.4 2.4 0 0 1 4.8 0c0 1.4-1.4 1.8-1.8 2.9"/></svg></span><span>Ouvido</span></button>
  <button role="tab" id="tbS" data-aba="sobre" aria-controls="pSobre" aria-selected="false" tabindex="-1"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></span><span>Sobre</span></button>
 </nav>
 <button type="button" id="nvTopo" class="nvTopo" aria-label="Novidades desta versão" title="Novidades desta versão"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg></button>
+<button type="button" id="mnSb" class="nvTopo mnSb" data-vai="sobre" aria-label="Sobre o app" title="Sobre, privacidade e novidades"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
 </div></header>
 <main class="band app"><div class="wrap">
 <div id="msg" role="status"></div>
+<section class="aba mnP" id="pMenu" aria-label="Menu" hidden>
+ <p class="mnOla">O que vamos fazer hoje?</p>
+ <div class="mnCs">
+  <button type="button" class="mnC mnBig" id="mnO" data-vai="ouvido">
+   <span class="mnL"><span class="mnI"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9a5.5 5.5 0 0 1 11 0c0 3.2-2.4 4.2-3.3 5.8-.8 1.4-.7 3.2-2.4 4.4a2.6 2.6 0 0 1-3.6-.6"/><path d="M9.6 9.2a2.4 2.4 0 0 1 4.8 0c0 1.4-1.4 1.8-1.8 2.9"/></svg></span>
+    <span class="mnTx"><b>Treino de ouvido</b><small>Intervalos, frases e progressões</small></span></span>
+   <span class="mnSt" id="mnSt"></span>
+   <span class="mnGo" id="mnGo">Começar</span>
+  </button>
+  <button type="button" class="mnC" id="mnE" data-vai="treino">
+   <span class="mnI"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21v-7M5 10V3M12 21v-9M12 8V3M19 21v-5M19 12V3M2.5 14h5M9.5 8h5M16.5 16h5"/></svg></span>
+   <span class="mnTx"><b>Estúdio</b><small>Looper com camadas, metrônomo, bateria e afinador</small></span><svg class="ic mnSe" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+  </button>
+  <button type="button" class="mnC" id="mnP" data-vai="folha">
+   <span class="mnI"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></span>
+   <span class="mnTx"><b>Tirar partitura</b><small id="mnPs">Toque ou mande um áudio: sai a cifra e a melodia</small></span><svg class="ic mnSe" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+  </button>
+ </div>
+ <p class="mnMais">Sobre, privacidade e novidades ficam no <span class="mnIi" aria-hidden="true">i</span> lá em cima.</p>
+</section>
 <!-- Abas (05/12/2026, tio): Gravar e Folha viraram uma aba só, "Partitura" (gravar gera a partitura); Treino virou
      "Estúdio" (looper, metrônomo, afinador). Os id dos botões continuam os mesmos.
      Visual Ouvido Fino (06/12/2026): de cima para baixo, instrumento, Gravar, Ajustes (recolhido) e a folha. -->
@@ -166,13 +190,16 @@
     <div class="seg" id="ouNv" role="group" aria-label="Nível"><button type="button" data-n="0">Fácil</button><button type="button" data-n="1">Médio</button><button type="button" data-n="2">Difícil</button></div>
     <div class="ouRt cnt" id="ouRt" hidden><select id="ouLv" aria-label="Ritmo da progressão"></select>
      <div class="seg"><button type="button" id="ouBDn" aria-label="Mais lento">−</button><input id="ouBpm" type="number" inputmode="numeric" min="40" max="160" value="96" aria-label="Andamento da progressão em bpm"><span class="u">bpm</span><button type="button" id="ouBUp" aria-label="Mais rápido">+</button></div>
-     <button type="button" class="tog" id="ouBat" aria-pressed="true">Bateria</button></div></div>
+     <button type="button" class="tog" id="ouBat" aria-pressed="true">Bateria</button></div>
+    <button type="button" class="tog ouDeit" id="ouDeit" aria-pressed="true" hidden title="Ao abrir um exercício de teclado, o celular vira e a tela fica cheia">Tela deitada no teclado</button></div>
    <div class="ouPl" id="ouPl" hidden><div><span><b id="ouN">–</b><i id="ouNd"> de 10</i></span><span class="ouBa" aria-hidden="true"><i id="ouBr"></i></span><b id="ouPc" aria-label="Aproveitamento">–</b></div><small>Acertos: <span id="ouAc">0 de 0</span><span id="ouRc"></span></small></div>
    <b class="ouTom" id="ouTom" hidden></b>
    <div class="ouSl" id="ouSl" aria-label="Notas do exercício e a sua resposta" hidden></div>
    <p class="ouM" id="ouM" role="status" aria-live="polite">Toque em Começar.</p>
    <div class="acts ouA" id="ouA" hidden><button type="button" id="ouOuv" disabled>Ouvir de novo</button><button type="button" id="ouDel" disabled>↶ Apagar nota</button></div>
-   <div class="ouZn" id="ouZn"><div class="ouK" id="ouK" role="group" aria-label="Teclas para responder"></div>
+   <div class="ouZn" id="ouZn"><div class="ouEsb" id="ouEsb" role="status" hidden><span id="ouEsbT"></span><button type="button" id="ouEsbB">Esbarrei</button><i aria-hidden="true"></i></div>
+    <div class="ouK" id="ouK" role="group" aria-label="Teclas para responder"></div>
+    <p class="ouVira" id="ouVira" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="2"/><path d="M8 3.5a9 9 0 0 1 8 0M14.5 2l1.5 1.5-2 1"/></svg><span>Deite o celular: o teclado mostra 2 oitavas.</span><button type="button" id="ouViraB">Deitar a tela</button></p>
     <div class="ouG" id="ouG" role="group" aria-label="Acordes do tom para responder" hidden></div>
     <button type="button" class="pri big ouGo" id="ouGo">▶︎ Começar</button></div>
    <button type="button" class="tog ouMic" id="ouMic" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span id="ouMicT">Responder tocando</span></button>

@@ -26,7 +26,7 @@ const F1=async function(){/*COMUM*/
  ok('ordem',v.join(' ')=='int2 int2 int2 fra1 fra1 prog0* prog0* int2 int2 int2 fra1 fra1 prog0 prog0',v.join(' '));
  ok('guarda o de antes',ls().ex=='int'&&ls().nv==2,ls().ex+ls().nv);ok('ainda não contou',U.PL.dia=='');
  // pausa ao trocar de aba
- $('tbT').click();const m0=U.ouDiaMs();await esp(1300);ok('pausa fora da aba',U.ouDiaMs()==m0&&dia().t==null,m0-U.ouDiaMs());$('tbO').click();await esp(1300);ok('volta a correr',U.ouDiaMs()<m0-300&&U.ouDiaMs()>m0-1600,m0-U.ouDiaMs());
+ $('tbT').click();const m0=U.ouDiaMs();await esp(1300);ok('pausa fora da aba',U.ouDiaMs()==m0&&dia().t==null,m0-U.ouDiaMs());$('tbO').click();ok('saiu da parte: volta na escolha, com Continuar',OU.tela=='ini'&&$('ouDiaB').textContent=='Continuar');$('ouDiaB').click();await esp(1300);ok('volta a correr',U.ouDiaMs()<m0-300&&U.ouDiaMs()>m0-1600,m0-U.ouDiaMs());
  // fim do tempo com exercício aberto: termina, conta e devolve
  $('ouGo').click();dia().ms=300000;U.ouDiaTic();ok('último',!!dia()&&!OU.feito&&/é o último/.test($('ouDiaT').textContent));const h0=U.PL.h.length;certo();
  ok('fim',!dia()&&OU.ex=='int'&&OU.nv==2&&!OU.foco&&!OU.alvo&&OU.tela=='ini'&&!$('ouRes').hidden&&/Treino do dia feito: 15 acertos em 15/.test($('ouRes').textContent),$('ouRes').textContent);
