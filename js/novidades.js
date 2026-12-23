@@ -26,7 +26,7 @@ export const NOV_12={id:'2026-12-22b',passos:[
  ...NOV_11.passos]};
 // 2026-12-22c: Sobre mais limpo; repete os do Estúdio e da Partitura (NOV_12), que saíram no mesmo dia
 // 2026-12-23: menu de entrada, teclado maior do treino e o treino deitado (maquete aprovada pelo tio); a anterior virou NOV_13
-export const NOV={id:'2026-12-23',passos:[
+export const NOV_14={id:'2026-12-23',passos:[
  {t:'O app abre num menu',d:'Agora o app começa com três cartões: Treino de ouvido (o primeiro, com os seus dias seguidos e o último resultado), Estúdio e Tirar partitura. Toque num cartão para abrir a parte; o botão ‹ Menu, lá em cima, volta. O Voltar do celular também volta. Sobre, privacidade e novidades ficam no (i) do topo.',
   img:ic('<rect x="14" y="4" width="92" height="30" rx="7" fill="var(--acc)"/><rect x="22" y="22" width="76" height="7" rx="3.5" fill="var(--accon)" opacity=".8"/><g fill="none" stroke="currentColor" stroke-width="2.5"><rect x="14" y="40" width="92" height="12" rx="5"/><rect x="14" y="56" width="92" height="12" rx="5"/></g><circle cx="24" cy="14" r="5" fill="var(--accon)" opacity=".6"/>'),
   ir:'Mostrar onde fica',fn:()=>{aba('menu');const b=$('mnO');b.scrollIntoView({block:'center'});b.focus()}},
@@ -36,6 +36,12 @@ export const NOV={id:'2026-12-23',passos:[
  {t:'Treino com o celular deitado',d:'Ao abrir Intervalos, Frases ou o treino do dia no celular, a tela fica cheia e deitada: o teclado mostra as 2 oitavas inteiras, com teclas largas. Ao sair do treino, ela volta ao normal. Se preferir em pé, desligue em Ajustes, no próprio treino: Tela deitada no teclado.',
   img:ic('<g fill="none" stroke="currentColor" stroke-width="2.5"><rect x="8" y="22" width="26" height="44" rx="5"/><path d="M42 20c10-12 26-12 34 0" stroke="var(--acc)"/><path d="M72 13l4 7-8 1" stroke="var(--acc)"/></g><rect x="50" y="32" width="64" height="36" rx="6" fill="none" stroke="currentColor" stroke-width="2.5"/><g fill="currentColor" opacity=".55"><rect x="56" y="48" width="5" height="15"/><rect x="63" y="48" width="5" height="15"/><rect x="70" y="48" width="5" height="15"/><rect x="77" y="48" width="5" height="15"/><rect x="84" y="48" width="5" height="15"/><rect x="91" y="48" width="5" height="15"/><rect x="98" y="48" width="5" height="15"/><rect x="105" y="48" width="4" height="15"/></g>'),
   ir:'Mostrar onde fica',fn:()=>{aba('ouvido');ouTela('ini');const b=$('ouEx').querySelector('[data-e=fra]');b.scrollIntoView({block:'center'});b.focus()}}]};
+// 2026-12-23b: abrir arquivo MIDI (as notas do Corda Viva, exatas). Só a novidade mais recente, sem repetir as de antes
+// (pedido do autor em 23/12/2026); as anteriores continuam aqui como NOV_14, NOV_13…
+export const NOV={id:'2026-12-23b',passos:[
+ {t:'Abrir arquivo MIDI',d:'Em Ajustes › Abrir arquivo, agora dá para abrir um arquivo .mid, como o que o Corda Viva baixa depois de gravar. Um MIDI traz as notas exatas que você tocou no teclado, então a Melodia não precisa adivinhar pelo som: as duas mãos e a clave de fá saem certinhas. Os acordes e o andamento o app acha como sempre.',
+  img:ic('<g fill="none" stroke="currentColor" stroke-width="2.5"><path d="M30 6h34l16 16v44H30z"/><path d="M64 6v16h16"/></g><g fill="var(--acc)"><rect x="38" y="34" width="6" height="22" rx="2"/><rect x="48" y="30" width="6" height="26" rx="2"/><rect x="58" y="40" width="6" height="16" rx="2"/><rect x="68" y="36" width="6" height="20" rx="2"/></g><path d="M86 36h22M100 28l8 8-8 8" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round"/>'),
+  ir:'Mostrar onde fica',fn:()=>{aba('folha');$('ajB').click();setTimeout(()=>{$('upl').scrollIntoView({block:'center'});$('f').focus()},150)}}]};
 export const NOV_13={id:'2026-12-22c',passos:[...NOV_12.passos,
  {t:'Sobre mais limpo',d:'A aba Sobre ficou curta: como funciona em três passos e, logo abaixo, três tópicos que abrem com um toque (o que funciona bem, onde ainda erra e dicas de gravação). Os créditos e o lembrete de que o seu áudio não sai do aparelho ficaram num cartão só, no fim.',
   img:ic('<g fill="none" stroke="currentColor" stroke-width="2.5"><rect x="14" y="4" width="92" height="20" rx="5"/><rect x="14" y="28" width="92" height="40" rx="5"/><path d="M14 41h92M14 54h92"/></g><path d="M94 33l4 4 4-4" fill="none" stroke="var(--acc)" stroke-width="2.5"/><circle cx="24" cy="14" r="4" fill="var(--acc)"/>'),

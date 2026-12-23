@@ -3,6 +3,7 @@ import {SR,okIns,st} from './estado.js';
 import {wav} from './dsp.js';
 import {midiDe} from './midi.js';
 import {xmlDe} from './musicxml.js';
+import {bpGuarda,bpValida} from './midiler.js';
 import {$} from './dom.js';
 import {R,clampB} from './gravar.js';
 import {run,setSub,showDemo,stop,setIns,aba,vaiFolha} from './app.js';
@@ -72,8 +73,8 @@ export const gvFim=t=>new Promise((ok,no)=>{t.oncomplete=ok;t.onerror=t.onabort=
 export async function gvList(){const d=await gvOpen();return(await gvReq(d.transaction('meta').objectStore('meta').getAll())).sort((a,b)=>b.quando-a.quando)}
 export async function gvDel(id){const d=await gvOpen(),t=d.transaction(['meta','som'],'readwrite');t.objectStore('meta').delete(id);t.objectStore('som').delete(id);await gvFim(t)}
 // Guarda o áudio novo (a conversão para Int16 é feita já, antes de run() normalizar o x) e apaga os mais antigos
-export function gvNovo(x,mic){let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));pk=pk||1;const a=new Int16Array(x.length);for(let i=0;i<x.length;i++)a[i]=Math.round(x[i]/pk*32767);
- const m={ttl:$('ttl').textContent,pre:st.pre,grid:st.grid,ins:st.ins,bpb:st.bpb,lagMul:1,ch:null,ed:0,mic,pk,n:x.length,quando:Date.now()};
+export function gvNovo(x,mic,bp){let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));pk=pk||1;const a=new Int16Array(x.length);for(let i=0;i<x.length;i++)a[i]=Math.round(x[i]/pk*32767);
+ const m={ttl:$('ttl').textContent,pre:st.pre,grid:st.grid,ins:st.ins,bpb:st.bpb,lagMul:1,ch:null,ed:0,mic,pk,n:x.length,quando:Date.now(),...(bp?{bp:bpGuarda(bp)}:{})}; // bp: notas de um arquivo MIDI
  st.gidP=(async()=>{try{const d=await gvOpen(),t=d.transaction(['meta','som'],'readwrite'),q=t.objectStore('meta').add(m);q.onsuccess=()=>t.objectStore('som').put(a.buffer,q.result);
   await gvFim(t);const L=await gvList();for(const o of L.slice(GV_MAX))await gvDel(o.id);return q.result}catch(e){console.warn('Gravações:',e);return 0}})();return st.gidP}
 // Atualiza instrumento, compasso, ½×/2× e correções da gravação que está na tela
@@ -83,13 +84,13 @@ export async function gvAbrir(id,auto){try{const d=await gvOpen(),t=d.transactio
  if(!m||!(ab instanceof ArrayBuffer))throw new Error('não achei');const a=new Int16Array(ab),k=(+m.pk||1)/32767,x=new Float32Array(a.length);for(let i=0;i<a.length;i++)x[i]=a[i]*k;
  stop();st.buf=null;if(okIns(m.ins))setIns(m.ins);st.bpb=m.bpb==3?3:4;$('m4').setAttribute('aria-pressed',st.bpb==4);$('m3').setAttribute('aria-pressed',st.bpb==3);
  $('ttl').textContent=String(m.ttl||'Gravação');st.demo=false;st.gravado=!!m.mic;st.grid=m.grid&&+m.grid.bpm?{bpm:clampB(m.grid.bpm),met:!!m.grid.met,lat:Math.min(.7,Math.max(0,+m.grid.lat||0)),med:!!m.grid.med}:null;setSub(String(m.pre||''));st.gidP=Promise.resolve(id);
- run(x,{lagMul:+m.lagMul,ch:m.ch,ed:m.ed,nt:m.nt,ned:m.ned,msg:auto?`Abri a sua última gravação (${gvData(m.quando)}). As anteriores e o exemplo ficam em Ajustes › Gravações.`:'Gravação aberta.'});return true}
+ run(x,{lagMul:+m.lagMul,ch:m.ch,ed:m.ed,nt:m.nt,ned:m.ned,bp:bpValida(m.bp),msg:auto?`Abri a sua última gravação (${gvData(m.quando)}). As anteriores e o exemplo ficam em Ajustes › Gravações.`:'Gravação aberta.'});return true}
  catch(e){if(!auto)$('msg').textContent='Não consegui abrir essa gravação.';return false}}
 export const gvData=q=>new Date(q).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',',' às');
 export async function gvMostra(){const el=$('gvL');let L=[];try{L=await gvList()}catch(e){el.innerHTML='<p class="gvE">Este navegador não deixou guardar gravações (modo anônimo?).</p>';return}
  const cur=await st.gidP;el.textContent='';if(!L.length){el.innerHTML='<p class="gvE">Nenhuma gravação guardada ainda. Grave ou abra um arquivo: ele aparece aqui.</p>';return}
  for(const m of L){const s=Math.round(m.n/SR),row=document.createElement('div'),o=document.createElement('button'),x=document.createElement('button'),b=document.createElement('b'),sm=document.createElement('small');
-  row.className='gvI';o.type='button';o.className='gvO';o.setAttribute('aria-current',m.id===cur);b.textContent=m.ttl;sm.textContent=`${gvData(m.quando)} · ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}${m.mic?'':' · arquivo'}${m.ed?' · corrigida':''}`;o.append(b,sm);
+  row.className='gvI';o.type='button';o.className='gvO';o.setAttribute('aria-current',m.id===cur);b.textContent=m.ttl;sm.textContent=`${gvData(m.quando)} · ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}${m.bp?' · MIDI':m.mic?'':' · arquivo'}${m.ed?' · corrigida':''}`;o.append(b,sm);
   o.addEventListener('click',()=>{$('gv').close();vaiFolha();gvAbrir(m.id)});
   x.type='button';x.textContent='✕';x.title='Apagar esta gravação';x.setAttribute('aria-label','Apagar '+m.ttl);
   x.addEventListener('click',async()=>{if(!confirm(`Apagar "${m.ttl}" (${gvData(m.quando)}) deste aparelho?`))return;await gvDel(m.id).catch(()=>{});if(m.id===cur)st.gidP=null;gvMostra()});

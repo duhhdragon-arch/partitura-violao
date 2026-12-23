@@ -5,7 +5,7 @@ import {SH,FL,Q,flatKey,acValido} from './harmonia.js';
 import {frames,latConta,estica} from './dsp.js';
 import {analise} from './analise.js';
 import {$} from './dom.js';
-import {clickAt,demo,kb,pluck,setSeed} from './sintese.js';
+import {clickAt,demo,kb,pluck,setSeed,TB} from './sintese.js';
 import {render,cifraTxt,escreve,cursor,forma,hearChord,tocaMs,nomeNota} from './pauta.js';
 import {R,RF,recStart,recCancel,recStop,pvStop,PV} from './gravar.js';
 import {gvList,gvNovo,gvMeta,gvAbrir} from './guardar.js';
@@ -14,6 +14,7 @@ import {BAT,RIT,VOZ,passo,batPara} from './bateria.js';
 import {tunLe} from './afinador.js'; // liga os botões do afinador; tunLe só vai para o gancho de teste
 import {ouPara,ouTela,ouSaiMenu,ouResumo} from './ouvido.js'; // treino de ouvido (aba Ouvido)
 import {VZ,vzLe,faixaMel} from './voz.js'; // tom para a voz de quem canta (painel Mais)
+import {lerMidi,eMidi,notasBP,MIDI_MAX_BYTES} from './midiler.js'; // abrir arquivo .mid (notas exatas, sem IA)
 import './novidades.js'; // mini tutorial do que mudou, uma vez por versão
 export {PK,repUI,setMode,run,setSub,stop,aba,vaiFolha,showDemo,setIns}; // usados pelos outros módulos da tela
 
@@ -60,13 +61,33 @@ async function melodiaIA(){
 
 async function load(file){
  stop();$('msg').textContent='Lendo o áudio…';
- try{const ab=await file.arrayBuffer();const dec=await new OfflineAudioContext(1,1,SR).decodeAudioData(ab);
+ if(/\.midi?$/i.test(file.name))return loadMidi(file);
+ try{if(file.size>=4&&eMidi(new Uint8Array(await file.slice(0,4).arrayBuffer())))return loadMidi(file); // .mid com outro nome
+  const ab=await file.arrayBuffer();const dec=await new OfflineAudioContext(1,1,SR).decodeAudioData(ab);
   const dur=Math.min(dec.duration,240);const oc=new OfflineAudioContext(1,Math.ceil(dur*SR),SR);const s=oc.createBufferSource();s.buffer=dec;s.connect(oc.destination);s.start();const r=await oc.startRendering();
   $('ttl').textContent=file.name.replace(/\.[^.]+$/,'');st.demo=false;st.gravado=false;st.grid=null;setSub(dec.duration>240?'primeiros 4 minutos · ':'');
-  const x=r.getChannelData(0);vaiFolha();gvNovo(x,false);run(x)}catch(e){$('msg').textContent='Não consegui ler esse arquivo. Tente MP3, M4A, WAV ou um vídeo MP4.'}}
+  const x=r.getChannelData(0);vaiFolha();gvNovo(x,false);run(x)}catch(e){$('msg').textContent='Não consegui ler esse arquivo. Tente MP3, M4A, WAV, um vídeo MP4 ou um MIDI (.mid).'}}
+
+// Arquivo MIDI (23/12/2026: o que o tio tocou no Corda Viva, ou qualquer .mid). As notas vêm exatas do arquivo e entram no
+// lugar das da IA (st.BP); um som de teclado é gerado com elas só para achar andamento e compassos e para o Ouvir.
+const MIDI_LEAD=.15; // a 1ª nota começa em 0,15 s, como nas demos
+async function loadMidi(file){
+ if(file.size>MIDI_MAX_BYTES){$('msg').textContent='Esse arquivo MIDI é grande demais (mais de 2 MB).';return}
+ let r;try{r=lerMidi(await file.arrayBuffer())}catch(e){$('msg').textContent='Não consegui ler esse arquivo MIDI (danificado ou de um tipo que não conheço).';return}
+ if(!r.notas.length){$('msg').textContent='Esse arquivo MIDI não tem notas para escrever (bateria não conta).';return}
+ const d0=r.notas[0].t-MIDI_LEAD,ns=r.notas.map(n=>({...n,t:n.t-d0})),x=somDasNotas(ns);
+ $('ttl').textContent=file.name.replace(/\.[^.]+$/,'');st.demo=false;st.gravado=false;st.grid=null;setSub('arquivo MIDI, notas exatas · '+(r.cortou?'primeiros 4 minutos · ':''));
+ const bp=notasBP(ns);vaiFolha();gvNovo(x,false,bp);
+ run(x,{bp,msg:`Pronto. ${ns.length} notas lidas do arquivo MIDI, exatas (sem adivinhar pelo som). Na Melodia aparecem as notas; confira os acordes ouvindo.`})}
+// Som das notas no timbre escolhido (violão: corda pinçada), com a força de cada uma. Só para a análise e o Ouvir.
+function somDasNotas(ns){const fim=Math.max(...ns.map(n=>n.t+n.d)),x=new Float32Array(Math.ceil((fim+1.5)*SR)),I=st.ins=='violao'?'violao':TB[st.ins]?st.ins:'piano';
+ for(const n of ns){const t0=Math.round(n.t*SR),dur=Math.max(Math.round(n.d*SR),Math.round(.05*SR)),amp=.04+.16*n.v;
+  if(I=='violao')pluck(x,t0,n.m,dur+Math.round(.3*SR),amp*1.5);else kb(x,t0,n.m,dur,amp,I)}
+ let mx=0;for(const v of x)mx=Math.max(mx,Math.abs(v));if(mx>0){const g=.5/mx;for(let i=0;i<x.length;i++)x[i]*=g}return x}
 
 // o (opcional, ao reabrir uma gravação guardada): {lagMul, ch (acordes por compasso, com as correções), ed, nt (notas), ned, msg}
-function run(x,o){st.buf=x;st.ntSalvo=o?ntValida(o.nt,o.ned):null;$("shr").disabled=!!st.demo;st.BP=null;st.tr=0;st.lagMul=1;$('msg').textContent='Analisando…';$('play').disabled=false;st.rep.on=false;st.rep.de=0;st.rep.ate=1;
+function run(x,o){st.buf=x;st.ntSalvo=o?ntValida(o.nt,o.ned):null;$("shr").disabled=!!st.demo;st.BP=o&&o.bp||null; // bp: notas exatas de um arquivo MIDI (no lugar das da IA)
+ st.tr=0;st.lagMul=1;$('msg').textContent='Analisando…';$('play').disabled=false;st.rep.on=false;st.rep.de=0;st.rep.ate=1;
  setTimeout(()=>{let m=0;for(const v of x)m=Math.max(m,Math.abs(v));if(m>0&&m<.5){const g=.5/m;for(let i=0;i<x.length;i++)x[i]*=g}
   if(o&&o.lagMul>=.1&&o.lagMul<=10)st.lagMul=o.lagMul;
   st.F=frames(x);analyse();
