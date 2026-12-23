@@ -8,6 +8,7 @@
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#151515"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="css/app.css">
+<script src="js/tema.js"></script>
 <script src="js/vinheta.js"></script>
 </head><body>
 <header class="band top"><div class="wrap topw">
@@ -46,7 +47,7 @@
    <span class="mnTx"><b>Tirar partitura</b><small id="mnPs">Toque ou mande um áudio: sai a cifra e a melodia</small></span><svg class="ic mnSe" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
   </button>
  </div>
- <p class="mnMais">Sobre, privacidade e novidades ficam no <span class="mnIi" aria-hidden="true">i</span> lá em cima.</p>
+ <p class="mnMais">Tema, novidades e privacidade ficam no <span class="mnIi" aria-hidden="true">i</span> lá em cima.</p>
 </section>
 <!-- Abas (05/12/2026, tio): Gravar e Folha viraram uma aba só, "Partitura" (gravar gera a partitura); Treino virou
      "Estúdio" (looper, metrônomo, afinador). Os id dos botões continuam os mesmos.
@@ -222,6 +223,8 @@
 <div class="sobreT"><img src="icon.svg" alt="" class="sobreI"><div><h1>Ouvido <em>Fino</em></h1><p class="lede">Do teclado, do violão, da voz e do baixo para a partitura.</p></div></div>
 <div class="sbW">
 <button type="button" id="nvBtn" class="nvB"><span class="ci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg></span><span class="sbN"><b>Novidades desta versão</b><small id="nvRes"></small></span><svg class="ic stC" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+<div class="card sbTm"><h2 id="temaT">Tema</h2>
+ <div id="tema" role="group" aria-labelledby="temaT"><button type="button" value="auto"><i></i>Automático</button><button type="button" value="claro"><i></i>Claro</button><button type="button" value="escuro"><i></i>Escuro</button><button type="button" value="madeira"><i></i>Madeira</button><button type="button" value="neon"><i></i>Neon</button></div></div>
 <div class="card sbCo"><h2>Como funciona</h2>
  <ol class="sbP">
   <li>Escolha o instrumento: teclado, violão, voz ou baixo.</li>

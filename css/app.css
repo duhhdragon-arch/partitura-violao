@@ -13,6 +13,18 @@
 :root[data-ins=voz]{--acc:light-dark(#a0369a,#e39ade);--accbg:light-dark(#f8e3f6,#4a1f47);--accon:light-dark(#fff,#2a0c28)}
 :root[data-ins=kbd]{--acc:light-dark(#2346d6,#8aa4ff);--accbg:light-dark(#e3e9ff,#1f2c58);--accon:light-dark(#fff,#0c1430)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Temas (js/tema.js; sem escolha ou Automático = segue o aparelho). Claro e Escuro mantêm a cor por instrumento; Madeira e Neon
+   têm cor própria. O 1º valor do light-dark() é o da folha, que continua papel claro; o 2º é o resto do app.
+   Tema novo: um bloco aqui, o nome em js/tema.js e um botão no Sobre. testes/teste35.js mede o contraste. */
+:root[data-tema=claro]{color-scheme:light}:root[data-tema=escuro]{color-scheme:dark}
+:root[data-tema=madeira]{color-scheme:dark;
+ --bg:light-dark(#f3f1ea,#1f140d);--paper:light-dark(#fffdf8,#2e1f15);--soft:light-dark(#e9e6dc,#3a281c);
+ --ink:light-dark(#17161a,#f5e9d9);--mute:light-dark(#615e57,#c9b098);--line:light-dark(#dcd8cc,#553d2c);
+ --acc:light-dark(#8a4a12,#e9b45c);--accbg:light-dark(#f6e6cf,#4a3216);--accon:light-dark(#fff,#241503)}
+:root[data-tema=neon]{color-scheme:dark;
+ --bg:light-dark(#f3f1ea,#0e0a1f);--paper:light-dark(#fffdf8,#191233);--soft:light-dark(#e9e6dc,#251b4a);
+ --ink:light-dark(#17161a,#efeaff);--mute:light-dark(#615e57,#b3a8dc);--line:light-dark(#dcd8cc,#3f3075);
+ --acc:light-dark(#6b21c8,#35e0ee);--accbg:light-dark(#efe4ff,#3a1a66);--accon:light-dark(#fff,#04181c)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 /* aberto dentro de um iframe de outro site: só o link para abrir direto (ver js/dom.js) */
@@ -145,7 +157,7 @@ dialog form{display:grid;gap:8px}
 /* impressão / PDF: só a folha, em papel branco, um sistema nunca é cortado no meio */
 @media print{
  @page{size:A4;margin:14mm 12mm}
- :root{color-scheme:light}
+ :root:root{color-scheme:light} /* dobrado de propósito: ganha do [data-tema], para o papel sair claro em qualquer tema */
  body{background:#fff}
  body>*:not(main),main .wrap>*:not(#pFolha),#pFolha>.ctlz,#pFolha>dialog,.dica,.folz>*:not(.sheet),.shA,.shC,#play{display:none!important}
  .sheet .sub{display:block}
@@ -506,6 +518,13 @@ dialog.folha .velR,dialog.folha .repR{margin:0}
 .sbW .nvB{justify-self:stretch;display:flex;align-items:center;justify-content:flex-start;gap:12px;margin:0;min-height:64px;padding:8px 14px;border-radius:16px;background:var(--paper);border:1px solid var(--line);color:var(--ink);text-align:left;font:inherit}
 .sbW .nvB>.ci{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;background:var(--accbg);color:var(--acc)}
 .sbN{display:grid;gap:2px;flex:1;min-width:0}.sbN b{font:700 16px Inter,sans-serif;color:var(--ink)}.sbN small{color:var(--mute);font-size:13px;line-height:1.3}
+/* tema: a bolinha é a amostra (cores fixas de propósito) */
+.sbTm>h2{grid-column:1/-1;font-size:18px}#tema{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.card #tema button{flex:1 1 30%;min-width:max-content;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin:0;padding:6px 10px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font:600 15px Inter,sans-serif}
+.card #tema button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc);background:var(--accbg)}
+#tema i{flex:none;width:20px;height:20px;border-radius:50%;border:1px solid var(--mute);background:linear-gradient(135deg,var(--t1) 50%,var(--t2) 50%)}
+#tema [value=auto]{--t1:#f3f1ea;--t2:#0f1115}#tema [value=claro]{--t1:#f3f1ea;--t2:#2346d6}#tema [value=escuro]{--t1:#0f1115;--t2:#8aa4ff}
+#tema [value=madeira]{--t1:#4d3626;--t2:#e9b45c}#tema [value=neon]{--t1:#8a2be2;--t2:#35e0ee}
 .sbCo{gap:10px}.sbCo>h2{grid-column:1/-1;font-size:18px}
 .sbP{margin:0;padding:0;list-style:none;counter-reset:sbp;display:grid;gap:10px}
 .sbP li{counter-increment:sbp;display:flex;gap:12px;align-items:flex-start;line-height:1.45}

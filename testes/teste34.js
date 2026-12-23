@@ -76,8 +76,8 @@ const fonte=F=>F.toString();
  if(comHtml){await escolhe(HTML);r=await roda(ESPERA,{ate:'nova',ttl:'<img src=x onerror=alert(1)>'});ok(r.ttl==='<img src=x onerror=alert(1)>'&&!r.img,'nome com HTML só como texto')}
  else console.log('info  nome com < > não cabe num arquivo do Windows: o título passa por textContent (conferido no código)');
  console.log('Novidade:');
- r=await roda(async()=>{const N=await import('./js/novidades.js');N.NOV.passos[0].fn();await new Promise(r=>setTimeout(r,500));
-  return {t:N.NOV.passos[0].t,id:N.NOV.id,aberta:document.getElementById('ajD').open,foco:document.activeElement&&document.activeElement.id}});
+ r=await roda(async()=>{const N=await import('./js/novidades.js');N.NOV_15.passos[0].fn();await new Promise(r=>setTimeout(r,500));
+  return {t:N.NOV_15.passos[0].t,id:N.NOV_15.id,aberta:document.getElementById('ajD').open,foco:document.activeElement&&document.activeElement.id}});
  ok(r.id==='2026-12-23b'&&r.t==='Abrir arquivo MIDI'&&r.aberta&&r.foco==='f',`"Mostrar onde fica" abre os Ajustes no Abrir arquivo (${JSON.stringify(r)})`);
  ok(!errs.length,'console sem erro'+(errs.length?': '+errs.join(' | '):''));
  if(csp.relata())falhas++;

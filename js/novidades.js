@@ -38,7 +38,12 @@ export const NOV_14={id:'2026-12-23',passos:[
   ir:'Mostrar onde fica',fn:()=>{aba('ouvido');ouTela('ini');const b=$('ouEx').querySelector('[data-e=fra]');b.scrollIntoView({block:'center'});b.focus()}}]};
 // 2026-12-23b: abrir arquivo MIDI (as notas do Corda Viva, exatas). Só a novidade mais recente, sem repetir as de antes
 // (pedido do autor em 23/12/2026); as anteriores continuam aqui como NOV_14, NOV_13…
-export const NOV={id:'2026-12-23b',passos:[
+// 2026-12-23c: temas (só este passo: a janela mostra só o mais recente, pedido do autor em 23/12); a anterior virou NOV_15
+export const NOV={id:'2026-12-23c',passos:[
+ {t:'Escolha o tema do app',d:'Claro, Escuro, Madeira ou Neon: toque num deles e o app inteiro muda na hora. O Automático continua acompanhando o claro ou escuro do aparelho. A folha da partitura fica sempre em papel claro, para ler e imprimir bem. A escolha fica guardada; para trocar, toque no (i) do topo do menu.',
+  img:ic('<g stroke="currentColor" stroke-width="2"><rect x="8" y="10" width="22" height="52" rx="6" fill="#f3f1ea"/><rect x="35" y="10" width="22" height="52" rx="6" fill="#0f1115"/><rect x="62" y="10" width="22" height="52" rx="6" fill="#4d3626"/><rect x="89" y="10" width="22" height="52" rx="6" fill="#2a1460"/></g><circle cx="19" cy="48" r="5" fill="#2346d6"/><circle cx="46" cy="48" r="5" fill="#8aa4ff"/><circle cx="73" cy="48" r="5" fill="#e9b45c"/><circle cx="100" cy="48" r="5" fill="#35e0ee"/>'),
+  ir:'Mostrar onde fica',fn:()=>{aba('sobre');const b=$('tema');b.scrollIntoView({block:'center'});(b.querySelector('[aria-pressed=true]')||b.firstElementChild).focus()}}]};
+export const NOV_15={id:'2026-12-23b',passos:[
  {t:'Abrir arquivo MIDI',d:'Em Ajustes › Abrir arquivo, agora dá para abrir um arquivo .mid, como o que o Corda Viva baixa depois de gravar. Um MIDI traz as notas exatas que você tocou no teclado, então a Melodia não precisa adivinhar pelo som: as duas mãos e a clave de fá saem certinhas. Os acordes e o andamento o app acha como sempre.',
   img:ic('<g fill="none" stroke="currentColor" stroke-width="2.5"><path d="M30 6h34l16 16v44H30z"/><path d="M64 6v16h16"/></g><g fill="var(--acc)"><rect x="38" y="34" width="6" height="22" rx="2"/><rect x="48" y="30" width="6" height="26" rx="2"/><rect x="58" y="40" width="6" height="16" rx="2"/><rect x="68" y="36" width="6" height="20" rx="2"/></g><path d="M86 36h22M100 28l8 8-8 8" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round"/>'),
   ir:'Mostrar onde fica',fn:()=>{aba('folha');$('ajB').click();setTimeout(()=>{$('upl').scrollIntoView({block:'center'});$('f').focus()},150)}}]};
