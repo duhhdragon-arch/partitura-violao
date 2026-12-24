@@ -30,10 +30,10 @@ const F1=async function(){/*COMUM*/
  OU.foco={a:3,b:4};const er0=JSON.stringify(ls().er);
  // rodada ruim: erra uma vez em cada (10 de 20)
  while(!(OU.n>=10&&OU.feito)){if(OU.feito)$('ouGo').click();erra();certo()}
- ok('50% continua',!!OU.foco&&/continua com esses dois/.test($('ouM').textContent),$('ouM').textContent);ok('não conta na estatística',JSON.stringify(ls().er)==er0);
+ ok('50% continua',!!OU.foco&&/continua com esses dois/.test($('ouFiC').textContent)&&$('ouFiG').hidden,$('ouFiC').textContent);ok('não conta na estatística',JSON.stringify(ls().er)==er0);
  // rodada boa: 2 erros (10 de 12 = 83%)
  $('ouGo').click();ok('rodada nova zera',OU.n==1&&OU.tt==0);erra();erra();certo();while(!(OU.n>=10&&OU.feito)){if(OU.feito)$('ouGo').click();certo()}
- ok('83% sai',!OU.foco&&/Parabéns/.test($('ouM').textContent),$('ouM').textContent);ok('troca limpa',!ls().er.prog.c['3>4']&&!ls().er.prog.c['4>3']&&$('ouFo').hidden);
+ ok('83% sai',!OU.foco&&/33 pontos acima .*Parabéns/.test($('ouFiC').textContent)&&$('ouFiG').children.length==2,$('ouFiC').textContent);ok('troca limpa',!ls().er.prog.c['3>4']&&!ls().er.prog.c['4>3']&&$('ouFo').hidden);
  ok('recorde igual',ls().ap.prog0===rec,ls().ap.prog0+' '+rec);ok('histórico marcado',ls().h.slice(-2).every(x=>x.f=='3>4'));ok('fora das barras',$('ouHg').children.length==1,$('ouHg').children.length);
  ok('lista diz treino',/Treino IV × V/.test($('ouHl').textContent),$('ouHl').textContent);
  $('ouGo').click();ok('volta ao normal',!OU.foco&&OU.n==1);

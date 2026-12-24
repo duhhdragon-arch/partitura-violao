@@ -40,7 +40,7 @@ const CONTRASTE=()=>{const cv=document.createElement('canvas').getContext('2d',{
  ok(await ev("[...document.querySelectorAll('#tema button')].every(b=>{document.getElementById('tbS').click();return b.getBoundingClientRect().height>=44})"),'botões com 44 px ou mais');
  ok(await ev("[...document.querySelectorAll('#tema button')].every(b=>b.scrollWidth<=b.clientWidth)")&&await ev("innerWidth")==375,'nome do tema cabe no botão (375 px)');
  await ev("document.getElementById('tbF').click()");
- const n=await ev("import('./js/novidades.js').then(async N=>{N.NOV.passos[0].fn();await new Promise(r=>setTimeout(r,300));return N.NOV.passos.length+'|'+document.activeElement.value+'|'+!document.getElementById('pSobre').hidden})");ok(n=='1|neon|true','"Mostrar onde fica" abre o Sobre no tema em uso ('+n+')');
+ const n=await ev("import('./js/novidades.js').then(async N=>{N.NOV_16.passos[0].fn();await new Promise(r=>setTimeout(r,300));return N.NOV_16.passos.length+'|'+document.activeElement.value+'|'+!document.getElementById('pSobre').hidden})");ok(n=='1|neon|true','"Mostrar onde fica" abre o Sobre no tema em uso ('+n+')');
  await ev(`localStorage.setItem('partitura.tema','"><img src=x onerror=alert(1)>')`);await vai();ok(await ev("document.documentElement.dataset.tema")=='auto','valor adulterado: volta ao Automático');
  ok(!errs.length,'console sem erro '+errs.join(' | '));if(csp.relata())falhas++;
  console.log(falhas?falhas+' FALHA(S)':'TUDO OK');ws.close();srv.close();srv.closeAllConnections();process.exit(falhas?1:0)})().catch(e=>{console.error('ERRO',e);process.exit(1)});

@@ -40,7 +40,7 @@ const FASE1=async function(){/*COMUM*/
  // oitava pela tela: tocar a própria 1ª tecla não conta; a de cima, sim
  $('ouGo').click();await esp(20);OU.alvo=[60,72];OU.resp=[0];U.ouTeclas();toca([60]);out.oitavaTela='resp depois da 1ª tecla='+OU.resp.length;toca([72]);out.oitavaTela+=' ok='+OU.ok;
  for(let i=0;i<5;i++){$('ouGo').click();await esp(20);toca(OU.alvo)}
- out.rodada='n='+OU.n+' placar='+placar()+' (9 de 15 · 60%) botão='+$('ouGo').textContent+' dias='+$('ouDs').textContent+' | '+$('ouM').textContent.split('Fim')[1];
+ out.rodada='n='+OU.n+' placar='+placar()+' (9 de 15 · 60%) botão='+$('ouGo').textContent+' dias='+$('ouDs').textContent+' | '+$('ouFiA').textContent+' · '+$('ouFiC').textContent;
  out.guardado=localStorage.getItem('partitura.ouvido');
  // 8) frases, nível difícil: troca recomeça a rodada
  $('ouEx').querySelector('[data-e=fra]').click();$('ouNv').querySelector('[data-n="2"]').click();out.troca='n='+OU.n+' placar='+placar()+' | '+$('ouNvI').textContent;
@@ -100,7 +100,7 @@ const fonte=f=>f.toString().replace('/*COMUM*/',COMUM);
  let id=0;const pend={},errs=[];ws.addEventListener('message',m=>{const d=JSON.parse(m.data);if(d.id&&pend[d.id]){pend[d.id](d);delete pend[d.id]}if(d.method=='Runtime.exceptionThrown')errs.push(d.params.exceptionDetails.exception?.description)});
  const cmd=(method,params={})=>new Promise(r=>{const i=++id;pend[i]=r;ws.send(JSON.stringify({id:i,method,params}))});
  await cmd('Runtime.enable');await cmd('Page.enable');const csp=await require('./csp.js')(ws,cmd);
- for(const[n,F]of[['fase 1',FASE1],['fase 2 (página recarregada)',FASE2]]){await cmd('Page.navigate',{url:'http://127.0.0.1:8765/partitura-violao/?semvinheta'});await sleep(2500);
+ for(const[n,F]of[['fase 1',FASE1],['fase 2 (página recarregada)',FASE2]]){await cmd('Page.navigate',{url:'http://127.0.0.1:8765/partitura-violao/?semvinheta'});for(let i=0;i<80;i++){await sleep(250);if((await cmd("Runtime.evaluate",{expression:"document.readyState=='complete'&&!!window.__OU",returnByValue:true})).result?.result?.value)break}await sleep(1000);
   const r=await cmd('Runtime.evaluate',{expression:`(${fonte(F)})()`,awaitPromise:true,returnByValue:true});
   if(r.result?.exceptionDetails)console.log('EXCEÇÃO',r.result.exceptionDetails.exception?.description);console.log('==',n);
   try{const o=JSON.parse(r.result.result.value);for(const[k,x]of Object.entries(o))console.log(' '+k.padEnd(13),x)}catch{console.log(JSON.stringify(r).slice(0,1500))}}

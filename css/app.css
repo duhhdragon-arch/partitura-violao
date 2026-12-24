@@ -443,6 +443,11 @@ html.vin,html.vin body{background:#0d1217}html.vin body>*:not(#vin){visibility:h
 .ouVira{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:10px 0 0;font-size:14px;color:var(--mute)}.ouVira span{flex:1 1 12em}.ouVira>.ic{width:22px;height:22px;flex:none}
 .card .ouVira button{margin:0;min-height:44px;border-color:var(--acc);color:var(--acc)}
 .card .ouDeit{margin-top:8px}
+/* Cartão de fim de rodada (24/12/2026): entra no lugar das teclas e do Próximo */
+.ouFi{margin-top:12px;padding:14px;border:2px solid var(--acc);border-radius:16px}.ouFi h3{margin:0;font:700 16px Archivo,sans-serif;outline:0}
+.card .ouFi p{margin:4px 0 0}.ouFiP{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}.ouFiP b{font:800 40px/1.1 Archivo,sans-serif;color:var(--acc);font-variant-numeric:tabular-nums}
+.ouFiC{font-size:14px;line-height:1.45}.ouFi .ouHg{height:84px;margin-top:8px}.ouHb.ouAg small{font-weight:800;text-decoration:underline}
+.card .ouFi .acts{margin-top:14px}.card .ouFi .acts button{flex:1 1 11em;justify-content:center;margin:0;min-height:52px}
 .ouTom{text-align:center;margin-top:8px;font:700 15px Archivo,sans-serif;color:var(--acc)}
 .ouG{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .card .ouG button{margin:0;justify-self:stretch;min-height:72px;flex-direction:column;gap:2px;font:800 20px Archivo,sans-serif}
@@ -455,9 +460,9 @@ html.vin,html.vin body{background:#0d1217}html.vin body>*:not(#vin){visibility:h
 .ouHg{display:flex;align-items:flex-end;gap:2px;height:110px;padding-top:16px;border-bottom:1px solid var(--line)}
 .ouHg:empty{display:none}
 .ouHb{flex:1 1 0;max-width:36px;height:100%;display:flex;flex-direction:column;justify-content:flex-end}
-.ouHb i{display:block;background:var(--acc);opacity:.55;border-radius:4px 4px 0 0}
-.ouHb.top i{opacity:1}
-.ouHb small{text-align:center;font:600 11px Inter,sans-serif;color:var(--ink);white-space:nowrap;min-height:14px}
+.ouHb i{display:block;flex:none;background:var(--acc);opacity:.55;border-radius:4px 4px 0 0}
+.ouHb.ouMel i{opacity:1}
+.ouHb small{text-align:center;font:600 11px Inter,sans-serif;color:var(--ink);white-space:nowrap;min-height:14px;line-height:14px}
 .ouPd,.ouHl{margin:0;padding-left:18px;font-size:14px;line-height:1.45}
 .ouPd li+li,.ouHl li+li{margin-top:4px}.ouPd li.vz{list-style:none;margin-left:-18px;color:var(--mute)}
 .ouHl{font-variant-numeric:tabular-nums}
@@ -577,9 +582,11 @@ body[data-aba=menu] #msg{display:none} /* a mensagem é da parte aberta (gravaç
  .ouCard.tre{padding:8px 14px 10px;gap:6px 12px}
  .ouCard.tre .ouTop h2{font-size:17px}
  .ouCard.tre .ouT{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px;align-items:center;
-  grid-template-areas:"aj aj" "pl m" "sl a" "tom a" "zn zn" "mic mic" "h h"}
+  grid-template-areas:"aj aj" "pl m" "sl a" "tom a" "zn zn" "fi fi" "mic mic" "h h"}
  .ouCard.tre .ouAj{grid-area:aj}.ouCard.tre .ouPl{grid-area:pl;margin-top:0}.ouCard.tre .ouSl{grid-area:sl;margin-top:4px;min-height:0}.ouCard.tre .ouTom{grid-area:tom}
  .ouCard.tre .ouM{grid-area:m;margin:0;min-height:0;font-size:14px}.ouCard.tre .ouA{grid-area:a;margin:0}
+ .ouCard.tre .ouFi{grid-area:fi;margin-top:6px;padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 14px;grid-template-rows:auto auto auto auto}
+ .ouFi>*{grid-column:1}.ouFi>.ouHg{grid-column:2;grid-row:1/4;height:auto;min-height:84px;margin-top:0}.ouFi>.acts{grid-column:1/-1}.card .ouFi .acts{margin-top:8px}.card .ouFi .acts button{min-height:44px}
  .ouCard.tre .ouZn{grid-area:zn}.ouCard.tre .ouMic{grid-area:mic}.ouCard.tre .ouH{grid-area:h}
  .ouCard.tre .ouK .ouB{top:8px}
  .ouCard.tre .ouS{min-height:44px;min-width:52px;font-size:16px}.ouCard.tre .ouS i{display:none}

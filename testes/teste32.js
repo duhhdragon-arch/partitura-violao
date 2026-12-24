@@ -31,8 +31,13 @@ const F1=async function(){/*COMUM*/
  for(let k=0;k<5;k++){card('fra').click();$('ouVolt').click();await esp(120)}ok('histórico do navegador não cresce',history.length<=h0+1,history.length-h0);
  // nível por exercício
  nivel('int',2);nivel('fra',1);nivel('prog',0);U.ouTela('ini');ok('nível de cada um',['int','fra','prog'].map(e=>$('ouI_'+e).textContent).join()=='Difícil,Médio,Fácil');card('int').click();ok('volta no nível',OU.nv==2&&$('ouNv').querySelector('[data-n="2"]').getAttribute('aria-pressed')=='true');ok('guardou',JSON.stringify(ls().nvs)=='{"int":2,"fra":1,"prog":0}',JSON.stringify(ls().nvs));
- // rodada completa: melhor no cartão, dia na semana
- fecha();ok('nova rodada',/Nova rodada/.test($('ouGo').textContent)&&vis('ouH'));$('ouVolt').click();ok('melhor no cartão',$('ouP_int').textContent=='100%');ok('semana',$('ouSem').children.length==7&&$('ouSem').lastChild.querySelector('.on')&&$('ouDs').textContent=='1'&&$('ouDsT').textContent=='dia de treino');
+ // rodada completa: cartão de fim no lugar do Próximo, com o resultado; não recomeça sozinha
+ fecha();ok('cartão de fim',vis('ouFi')&&!vis('ouGo')&&!vis('ouPl')&&vis('ouSl')&&vis('ouH')&&$('ouFiP').textContent=='100%'&&/10 acertos em 10/.test($('ouFiA').textContent)&&/Primeira rodada/.test($('ouFiC').textContent)&&!vis('ouFiG')&&document.activeElement==$('ouFiH'),$('ouFiC').textContent);
+ await esp(900);ok('espera',vis('ouFi')&&OU.n==10);$('ouFiN').click();ok('nova rodada',!vis('ouFi')&&vis('ouPl')&&OU.n==1&&OU.tt==0);
+ erra();erra();fecha();ok('compara',$('ouFiP').textContent=='83%'&&/17 pontos abaixo da rodada anterior \(100%\)\. O seu melhor é 100%/.test($('ouFiC').textContent)&&$('ouFiG').children.length==2&&$('ouFiG').lastChild.classList.contains('ouAg')&&$('ouFiG').firstChild.querySelector('i').offsetHeight>$('ouFiG').lastChild.querySelector('i').offsetHeight,$('ouFiC').textContent);
+ $('ouFiN').click();fecha();ok('igualou',/17 pontos acima.*Igualou o seu melhor/.test($('ouFiC').textContent),$('ouFiC').textContent);
+ $('ouNv').querySelector('[data-n="0"]').click();ok('trocar nível tira o cartão',!vis('ouFi')&&vis('ouGo'));$('ouNv').querySelector('[data-n="2"]').click();fecha();$('ouFiO').click();ok('outro treino',ini()&&!vis('ouFi'));
+ ok('melhor no cartão',$('ouP_int').textContent=='100%');ok('semana',$('ouSem').children.length==7&&$('ouSem').lastChild.querySelector('.on')&&$('ouDs').textContent=='1'&&$('ouDsT').textContent=='dia de treino');
  // treino do dia: pausa na escolha, Continuar, Encerrar
  $('ouDiaB').click();ok('dia no treino',tre()&&vis('ouDia')&&$('ouDiaB').textContent=='Encerrar'&&!vis('ouAjB'));certo();$('ouVolt').click();const m=U.ouDiaMs();await esp(1100);ok('parado na escolha',ini()&&!!OU.dia&&U.ouDiaMs()==m&&$('ouDiaB').textContent=='Continuar');
  $('ouDiaB').click();await esp(1100);ok('continuou',tre()&&!!OU.dia&&OU.n==1&&U.ouDiaMs()<m-300);$('ouDiaB').click();ok('encerrou na escolha',ini()&&!OU.dia);

@@ -27,7 +27,7 @@ const FASE1=async function(){/*COMUM*/
  certo();while(OU.n<10||!OU.feito)certo();
  // uma 3ª rodada com 2 erros de 4 tentativas e uma 4ª perfeita: aparece a média das últimas
  certo();for(let i=0;i<2;i++){exerc([60,64],[[pc(65)],[pc(65)],[pc(65)],[pc(65)]])}while(OU.n<10||!OU.feito)certo();certo();while(OU.n<10||!OU.feito)certo();
- out.historico=$('ouHgT').textContent+' | barras='+[...$('ouHg').children].map(b=>b.title+(b.classList.contains('top')?'*':'')).join(', ')+' | '+$('ouHtd').textContent+' | lista: '+txt('ouHl');
+ out.historico=$('ouHgT').textContent+' | barras='+[...$('ouHg').children].map(b=>b.title+(b.classList.contains('ouMel')?'*':'')).join(', ')+' | '+$('ouHtd').textContent+' | lista: '+txt('ouHl');
  out.padroesInt=txt('ouPd');
  // nível difícil: direção trocada (5ª descendo respondida como 5ª subindo) 3 vezes
  nivel('int',2);for(let i=0;i<3;i++)exerc([64,57],[[pc(71)],[pc(57)]]);out.direcao=txt('ouPd')+'  [5ª descendo respondida com a nota da 5ª subindo = mesma nota da 4ª descendo]';
