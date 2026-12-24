@@ -4,7 +4,7 @@
 // Para a próxima atualização: trocar NOV.id e os passos. Desenhos: SVG fixo daqui (nada vindo de fora).
 import {$} from './dom.js';
 import {aba} from './app.js';
-import {ouTela} from './ouvido.js';
+import {ouTela,ouMuAbre} from './ouvido.js';
 
 const ic=p=>`<svg viewBox="0 0 120 72" aria-hidden="true">${p}</svg>`;
 // 2026-12-14b: o passo do "?" entrou na frente dos 3 de 2026-12-14 (quem ainda não tinha visto aquelas, vê tudo junto)
@@ -40,7 +40,12 @@ export const NOV_14={id:'2026-12-23',passos:[
 // (pedido do autor em 23/12/2026); as anteriores continuam aqui como NOV_14, NOV_13…
 // 2026-12-23c: temas (só este passo: a janela mostra só o mais recente, pedido do autor em 23/12); a anterior virou NOV_15
 // 2026-12-24: cartão de fim de rodada (o tio não percebia a pausa nem o histórico); a anterior virou NOV_16
-export const NOV={id:'2026-12-24',passos:[
+// 2026-12-24b: músicas de referência dos intervalos; a anterior virou NOV_17
+export const NOV={id:'2026-12-24b',passos:[
+ {t:'Uma música para cada intervalo',d:'Em Intervalos, quando você erra, o app diz qual intervalo você tocou e uma música que começa com ele, para comparar com o que ouviu. No fim do exercício, mostra a música do certo: a 4ª justa é o “Ou-vi…” do Hino Nacional. Prefere outra? Toque em Trocar música e escreva a sua. A lista toda fica em Ajustes, dentro de Intervalos.',
+  img:ic('<rect x="8" y="26" width="30" height="30" rx="8" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="46" y="12" width="30" height="30" rx="8" fill="var(--acc)"/><path d="M38 36l8-6" stroke="currentColor" stroke-width="2.5"/><g fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round"><path d="M92 54V24l16-5v29"/></g><ellipse cx="87" cy="55" rx="6" ry="4.5" fill="var(--acc)"/><ellipse cx="103" cy="49" rx="6" ry="4.5" fill="var(--acc)"/>'),
+  ir:'Ver a lista',fn:()=>{aba('ouvido');ouTela('ini');ouMuAbre(5)}}]};
+export const NOV_17={id:'2026-12-24',passos:[
  {t:'Resultado no fim da rodada',d:'No Treino de ouvido, ao terminar os 10 exercícios, o app agora mostra um cartão com o seu aproveitamento, a comparação com a rodada anterior e com o seu melhor, e as barras das últimas rodadas. A próxima só começa quando você tocar em Nova rodada. Para ver onde você mais erra, abra o Histórico, logo abaixo.',
   img:ic('<rect x="14" y="4" width="92" height="64" rx="8" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="22" y="12" width="26" height="12" rx="3" fill="var(--acc)"/><path d="M22 31h28" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity=".6"/><g fill="var(--acc)"><rect x="60" y="28" width="7" height="14" opacity=".5"/><rect x="70" y="22" width="7" height="20" opacity=".5"/><rect x="80" y="25" width="7" height="17" opacity=".5"/><rect x="90" y="12" width="7" height="30"/></g><rect x="22" y="50" width="42" height="11" rx="5" fill="currentColor"/><rect x="69" y="50" width="29" height="11" rx="5" fill="none" stroke="currentColor" stroke-width="2"/>'),
   ir:'Mostrar onde fica',fn:()=>{aba('ouvido');ouTela('ini');const b=$('ouEx').querySelector('[data-e=int]');b.scrollIntoView({block:'center'});b.focus()}}]};

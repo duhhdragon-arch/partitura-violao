@@ -165,6 +165,13 @@
   <p class="bDica ajd">Prefere a sua própria levada? Grave alguns compassos no looper, no modo Loop: ele fica repetindo enquanto você toca por cima. No looper, a bateria ligada toca junto como guia e não entra nas camadas (use fone de ouvido).</p></div></dialog>
 </section>
 <!-- Treino de ouvido (12/12/2026, pedido do tio): o app toca, a pessoa repete no instrumento (microfone) ou nas teclas. js/ouvido.js -->
+<dialog id="muD" class="folha" aria-labelledby="muDT"><div class="flI">
+ <h3 id="muDT">Músicas de referência</h3>
+ <p class="muP">O começo de uma música que você conhece ajuda a reconhecer o intervalo. Escreva a sua no lugar da sugestão; para voltar à sugestão, apague o texto.</p>
+ <div class="muL" id="muS"></div>
+ <details class="ouH" id="muDd"><summary>Intervalos descendo</summary><div class="muL" id="muDe"></div></details>
+ <div class="acts"><button type="button" class="pri" data-fecha>Pronto</button></div>
+</div></dialog>
 <section class="aba" id="pOuvido" role="tabpanel" aria-labelledby="tbO" hidden>
 <div class="cards">
  <div class="card ouCard" id="ouCd">
@@ -192,12 +199,14 @@
     <div class="ouRt cnt" id="ouRt" hidden><select id="ouLv" aria-label="Ritmo da progressão"></select>
      <div class="seg"><button type="button" id="ouBDn" aria-label="Mais lento">−</button><input id="ouBpm" type="number" inputmode="numeric" min="40" max="160" value="96" aria-label="Andamento da progressão em bpm"><span class="u">bpm</span><button type="button" id="ouBUp" aria-label="Mais rápido">+</button></div>
      <button type="button" class="tog" id="ouBat" aria-pressed="true">Bateria</button></div>
-    <button type="button" class="tog ouDeit" id="ouDeit" aria-pressed="true" hidden title="Ao abrir um exercício de teclado, o celular vira e a tela fica cheia">Tela deitada no teclado</button></div>
+    <button type="button" class="tog ouDeit" id="ouDeit" aria-pressed="true" hidden title="Ao abrir um exercício de teclado, o celular vira e a tela fica cheia">Tela deitada no teclado</button>
+    <button type="button" id="ouMuB" hidden>Músicas de referência</button></div>
    <div class="ouPl" id="ouPl" hidden><div><span><b id="ouN">–</b><i id="ouNd"> de 10</i></span><span class="ouBa" aria-hidden="true"><i id="ouBr"></i></span><b id="ouPc" aria-label="Aproveitamento">–</b></div><small>Acertos: <span id="ouAc">0 de 0</span><span id="ouRc"></span></small></div>
    <b class="ouTom" id="ouTom" hidden></b>
    <div class="ouSl" id="ouSl" aria-label="Notas do exercício e a sua resposta" hidden></div>
    <p class="ouM" id="ouM" role="status" aria-live="polite">Toque em Começar.</p>
    <div class="acts ouA" id="ouA" hidden><button type="button" id="ouOuv" disabled>Ouvir de novo</button><button type="button" id="ouDel" disabled>↶ Apagar nota</button></div>
+   <div class="ouFo ouDc" id="ouDc" hidden><span id="ouDcT"></span><button type="button" id="ouDcB">Trocar música</button></div>
    <div class="ouZn" id="ouZn"><div class="ouEsb" id="ouEsb" role="status" hidden><span id="ouEsbT"></span><button type="button" id="ouEsbB">Esbarrei</button><i aria-hidden="true"></i></div>
     <div class="ouK" id="ouK" role="group" aria-label="Teclas para responder"></div>
     <p class="ouVira" id="ouVira" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="2"/><path d="M8 3.5a9 9 0 0 1 8 0M14.5 2l1.5 1.5-2 1"/></svg><span>Deite o celular: o teclado mostra 2 oitavas.</span><button type="button" id="ouViraB">Deitar a tela</button></p>

@@ -448,6 +448,11 @@ html.vin,html.vin body{background:#0d1217}html.vin body>*:not(#vin){visibility:h
 .card .ouFi p{margin:4px 0 0}.ouFiP{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}.ouFiP b{font:800 40px/1.1 Archivo,sans-serif;color:var(--acc);font-variant-numeric:tabular-nums}
 .ouFiC{font-size:14px;line-height:1.45}.ouFi .ouHg{height:84px;margin-top:8px}.ouHb.ouAg small{font-weight:800;text-decoration:underline}
 .card .ouFi .acts{margin-top:14px}.card .ouFi .acts button{flex:1 1 11em;justify-content:center;margin:0;min-height:52px}
+/* músicas de referência dos intervalos (24/12/2026) */
+.muP{margin:0;font-size:14px;line-height:1.45;color:var(--mute)}.muL{display:grid;gap:10px}#muDd .muL{padding-top:6px}
+.muL label{display:grid;gap:4px;font:600 14px Inter,sans-serif}
+.muL input{width:100%;min-width:0;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:500 16px Inter,sans-serif}
+.muL input::placeholder{color:var(--mute);opacity:1}.muL input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 .ouTom{text-align:center;margin-top:8px;font:700 15px Archivo,sans-serif;color:var(--acc)}
 .ouG{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .card .ouG button{margin:0;justify-self:stretch;min-height:72px;flex-direction:column;gap:2px;font:800 20px Archivo,sans-serif}
@@ -582,15 +587,16 @@ body[data-aba=menu] #msg{display:none} /* a mensagem é da parte aberta (gravaç
  .ouCard.tre{padding:8px 14px 10px;gap:6px 12px}
  .ouCard.tre .ouTop h2{font-size:17px}
  .ouCard.tre .ouT{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px;align-items:center;
-  grid-template-areas:"aj aj" "pl m" "sl a" "tom a" "zn zn" "fi fi" "mic mic" "h h"}
+  grid-template-areas:"aj aj" "pl m" "sl a" "tom a" "dc dc" "zn zn" "fi fi" "mic mic" "h h"}
  .ouCard.tre .ouAj{grid-area:aj}.ouCard.tre .ouPl{grid-area:pl;margin-top:0}.ouCard.tre .ouSl{grid-area:sl;margin-top:4px;min-height:0}.ouCard.tre .ouTom{grid-area:tom}
- .ouCard.tre .ouM{grid-area:m;margin:0;min-height:0;font-size:14px}.ouCard.tre .ouA{grid-area:a;margin:0}
+ .ouCard.tre .ouM{grid-area:m;margin:0;min-height:0;font-size:14px;line-height:1.3}.ouCard.tre .ouA{grid-area:a;margin:0}
+ .ouCard.tre .ouDc{grid-area:dc}
  .ouCard.tre .ouFi{grid-area:fi;margin-top:6px;padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 14px;grid-template-rows:auto auto auto auto}
  .ouFi>*{grid-column:1}.ouFi>.ouHg{grid-column:2;grid-row:1/4;height:auto;min-height:84px;margin-top:0}.ouFi>.acts{grid-column:1/-1}.card .ouFi .acts{margin-top:8px}.card .ouFi .acts button{min-height:44px}
  .ouCard.tre .ouZn{grid-area:zn}.ouCard.tre .ouMic{grid-area:mic}.ouCard.tre .ouH{grid-area:h}
  .ouCard.tre .ouK .ouB{top:8px}
  .ouCard.tre .ouS{min-height:44px;min-width:52px;font-size:16px}.ouCard.tre .ouS i{display:none}
  .ouCard.tre .ouZn{min-height:0;margin-top:6px}
- .ouCard.tre .ouK{--kh:clamp(120px,calc(100vh - 210px),220px);margin:0;border-radius:12px;padding:8px 6px 10px}
+ .ouCard.tre .ouK{--kh:clamp(120px,calc(100vh - 222px),220px);margin:0;border-radius:12px;padding:8px 6px 10px}
  .ouCard.tre .ouMic{min-height:40px}
 }
