@@ -23,6 +23,7 @@ App web que escuta **violão ou teclado** (microfone ao vivo ou arquivo de áudi
 | `js/ouvido.js` | Treino de ouvido (aba Ouvido): intervalos, frases e progressões, aproveitamento, microfone. Ver "Treino de ouvido" |
 | `js/progr.js` | Progressões com ritmo do treino de ouvido (sequências, inversões, levadas). Ver "Progressões com ritmo" |
 | `js/midi.js` | Núcleo (sem tela): a folha vira um arquivo .mid. Ver "Baixar MIDI" |
+| `js/braco.js` | Núcleo (sem tela): braço do violão e da guitarra, escolha de corda e casa da tablatura. Ver "Violão e guitarra" |
 | `js/musicxml.js` | Núcleo (sem tela): a folha vira um arquivo .musicxml (MuseScore). Ver "Baixar MusicXML" |
 | `js/midiler.js` | Núcleo (sem tela): lê um arquivo .mid (notas exatas, no lugar das da IA). Ver "Abrir arquivo MIDI" |
 | `js/voz.js` | Janela "Tom para a minha voz" (medir a extensão e sugerir o tom). Ver "Tom para a minha voz" |
@@ -329,6 +330,16 @@ Cartão **Tema** no Sobre (`#tema`): Automático (padrão, segue o aparelho como
 - Tema novo: bloco no CSS + nome no `js/tema.js` + botão no Sobre. Novidades `2026-12-23c` (a anterior virou `NOV_15`); `sw.js` **v18**.
 - Teste: `node testes/teste35.js <pasta que contém partitura-violao/> <porta> [capturas]`: contraste ≥ 4,5 com os 4 instrumentos no app e na folha, impressão, guardar, Automático, valor adulterado.
 
+## Violão e guitarra: braço no treino, tablatura e Guitarra (25/12/2026)
+Pedido de quem está aprendendo violão e guitarra: gostou dos intervalos, "mas aparece o teclado" e "não tem tablatura". Ideia 2 (tablatura) feita.
+- **`js/braco.js`** (núcleo): cordas por índice 0 a 5 = 6ª à 1ª. `tabDe(ev)` escolhe corda e casa por programação dinâmica: estado = casas + posição da mão (4 casas, 5 com esforço; mais de 4 notas presas só com pestana), custo = andar com a mão + casa alta + pular corda. Pelo som não dá para saber onde a pessoa tocou: é **sugestão**. Nota que não cabe (abaixo do Mi grave, acorde de piano) fica só na pauta e o `#tabA` avisa quantas.
+- **Folha**: botão **Tablatura** (`#mT`, só com `cordas()`) = Melodia + 6 linhas embaixo da pauta. `st.tab` (`partitura.tab`), `temTab()`. O ritmo se lê na pauta. Toque no número abre a janela da nota com "Onde tocar no braço" (`#nkC`): `nt.cd = {altura sem transposição: corda}`, guardado com as notas corrigidas e conferido por `cdValida`. Mudou a altura, a escolha daquela nota cai. Trocar só a corda não marca a nota como corrigida (`ed`). MIDI e MusicXML não levam a tablatura.
+- **Treino**: Ajustes › **Responder no** Teclado / Violão / Guitarra (`#ouRe`, `OU.re`, `partitura.responder`, só valores da lista); sem escolha, segue o instrumento da Partitura (`ouIns()`), que também manda no som. `ouBraco` desenha 6 × 5 casas com o mesmo `data-m` do teclado (toque, Esbarrei e conferência iguais). `bracoOitava` desce uma oitava o que passa do Sol♯4: todo exercício cabe nas cordas soltas + casas 1 a 4. Não deita a tela (o braço cabe em pé). Progressões: botões com o desenho do acorde.
+- **Lugar das casas**: cada botão tem `grid-area` próprio. Na 1ª versão a bolinha da casa 3 empurrava os botões e o teste não via; agora o `teste38` mede a posição na tela.
+- **Som** `corda()` (sintese.js): Karplus-Strong com fração do ciclo em passa-tudo. O `pluck()` arredonda o ciclo e **desafina até 45 cents no agudo** (medido em Mi5); o treino, o quadro de acordes e a guitarra usam o novo (≤ 1 cent). O `pluck` continua na demo do violão, no som do arquivo MIDI e nas progressões com violão, porque os testes da análise foram medidos com ele.
+- **Guitarra** (`ins:'guitarra'`, `#iG`, `data-ins=gui`): perfil igual ao do violão. Som limpo; distorção não foi testada.
+- Novidades `2026-12-25` (a anterior virou `NOV_18`), `sw.js` **v19**. Saltos grandes da mão custam pouco (`anda`): uma nota aguda inventada pela IA prendia a música nas casas 8 a 17. O `teste34` tem esperas fixas e falha com o PC ocupado (a versão anterior também). `testes/teste37.mjs` (Node) e `testes/teste38.js` (Chrome, perfil novo, porta web 8790). **Falta**: violão e guitarra de verdade no microfone, celular de verdade.
+
 ## Abas: Partitura · Estúdio · Ouvido · Sobre (05/12/2026; Ouvido desde 12/12/2026)
 Tio: os botões principais deviam dizer a função; "Gravar" gera a partitura e pode ficar junto com a Folha; "Treino" viraria "Gravações". O nome "Gravações" já era do botão da lista de gravações guardadas; o autor escolheu **Estúdio** para a aba (looper, metrônomo, afinador). Gravar e Folha viraram **uma aba só, Partitura** (`#pFolha`, chave interna `folha`): o painel de gravar em cima, o da folha e a pauta embaixo. Chaves internas mantidas (`folha`, `treino`, `sobre`); `aba()` manda qualquer outra (inclusive o `gravar` antigo guardado no sessionStorage) para `folha`. Saíram: a aba `tbG`/`pGravar`, o cartão "Na folha agora" (`#now`) e o Cifra/Melodia duplicado do painel de gravar (`gC`/`gM`; fica o `mC`/`mM`, visível antes de gravar). Bolinha de gravando agora no `#tbF`. `vaiFolha()` (app.js) desce até a folha depois de gravar, abrir arquivo ou abrir da lista. Testes: `teste2` idêntico, `teste8` TUDO OK.
 
@@ -590,7 +601,7 @@ Ficou de fora, se o de 4 acordes ainda for difícil: "É o IV ou o V?" (I – ? 
 
 ## Próximos passos (ideias)
 1. Testar com gravações reais e ajustar limiares (silêncio 6% / faixa 4%, penalidade Viterbi 0,12, onset 1,6×, rastreador LAM 60 / MU 2–10).
-2. Diagramas feitos (violão e teclado, 25/11/2026). Falta tablatura (o afinador de baixo foi feito em 06/12/2026).
+2. Diagramas (25/11/2026) e tablatura (25/12/2026) feitos. Ideia: tablatura do baixo (o afinador de baixo foi feito em 06/12/2026).
 3. PDF feito (impressão, 25/11/2026). ~~MusicXML~~ (feito 14/12/2026).
 4. ~~Edição manual~~ (feito 25/11/2026). ~~Corrigir notas da melodia~~ (feito 05/12/2026). ~~Acrescentar nota e mudar duração~~ (feito 14/12/2026).
 5. ~~Mais tipos de acorde~~ (feito 14/12/2026: sus4, 9, dim, baixo trocado pela IA). Falta: aum, maj7, m9, sus2.

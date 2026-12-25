@@ -38,7 +38,7 @@ const F2=async function(){/*COMUM*/
  ok('voltou depois de recarregar',ls().mu['5']=='Minha música da 4ª'&&U.ouLe().mu['5']=='Minha música da 4ª');
  const bom=localStorage.getItem('partitura.ouvido'),o=JSON.parse(bom);o.mu={'0':'a','13':'b','-13':'c','x':'d','3':7,'4':{a:1},'2':'a\u202eb\nc','6':'y'.repeat(500),'constructor':'z'};
  localStorage.setItem('partitura.ouvido',JSON.stringify(o).replace('"mu":{','"mu":{"__proto__":"p",'));const L=U.ouLe().mu;ok('adulterado',Object.keys(L).sort().join()=='2,6'&&L['2']=='a b c'&&L['6'].length==60,JSON.stringify(L));localStorage.setItem('partitura.ouvido',bom);
- const N=await import('./js/novidades.js');N.NOV.passos.forEach(p=>p.fn());ok('novidade abre a lista',N.NOV.id=='2026-12-24b'&&$('muD').open&&document.activeElement.dataset.k=='5');$('muD').close();
+ const N=await import('./js/novidades.js');N.NOV_18.passos.forEach(p=>p.fn());ok('novidade abre a lista',N.NOV_18.id=='2026-12-24b'&&$('muD').open&&document.activeElement.dataset.k=='5');$('muD').close();
  $('tbO').click();nivel('int',0);exerc([60,65],[[7]]);return falhas};
 const fonte=f=>f.toString().replace('/*COMUM*/',COMUM);
 (async()=>{await new Promise(r=>srv.listen(WEB,'127.0.0.1',r));const t=await(await fetch(`http://127.0.0.1:${port}/json/new?about:blank`,{method:'PUT'})).json();const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.addEventListener('open',r));

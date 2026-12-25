@@ -8,10 +8,10 @@ export function clickAt(ctx,t,acc,v=1,dest){const o=ctx.createOscillator(),g=ctx
 export let seed=1;const rnd=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296;
 export const setSeed=v=>{seed=v}; // só para o gancho de teste (__P): import não pode ser reatribuído de fora
 // Demo: C – Am – F – G, 96 bpm, no timbre escolhido
-export function demo(){seed=20261125;if(st.ins=='voz')return demoVoz();if(st.ins=='baixo')return demoBaixo();const I=TB[st.ins]||st.ins=='violao'?st.ins:'piano',bpm=96,b=60/bpm,bars=8;
+export function demo(){seed=20261125;if(st.ins=='voz')return demoVoz();if(st.ins=='baixo')return demoBaixo();const gt=st.ins=='guitarra',I=gt?'violao':TB[st.ins]||st.ins=='violao'?st.ins:'piano',bpm=96,b=60/bpm,bars=8;
  const x=new Float32Array(Math.ceil((bars*4*b+1.5)*SR)),st0=Math.round(.15*SR);
  if(I=='violao'){const prog=[[48,52,55,60,64],[45,52,57,60,64],[41,48,53,57,60,65],[43,47,50,55,59,67]];
-  for(let i=0;i<bars;i++){const v=prog[i%4];for(let k=0;k<4;k++){const t0=st0+Math.round((i*4+k)*b*SR),dn=k%2==0,ns=dn?v:[...v].reverse().slice(0,4);ns.forEach((m,j)=>pluck(x,t0+j*Math.round(.012*SR),m,Math.round(b*SR*1.05),dn?.25:.14))}}}
+  for(let i=0;i<bars;i++){const v=prog[i%4];for(let k=0;k<4;k++){const t0=st0+Math.round((i*4+k)*b*SR),dn=k%2==0,ns=dn?v:[...v].reverse().slice(0,4);ns.forEach((m,j)=>{const a=[x,t0+j*Math.round(.012*SR),m,Math.round(b*SR*1.05),dn?.25:.14];gt?corda(...a,'guitarra'):pluck(...a)})}}}
  else{const prog=[[36,48,60,64,67],[33,45,60,64,69],[29,41,60,65,69],[31,43,59,62,67]],B=Math.round(b*SR);
   for(let i=0;i<bars;i++){const v=prog[i%4],t=k=>st0+Math.round((i*4+k)*b*SR);
    if(I=='piano'){v.slice(0,2).forEach(m=>{kb(x,t(0),m,2*B,.2,I);kb(x,t(2),m,2*B,.16,I)});for(let k=0;k<4;k++)v.slice(2).forEach(m=>kb(x,t(k),m,B,k%2?.1:.14,I))}
@@ -53,3 +53,15 @@ export function kb(x,t0,m,dur,amp,tim){const T=TB[tim],f=440*2**((m-69)/12),Z=20
   for(let vi=0;vi<nv;vi++){let p=ph[vi]+inc[vi]*vb;p-=Math.floor(p);ph[vi]=p;const k=(p*Z)|0;s+=wa[k]*ga+(wb?wb[k]*gb:0)}
   ga*=da;gb*=db;x[t0+i]+=amp*env*s/nv}}
 export function pluck(x,t0,m,dur,amp){const L=Math.round(SR/(440*2**((m-69)/12))),d=new Float32Array(L);for(let i=0;i<L;i++)d[i]=rnd()*2-1;let p=0;for(let i=0;i<dur&&t0+i<x.length;i++){const q=(p+1)%L,v=d[p];d[p]=.4985*(d[p]+d[q]);x[t0+i]+=v*amp*(i>dur-220?(dur-i)/220:1);p=q}}
+// Corda afinada do treino de ouvido e da guitarra (25/12/2026). O pluck() acima arredonda o ciclo para amostras inteiras: serve
+// para as demos e a análise (já conferidas com ele), mas no agudo desafina até ~25 cents, e quem treina o ouvido merece
+// intervalo certo. Aqui a fração do ciclo entra num filtro passa-tudo. tipo: 'violao' | 'guitarra' (captador perto da
+// ponte, som que segura mais e uma saturação leve, como um amplificador limpo).
+export function corda(x,t0,m,dur,amp,tipo){const gt=tipo=='guitarra',f=440*2**((m-69)/12),T=SR/f,S=Math.min(gt?.22:.35,(gt?50:80)/f),N=Math.floor(T-S-.5),D=T-S-N,C=(1-D)/(1+D);
+ const t60=Math.max(.7,(gt?9:6)*(110/f)**.35),rho=10**(-3/(f*t60)),e=new Float32Array(N),d=new Float32Array(N);let lp=0,me=0;
+ for(let i=0;i<N;i++){lp+=(gt?.55:.75)*(rnd()*2-1-lp);e[i]=lp;me+=lp/N}
+ const pk=Math.max(1,Math.round(N*(gt?.12:.2)));for(let i=0;i<N;i++)d[i]=e[i]-me-(e[(i-pk+N)%N]-me)*.9;
+ const n=Math.max(0,Math.min(dur,x.length-t0)),y=new Float32Array(n);let p=0,a1=0,ap=0,ax=0,mx=0;
+ for(let i=0;i<n;i++){const v=d[p];y[i]=v;const s=rho*((1-S)*v+S*a1);a1=v;const o=C*s+ax-C*ap;ax=s;ap=o;d[p]=o;p=p+1==N?0:p+1;const w=Math.abs(v);if(w>mx)mx=w}
+ if(!mx)return;let l=0;const fim=Math.min(n,Math.round(.02*SR));
+ for(let i=0;i<n;i++){let v=y[i]/mx;if(gt){v=Math.tanh(2.4*v)/.984;l+=.5*(v-l);v=l}if(i<22)v*=i/22;if(i>=n-fim)v*=(n-i)/fim;x[t0+i]+=amp*v}}

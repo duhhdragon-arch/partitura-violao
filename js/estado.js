@@ -22,6 +22,8 @@ export const SOLO_F=.35;
 // tr: semitons somados para escrever; lo/hi: faixa MIDI do pitch; wC: peso das trocas de acorde no ritmo; pen: penalidade Viterbi
 export const INS={
  violao:{n:'Violão',clef:'g8',tr:12,lo:40,hi:88,wC:0,pen:.12},
+ // Guitarra (25/12/2026): mesma afinação, escrita e análise do violão; mudam o som gerado e o nome
+ guitarra:{n:'Guitarra',clef:'g8',tr:12,lo:40,hi:88,wC:0,pen:.12},
  piano:{n:'Piano',clef:'grand',tr:0,lo:36,hi:96,wC:.4,pen:.12},
  orgao:{n:'Órgão',clef:'grand',tr:0,lo:36,hi:96,wC:1.2,pen:.15},
  strings:{n:'Strings',clef:'grand',tr:0,lo:36,hi:96,wC:2,pen:.18},
@@ -42,18 +44,25 @@ export const okIns=k=>Object.prototype.hasOwnProperty.call(INS,k);
 
 let svMode=null;try{svMode=localStorage.getItem('partitura.mode')}catch(e){}
 
-export const st={mode:svMode=='melodia'?'melodia':'cifra',tr:0,bpb:4,buf:null,F:null,A:null,lagMul:1,ctx:null,src:null,t0:0,raf:0,ins:okIns(saved)?saved:'auto',BP:null,lastKb:'auto',demo:false,pre:''};
+// Tablatura embaixo da pauta (só com violão ou guitarra, na Melodia)
+let svTab=null;try{svTab=localStorage.getItem('partitura.tab')}catch(e){}
+
+export const st={mode:svMode=='melodia'?'melodia':'cifra',tr:0,bpb:4,buf:null,F:null,A:null,lagMul:1,ctx:null,src:null,t0:0,raf:0,ins:okIns(saved)?saved:'auto',BP:null,lastKb:'auto',tab:svTab==='1',demo:false,pre:''};
 
 export const prof=()=>INS[st.ins];
 // Instrumentos de uma nota por vez (Voz, Baixo): a tela liga a Melodia e a limpeza da IA usa as regras de melodia
 export const mono=()=>st.ins=='voz'||st.ins=='baixo';
-export const teclado=k=>k!='violao'&&k!='voz'&&k!='baixo';
+export const teclado=k=>k!='violao'&&k!='guitarra'&&k!='voz'&&k!='baixo';
+// Violão ou guitarra (6 cordas): formas de acorde, afinador e tablatura
+export const cordas=(k=st.ins)=>k=='violao'||k=='guitarra';
 // Como escrever (só a pauta): a voz grave sai uma oitava acima, com clave de sol com 8 (st.vozGrave, calculado no render)
 export const trEsc=()=>st.ins=='voz'&&st.vozGrave?12:prof().tr;
 // Em qual pauta do sistema a nota vai (0 = de cima, 1 = clave de fá no piano): a que a IA escolheu (sf) ou pela altura escrita.
 // Um lugar só para o desenho (pauta.js), a janela da nota (app.js) e o MusicXML.
 export const pautaDe=(nt,grand)=>nt.sf!==undefined?(grand?nt.sf:0):grand&&nt.m+st.tr+trEsc()<60?1:0;
 export const melGrand=()=>prof().clef=='grand'&&st.mode=='melodia'&&st.ins!='voz';
+
+export const temTab=()=>st.tab&&st.mode=='melodia'&&cordas();
 
 // Leitor de notas com IA (melodiaIA, na tela): busy = lendo agora; fail = 'webgl' | 'rede' | false
 export const BPS={busy:false,fail:false};

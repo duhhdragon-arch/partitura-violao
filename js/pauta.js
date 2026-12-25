@@ -1,8 +1,9 @@
 // Desenho da folha (SVG): pauta, notas, cursor do Ouvir, folha "se escrevendo" e o quadro "Acordes desta música".
-import {SR,st,prof,BPS,trEsc,pautaDe} from './estado.js';
+import {SR,st,prof,BPS,trEsc,pautaDe,cordas,temTab} from './estado.js';
+import {CORDAS,tabDe} from './braco.js';
 import {SH,FL,Q,flatKey,nm,chName} from './harmonia.js';
 import {$} from './dom.js';
-import {TB,kb,pluck} from './sintese.js';
+import {TB,kb,corda} from './sintese.js';
 import {PK,repUI} from './app.js';
 
 export function render(){
@@ -15,16 +16,21 @@ export function render(){
  // Pautas do sistema: violão = sol com 8; teclado = sol (cifra) ou sol + fá (melodia). b = passo diatônico da linha de baixo
  const grand=I.clef=='grand'&&st.mode=='melodia';
  const SV=grand?[{y:top,c:'g',b:30},{y:top+4*G+48,c:'f',b:18}]:I.clef=='f'?[{y:top,c:'f',b:18}]:[{y:top,c:I.clef=='g8'?'g8':'g',b:30}];
- const last=SV[SV.length-1].y+4*G,H=last+54;
+ // Tablatura (25/12/2026): 6 linhas embaixo da pauta (a 1ª corda em cima) com a casa no lugar de cada nota. ti = começo de
+ // cada compasso na lista tb (uma lista só: a mão anda pela música inteira, não recomeça a cada compasso).
+ const tb=temTab()?tabDe(A.bars.flatMap(b=>b.notes.map(n=>evTab(n)))):null,ti=[];if(tb){let q=0;A.bars.forEach(b=>{ti.push(q);q+=b.notes.length})}
+ const uy=SV[SV.length-1].y+4*G,ty=uy+50,TG=12,last=tb?ty+5*TG:uy,H=last+(tb?26:54);
  const sys=[];for(let i=0;i<A.bars.length;i+=per)sys.push(A.bars.slice(i,i+per));
  const midY=top+2*G,out=[];
  sys.forEach((bs,si)=>{const lm=si==0?70:44,bw=(W-lm)/per;let g='<g>';
-  bs.forEach((b,k)=>{const bi=si*per+k;g+=`<rect class="hl${st.rep&&st.rep.on&&bi>=st.rep.de&&bi<=st.rep.ate?' rp':''}" data-b="${bi}" x="${lm+k*bw}" y="${top-46}" width="${bw}" height="${last-top+86}" rx="6"/>`});
+  bs.forEach((b,k)=>{const bi=si*per+k;g+=`<rect class="hl${st.rep&&st.rep.on&&bi>=st.rep.de&&bi<=st.rep.ate?' rp':''}" data-b="${bi}" x="${lm+k*bw}" y="${top-46}" width="${bw}" height="${last-top+(tb?66:86)}" rx="6"/>`});
   SV.forEach(s=>{const bot=s.y+4*G;
    for(let l=0;l<5;l++)g+=`<line x1="0" x2="${lm+bs.length*bw}" y1="${s.y+l*G}" y2="${s.y+l*G}" stroke="currentColor" stroke-width="1"/>`;
    if(s.c=='f')g+=`<text x="4" y="${s.y+G}" font-family="'Noto Music'" font-size="${4*G}">𝄢</text>`;
    else g+=`<text x="4" y="${bot-G}" font-family="'Noto Music'" font-size="${4*G}">𝄞</text>`+(s.c=='g8'?`<text x="12" y="${bot+22}" font-size="10" font-weight="600">8</text>`:'');
    if(si==0)g+=`<text x="40" y="${s.y+2*G-2}" font-family="Archivo" font-weight="800" font-size="19">${st.bpb}</text><text x="40" y="${bot-2}" font-family="Archivo" font-weight="800" font-size="19">4</text>`});
+  if(tb){for(let l=0;l<6;l++)g+=`<line class="tbl" x1="0" x2="${lm+bs.length*bw}" y1="${ty+l*TG}" y2="${ty+l*TG}" stroke="currentColor" stroke-width="1"/>`;
+   ['T','A','B'].forEach((c,l)=>{g+=`<text x="6" y="${ty+TG*(1.35+l*1.5)}" font-family="Archivo" font-weight="800" font-size="15">${c}</text>`})}
   if(grand)g+=`<line x1="0" x2="0" y1="${top}" y2="${last}" stroke="currentColor" stroke-width="2"/>`;
   g+=`<text x="${lm}" y="${top-34}" font-size="11" fill="var(--mute)">${si*per+1}</text>`;
   bs.forEach((b,k)=>{const bi=si*per+k,x0=lm+k*bw,pad=16,step=(bw-pad*1.5)/st.bpb,X=pos=>x0+pad+pos*step;
@@ -43,10 +49,19 @@ export function render(){
      g+=nt.ed?`<g style="color:var(--acc)">${n}</g>`:n;
      // Área de toque da nota (05/12/2026): para corrigir a altura ou apagar. Na pauta de cima começa abaixo da área do acorde.
      const w=Math.max(12,Math.min(24,step*.5)),y0=s===SV[0]?top-6:s.y-24,y1=s.y+4*G+24;
+     if(tb){const w2=Math.max(16,Math.min(24,step*.5));tb[ti[bi]+j].forEach(t=>{const y=ty+(5-t.c)*TG,tw=t.f>9?17:11;
+       g+=`<rect class="tbf" x="${x-tw/2}" y="${y-6}" width="${tw}" height="12"/><text class="tbn" x="${x}" y="${y+4.6}" text-anchor="middle" font-family="Inter" font-weight="700" font-size="13"${nt.ed?' style="fill:var(--acc)"':''}>${t.f}</text>`});
+      hits+=`<rect class="nhit" data-b="${bi}" data-n="${j}" data-tab="1" x="${x-w2/2}" y="${ty-9}" width="${w2}" height="${5*TG+18}" rx="5" aria-hidden="true"/>`}
      hits+=`<rect class="nhit" data-b="${bi}" data-n="${j}" x="${x-w/2}" y="${y0}" width="${w}" height="${y1-y0}" rx="5" tabindex="0" role="button" aria-label="Compasso ${bi+1}, nota ${nomesNota(nt.ms||[nt.m],fl)}. Corrigir nota"/>`});g+=hits}});
   out.push(`<svg viewBox="0 0 ${W} ${H}" height="${H}" style="color:var(--ink);--i:${si}" role="group" aria-label="Compassos ${si*per+1} a ${si*per+bs.length}">${g}</g></svg>`)});
+ avisoTab(tb&&A.bars.reduce((s,b)=>s+b.notes.reduce((q,n)=>q+(n.ms||[n.m]).length,0),0)-tb.reduce((s,t)=>s+t.length,0));
  box.innerHTML=out.length?out.join(''):'<p>Nada reconhecido.</p>';renderChords(fl);repUI();
  if(st.mode=='melodia'&&!A.bars.some(b=>b.notes.length)&&!BPS.busy&&(st.BP||BPS.fail))$('msg').textContent='Nenhuma nota encontrada.'}
+// Um item da tablatura: alturas como soam (com a transposição) e a corda escolhida pela pessoa (nt.cd = {altura: corda})
+// Casa e corda que a tablatura dá agora para as notas de um item: [{m, c, f}] (m sem a transposição)
+export const tabNota=(b,n)=>{const A=st.A;let q=n;for(let i=0;i<b;i++)q+=A.bars[i].notes.length;return(tabDe(A.bars.flatMap(x=>x.notes.map(evTab)))[q]||[]).map(t=>({...t,m:t.m-st.tr}))};
+export const evTab=n=>{const ms=(n.ms||[n.m]).map(m=>m+st.tr);if(!n.cd)return{ms};const cd={};for(const[k,c]of Object.entries(n.cd))cd[+k+st.tr]=c;return{ms,cd}};
+function avisoTab(n){const e=$('tabA');if(!e)return;e.hidden=!(n>0);if(n>0)e.textContent=n==1?'1 nota ficou só na pauta: não cabe no braço junto com as outras.':`${n} notas ficaram só na pauta: não cabem no braço junto com as outras.`}
 // base = passo diatônico da linha de baixo da pauta (sol: E4 = 30; fá: G2 = 18); tr = semitons para escrever
 // Nome de nota com oitava, como aparece escrita (ex.: A4). m = altura real; soma a transposição e a do instrumento.
 export const nomeNota=(m,fl)=>{const w=m+st.tr+trEsc();return(fl?FL:SH)[((w%12)+12)%12]+(Math.floor(w/12)-1)};
@@ -90,7 +105,6 @@ export const ABERTOS={'0:0':[-1,3,2,0,1,0],'0:2':[-1,3,2,3,1,0],'2:0':[-1,-1,0,2
  '2:6':[-1,-1,0,1,3,1],'4:6':[0,1,2,0,-1,-1],'9:6':[-1,0,1,2,1,-1]};
 export const FORMA_MI=[[0,2,2,1,0,0],[0,2,2,0,0,0],[0,2,0,1,0,0],[0,2,0,0,0,0],[0,2,2,2,0,0],[0,2,2,1,0,2],[0,1,2,0,-1,-1]],
  FORMA_LA=[[-1,0,2,2,2,0],[-1,0,2,2,1,0],[-1,0,2,0,2,0],[-1,0,2,0,1,0],[-1,0,2,2,3,0],[-1,0,2,4,2,0],[-1,0,1,2,1,-1]];
-export const CORDAS=[40,45,50,55,59,64];
 export function forma(r,q){const k=r+':'+q;if(ABERTOS[k])return{f:ABERTOS[k],pest:0};
  const fe=((r-4)%12+12)%12||12,fa=((r-9)%12+12)%12||12,e=fe<=fa;const f=e?fe:fa;
  return{f:(e?FORMA_MI:FORMA_LA)[q].map(v=>v<0?-1:v+f),pest:f}}
@@ -102,8 +116,8 @@ export let somAcorde=null;
 export function playChord(r,q,bx){tocaMs(notasAcorde(r,q,bx))}
 // Toca notas (MIDI, altura real) no timbre do instrumento: o acorde da correção e a nota da correção de melodia
 export function tocaMs(ns){try{st.ctx=st.ctx||new AudioContext();st.ctx.resume();if(somAcorde)try{somAcorde.stop()}catch(e){}
- const vio=prof().clef=='g8',tim=vio?'':(TB[st.ins]?st.ins:'piano'),x=new Float32Array(Math.round((vio?1.8:1.6)*SR));
- ns.forEach((m,i)=>vio?pluck(x,i*Math.round(.022*SR),m,Math.round(1.6*SR),.25):kb(x,0,m,Math.round(1*SR),.2,tim));
+ const vio=cordas(),tim=vio?'':(TB[st.ins]?st.ins:'piano'),x=new Float32Array(Math.round((vio?1.8:1.6)*SR));
+ ns.forEach((m,i)=>vio?corda(x,i*Math.round(.022*SR),m,Math.round(1.6*SR),.25,st.ins):kb(x,0,m,Math.round(1*SR),.2,tim));
  let mx=0;for(const v of x)mx=Math.max(mx,Math.abs(v));if(mx>0)for(let i=0;i<x.length;i++)x[i]*=.45/mx;
  const b=st.ctx.createBuffer(1,x.length,SR);b.copyToChannel(x,0);const s=st.ctx.createBufferSource();s.buffer=b;s.connect(st.ctx.destination);s.start();somAcorde=s}catch(e){}}
 export function hearChord(){playChord(PK.r,PK.q,PK.bx)}
@@ -128,6 +142,6 @@ export function svgTeclado(r,q,bx){const WW=8,BW=5.4,on=new Set(Q[q].iv.map(i=>b
 export function renderChords(fl){const A=st.A,box=$('chd');if(!A)return;const vist=new Set(),L=[];
  A.bars.forEach(b=>b.ch.forEach(c=>{if(!c.t)return;const r=(c.t.r+st.tr+120)%12,bx=c.t.bx!=null&&c.t.bx!==c.t.r?(c.t.bx+st.tr+120)%12:null,k=r+':'+c.t.qi+':'+bx;if(!vist.has(k)){vist.add(k);L.push([r,c.t.qi,bx])}}));
  if(!L.length){box.innerHTML='';return}const vio=prof().clef=='g8',N=fl?FL:SH;
- box.innerHTML=`<h4>Acordes desta música <small>${vio?'posição no violão':'teclas no teclado (laranja = tônica)'} · toque para ouvir</small></h4><div class="chg">`+
+ box.innerHTML=`<h4>Acordes desta música <small>${vio?'posição '+(st.ins=='guitarra'?'na guitarra':'no violão'):'teclas no teclado (laranja = tônica)'} · toque para ouvir</small></h4><div class="chg">`+
   L.map(([r,q,bx])=>{const nome=N[r]+Q[q].s+(bx==null?'':'/'+N[bx]);return`<button type="button" class="cc" data-r="${r}" data-q="${q}" data-x="${bx??''}" aria-label="Ouvir ${nome}"><b>${nome}</b>${vio?svgViolao(r,q):svgTeclado(r,q,bx)}<small>${Q[q].iv.map(i=>N[(r+i)%12]).join(' · ')}${bx==null?'':' · baixo '+N[bx]}</small></button>`}).join('')+'</div>'}
 $('chd').addEventListener('click',e=>{const c=e.target.closest('.cc');if(c)playChord(+c.dataset.r,+c.dataset.q,c.dataset.x===''||c.dataset.x==null?null:+c.dataset.x)});

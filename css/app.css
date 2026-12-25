@@ -112,6 +112,10 @@ button:focus-visible,.file:focus-within{outline:3px solid var(--acc);outline-off
 .hit:hover{fill:var(--accbg)}
 .hit:focus{outline:none}.hit:focus-visible{stroke:var(--acc);stroke-width:2}
 .ehit{fill:transparent;cursor:copy}.nhit{fill:transparent;cursor:pointer}.nhit:hover{fill:var(--accbg)}.nhit:focus{outline:none}.nhit:focus-visible{stroke:var(--acc);stroke-width:2}
+.tbf{fill:var(--paper)}.tbl{opacity:.55}.tabA{margin:4px 0 0;font-size:13px;color:var(--mute)}
+@media print{.tbf{fill:#fff}}
+.nkC{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 8px}.nkC button{flex-direction:column;gap:0;padding:4px;font-size:14px;line-height:1.2}.nkC small{font-weight:500;color:var(--mute);font-size:12px}
+.nkC [data-c=""]{grid-column:1/-1}.nkC [aria-pressed=true]{background:var(--accbg);border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .nkS{font:600 18px Inter,sans-serif;color:var(--mute)}.pkN #nkHear{margin-left:auto}.nkP{display:grid;grid-template-columns:repeat(4,1fr);margin:10px 0 4px}.nkP button{padding:0 4px;min-width:0}.nkD{display:grid;grid-template-columns:repeat(6,1fr);margin:2px 0 8px}.nkD button{padding:0 2px;min-width:0}.nkAdd{width:100%;margin:4px 0 8px}
 #score text{pointer-events:none}
 /* texto da pauta (clave, compasso, acorde) na cor do tema; sem isto o SVG usa preto e no tema escuro some */
@@ -171,7 +175,7 @@ dialog form{display:grid;gap:8px}
  .pfoot{display:block;text-align:center;font-size:10px;color:#888;margin-top:10px}
  #score svg{break-inside:avoid;page-break-inside:avoid}
  .chd h4 small{display:none}.chd .cc{break-inside:avoid;background:#fff;border-color:#bbb}
- .hl,.hit,.nhit,.ehit{display:none}
+ .hl,.hit,.nhit,.ehit,.tabA{display:none}
 }
 /* afinador */
 .tbig{display:flex;align-items:baseline;justify-content:center;gap:4px;margin:6px 0}
@@ -259,7 +263,7 @@ html.vin,html.vin body{background:#0d1217}html.vin body>*:not(#vin){visibility:h
 /* aba Partitura: controles em cima e a folha embaixo; na tela larga, controles numa coluna à esquerda */
 .ctlz,.folz{display:grid;gap:12px;align-content:start}
 @media(min-width:960px){#pFolha{grid-template-columns:minmax(300px,350px) minmax(0,1fr);align-items:start;gap:20px}.ctlz{position:sticky;top:12px}}
-.insG{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.insG{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}@media(max-width:480px){.insG{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .ins{flex-direction:column;gap:3px;min-height:68px;padding:4px 2px;border-radius:14px;font:600 13px Inter,sans-serif;color:var(--mute);line-height:1.15}
 .ins .ic{width:22px;height:22px}
 .ins .iS{font-size:11px;font-weight:600;color:var(--mute);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -270,7 +274,7 @@ html.vin,html.vin body{background:#0d1217}html.vin body>*:not(#vin){visibility:h
 .recz .ajB{flex:none;width:56px;min-height:64px;padding:0;border-radius:18px}.recz .ajB .ic{width:22px;height:22px}
 .insB{flex:1 1 0;justify-content:flex-start;gap:8px;min-height:64px;padding:0 10px;border-radius:18px;text-align:left}
 .insIc{display:inline-flex;flex:none;color:var(--acc)}.insIc .ic{width:24px;height:24px;stroke:var(--acc)}
-.insIc .ic{display:none}:root[data-ins=kbd] .insIc [data-i=kbd],:root[data-ins=vio] .insIc [data-i=vio],:root[data-ins=voz] .insIc [data-i=voz],:root[data-ins=baixo] .insIc [data-i=baixo],:root:not([data-ins]) .insIc [data-i=kbd]{display:block}
+.insIc .ic{display:none}:root[data-ins=kbd] .insIc [data-i=kbd],:root[data-ins=vio] .insIc [data-i=vio],:root[data-ins=gui] .insIc [data-i=gui],:root[data-ins=voz] .insIc [data-i=voz],:root[data-ins=baixo] .insIc [data-i=baixo],:root:not([data-ins]) .insIc [data-i=kbd]{display:block}
 .insT{display:grid;line-height:1.15;overflow:hidden}.insT .iN{font:700 15px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .insT .iS{font:600 12px Inter,sans-serif;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .recz:has(#recX:not([hidden])) :is(#insB,#ajB){display:none}
@@ -434,6 +438,18 @@ html.vin,html.vin body{background:#0d1217}html.vin body>*:not(#vin){visibility:h
 .card .ouK .ouB.ref{box-shadow:inset 0 -7px 0 var(--acc),0 3px 2px #0008}
 .ouK button:disabled{opacity:.55}
 @media(prefers-reduced-motion:reduce){.card .ouK button{transition:none}}
+/* Braço do violão e da guitarra (25/12/2026): 6 cordas × 5 casas; a corda é um risco no fundo do botão (--g = grossura) */
+.ouK.br{--rh:40px;height:auto;gap:0;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(6,var(--rh)) 24px;padding:8px 6px 4px;background:linear-gradient(#4a2f1f,#352013)}
+.card .ouK.br .ouF{position:relative;height:auto;border-radius:0;padding:0;align-items:center;border-right:3px solid #b9b4a6;box-shadow:none;transform:none;
+ background:linear-gradient(#e6dcc0,#a99a72) center/100% var(--g) no-repeat}
+.card .ouK.br .ouF.so{border-right:7px solid #f0e8d2;background-color:#241509}
+.ouF span{display:grid;place-items:center;min-width:34px;height:26px;padding:0 5px;border-radius:13px;font:700 13px Inter,sans-serif;color:#f7ecd9}
+.ouF span{background:#24150a}.ouF:not(.ref):not(.p) .su{visibility:hidden}
+.card .ouK.br .ouF.ref span{background:#f2a65e;color:#1a1208}.card .ouK.br .ouF.p span{background:#fff;color:#1a1208}
+.card .ouK.br .ouF:focus-visible{outline-offset:-3px;outline-color:#f2a65e}
+.ouK.br .nc{font:600 12px/24px Inter,sans-serif;text-align:center;color:#e9d9c0}
+.ouK.br .pt{grid-row:3/5;place-self:center;width:13px;height:13px;border-radius:50%;background:#e9dfc8;opacity:.75;pointer-events:none}
+.ouG.vio svg{width:78px;height:auto;margin-top:2px}.card .ouG.vio button{padding:8px 2px}
 /* Esbarrei: por 2 s, logo acima do teclado */
 .ouEsb{position:absolute;left:8px;right:8px;bottom:calc(100% + 6px);z-index:5;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:14px;overflow:hidden}
 .card .ouEsb button{margin:0 0 0 auto;min-height:44px;border:0;background:var(--acc);color:var(--accon);font-weight:700}
@@ -599,4 +615,5 @@ body[data-aba=menu] #msg{display:none} /* a mensagem é da parte aberta (gravaç
  .ouCard.tre .ouZn{min-height:0;margin-top:6px}
  .ouCard.tre .ouK{--kh:clamp(120px,calc(100vh - 222px),220px);margin:0;border-radius:12px;padding:8px 6px 10px}
  .ouCard.tre .ouMic{min-height:40px}
+ .ouCard.tre .ouK.br{--rh:clamp(26px,calc((100vh - 230px)/6),44px);grid-template-rows:repeat(6,var(--rh));padding:3px 6px}.ouCard.tre .ouK.br .nc{display:none}.ouCard.tre .ouG.vio{grid-template-columns:repeat(6,minmax(0,1fr))}.ouG.vio svg{width:60px}
 }

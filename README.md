@@ -1,6 +1,6 @@
-# Ouvido Fino: teclado, violão, voz e baixo para a partitura
+# Ouvido Fino: teclado, violão, guitarra, voz e baixo para a partitura
 
-Toque teclado (piano, órgão, strings, pad) ou violão perto do microfone, ou envie uma gravação, e a página escreve a cifra numa pauta: andamento, tom, compassos e acordes. O modo Melodia escreve as notas, inclusive várias ao mesmo tempo (as duas mãos do piano, o acorde do fim da frase), com pauta dupla no teclado.
+Toque teclado (piano, órgão, strings, pad) ou violão perto do microfone, ou envie uma gravação, e a página escreve a cifra numa pauta: andamento, tom, compassos e acordes. O modo Melodia escreve as notas, inclusive várias ao mesmo tempo (as duas mãos do piano, o acorde do fim da frase), com pauta dupla no teclado e tablatura no violão e na guitarra. O treino de ouvido pode ser respondido no teclado, no braço do violão ou tocando no instrumento.
 
 Site: https://duhhdragon-arch.github.io/partitura-violao/
 

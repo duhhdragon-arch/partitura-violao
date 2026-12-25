@@ -1,12 +1,13 @@
 // Entrada do app: a tela principal (abas, Ouvir, Cifra/Melodia, transpor, correção de acorde, instrumento) e a
 // inicialização. O resto está nos módulos importados abaixo; o núcleo da análise não toca na tela.
-import {SR,okIns,st,prof,BPS,trEsc,teclado,pautaDe,melGrand} from './estado.js';
+import {SR,okIns,st,prof,BPS,trEsc,teclado,cordas,temTab,pautaDe,melGrand} from './estado.js';
 import {SH,FL,Q,flatKey,acValido} from './harmonia.js';
 import {frames,latConta,estica} from './dsp.js';
 import {analise} from './analise.js';
 import {$} from './dom.js';
-import {clickAt,demo,kb,pluck,setSeed,TB} from './sintese.js';
-import {render,cifraTxt,escreve,cursor,forma,hearChord,tocaMs,nomeNota} from './pauta.js';
+import {clickAt,demo,kb,pluck,corda,setSeed,TB} from './sintese.js';
+import {render,cifraTxt,escreve,cursor,forma,hearChord,tocaMs,nomeNota,tabNota} from './pauta.js';
+import {CORDAS,naCorda,tabDe} from './braco.js'; // violão e guitarra: casas e tablatura
 import {R,RF,recStart,recCancel,recStop,pvStop,PV} from './gravar.js';
 import {gvList,gvNovo,gvMeta,gvAbrir} from './guardar.js';
 import {LP,notch,lpOnset,lpExporta,CT,lpCalT} from './looper.js';
@@ -33,10 +34,12 @@ function analiseAuto(){st.autoLeu=null;if(st.ins!='auto'||!st.grid||st.grid.met|
  if(Math.abs(b.bpm-g)<Math.abs(a.bpm-g)-1)st.autoLeu='ataque';else{st.A=a;st.autoLeu='sustentado'}}
 // Notas guardadas (IndexedDB) são conferidas antes de usar
 const FIGS=[.5,1,1.5,2,3,4];
+// Cordas escolhidas na tablatura: só {altura da nota: corda 0 a 5}
+function cdValida(cd,ms){if(!cd||typeof cd!='object')return{};const r={};for(const m of ms)if(Object.prototype.hasOwnProperty.call(cd,m)&&Number.isInteger(cd[m])&&cd[m]>=0&&cd[m]<=5)r[m]=cd[m];return Object.keys(r).length?{cd:r}:{}}
 function ntValida(nt,n){if(!Array.isArray(nt)||!nt.every(Array.isArray))return null;
  const ok=o=>o&&Number.isFinite(o.pos)&&o.pos>=0&&o.pos<4&&FIGS.includes(o.dur)&&Array.isArray(o.ms)&&o.ms.length>0&&o.ms.length<=12&&o.ms.every(m=>Number.isInteger(m)&&m>=12&&m<=120)&&(o.sf===undefined||o.sf===0||o.sf===1);
  if(!nt.every(b=>b.length<=64&&b.every(ok)))return null;
- return{nt:nt.map(b=>b.map(o=>{const ms=[...o.ms].sort((a,c)=>a-c);return{pos:o.pos,dur:o.dur,m:ms[ms.length-1],ms,...(o.sf!==undefined?{sf:o.sf}:{}),...(o.ed?{ed:true}:{})}})),n:Math.max(1,n|0)}}
+ return{nt:nt.map(b=>b.map(o=>{const ms=[...o.ms].sort((a,c)=>a-c);return{pos:o.pos,dur:o.dur,m:ms[ms.length-1],ms,...(o.sf!==undefined?{sf:o.sf}:{}),...(o.ed?{ed:true}:{}),...cdValida(o.cd,ms)}})),n:Math.max(1,n|0)}}
 
 // ---- Melodia com IA: Basic Pitch (Spotify, Apache-2.0) lê várias notas ao mesmo tempo (as duas mãos do piano, o acorde no fim da frase).
 // Os ~2 MB (TensorFlow.js + modelo, em bp/) só são baixados quando a Melodia é aberta, e o áudio não sai do aparelho.
@@ -80,9 +83,9 @@ async function loadMidi(file){
  const bp=notasBP(ns);vaiFolha();gvNovo(x,false,bp);
  run(x,{bp,msg:`Pronto. ${ns.length} notas lidas do arquivo MIDI, exatas (sem adivinhar pelo som). Na Melodia aparecem as notas; confira os acordes ouvindo.`})}
 // Som das notas no timbre escolhido (violão: corda pinçada), com a força de cada uma. Só para a análise e o Ouvir.
-function somDasNotas(ns){const fim=Math.max(...ns.map(n=>n.t+n.d)),x=new Float32Array(Math.ceil((fim+1.5)*SR)),I=st.ins=='violao'?'violao':TB[st.ins]?st.ins:'piano';
+function somDasNotas(ns){const fim=Math.max(...ns.map(n=>n.t+n.d)),x=new Float32Array(Math.ceil((fim+1.5)*SR)),I=cordas()?st.ins:TB[st.ins]?st.ins:'piano';
  for(const n of ns){const t0=Math.round(n.t*SR),dur=Math.max(Math.round(n.d*SR),Math.round(.05*SR)),amp=.04+.16*n.v;
-  if(I=='violao')pluck(x,t0,n.m,dur+Math.round(.3*SR),amp*1.5);else kb(x,t0,n.m,dur,amp,I)}
+  if(I=='violao')pluck(x,t0,n.m,dur+Math.round(.3*SR),amp*1.5);else if(I=='guitarra')corda(x,t0,n.m,dur+Math.round(.3*SR),amp*1.5,I);else kb(x,t0,n.m,dur,amp,I)}
  let mx=0;for(const v of x)mx=Math.max(mx,Math.abs(v));if(mx>0){const g=.5/mx;for(let i=0;i<x.length;i++)x[i]*=g}return x}
 
 // o (opcional, ao reabrir uma gravação guardada): {lagMul, ch (acordes por compasso, com as correções), ed, nt (notas), ned, msg}
@@ -94,10 +97,10 @@ function run(x,o){st.buf=x;st.ntSalvo=o?ntValida(o.nt,o.ned):null;$("shr").disab
   if(o&&Array.isArray(o.ch)&&o.ch.length==st.A.bars.length&&o.ch.every(Array.isArray)){st.A.bars.forEach((b,i)=>{b.ch=o.ch[i].filter(c=>c&&Number.isInteger(c.pos)&&c.pos>=0&&c.pos<st.bpb).map(c=>({pos:c.pos,t:acValido(c.t),...(c.ed?{ed:true}:{}),...(c.solo?{solo:true}:{})}))});st.edits=Math.max(1,o.ed|0);render()}
   $('msg').textContent=o&&o.msg||'Pronto. Confira ouvindo: o compasso que está tocando fica destacado.';escreve();melodiaIA()},30)}
 
-const subNote=()=>prof().clef=='g8'?'violão soa uma oitava abaixo do escrito':st.ins=='voz'?'voz · voz grave é escrita uma oitava acima':st.ins=='baixo'?'baixo soa uma oitava abaixo do escrito':st.ins=='auto'?'teclado, timbre automático · soa como está escrito':prof().n.toLowerCase()+' · teclado soa como está escrito';
+const subNote=()=>prof().clef=='g8'?prof().n.toLowerCase()+' soa uma oitava abaixo do escrito':st.ins=='voz'?'voz · voz grave é escrita uma oitava acima':st.ins=='baixo'?'baixo soa uma oitava abaixo do escrito':st.ins=='auto'?'teclado, timbre automático · soa como está escrito':prof().n.toLowerCase()+' · teclado soa como está escrito';
 function setSub(pre){st.pre=pre;$('sub').textContent=pre+subNote();$('subM').textContent=$('sub').textContent} // na tela, o subtítulo fica no Mais (subM); o #sub só sai na impressão
 
-function showDemo(){$('ttl').textContent=st.ins=='voz'?'Exemplo: melodia cantada':st.ins=='baixo'?'Exemplo: linha de baixo em C – Am – F – G':'Exemplo: C – Am – F – G'+(st.ins=='violao'?'':' · '+(st.ins=='auto'?'Piano':prof().n));st.demo=true;st.gravado=false;st.grid=null;st.gidP=null;setSub('gravação de demonstração gerada aqui mesmo · ');run(demo())}
+function showDemo(){$('ttl').textContent=st.ins=='voz'?'Exemplo: melodia cantada':st.ins=='baixo'?'Exemplo: linha de baixo em C – Am – F – G':'Exemplo: C – Am – F – G'+(cordas()?st.ins=='guitarra'?' · Guitarra':'':' · '+(st.ins=='auto'?'Piano':prof().n));st.demo=true;st.gravado=false;st.grid=null;st.gidP=null;setSub('gravação de demonstração gerada aqui mesmo · ');run(demo())}
 
 // Ouvir, com velocidade (12/12/2026, ideia 16: "tocar mais devagar sem mudar o tom", para tirar música de ouvido).
 // st.vel = 1 / 0,85 / 0,7 / 0,5 (não é guardado: abrir o app sempre volta a 100%, para ninguém estranhar a música lenta).
@@ -154,9 +157,13 @@ $('f').addEventListener('click',e=>{if(st.gravado&&!confirm('Abrir um arquivo tr
 
 $('play').addEventListener('click',play);
 // Cifra/Melodia aparece na Folha e também na aba Gravar (tio, 29/11/2026: precisa escolher antes de gravar). A escolha fica no aparelho.
-const modoUI=()=>{for(const[c,m]of[['mC','mM']]){$(c).setAttribute('aria-pressed',st.mode=='cifra');$(m).setAttribute('aria-pressed',st.mode=='melodia')}};
+const modoUI=()=>{for(const[c,m]of[['mC','mM']]){$(c).setAttribute('aria-pressed',st.mode=='cifra');$(m).setAttribute('aria-pressed',st.mode=='melodia'&&!temTab())}
+ const t=$('mT');t.hidden=!cordas();t.setAttribute('aria-pressed',temTab())};
+// Tablatura (25/12/2026): a Melodia com as 6 cordas embaixo; só aparece com violão ou guitarra. A escolha fica no aparelho.
+const setTab=on=>{st.tab=on;try{localStorage.setItem('partitura.tab',on?'1':'0')}catch(e){}};
+$('mT').addEventListener('click',()=>{setTab(true);setMode('melodia')});
 const setMode=m=>{st.mode=m;if(m=='melodia'&&BPS.fail=='rede')BPS.fail=false;modoUI();try{localStorage.setItem('partitura.mode',m)}catch(e){}$('msg').textContent=m=='cifra'&&st.ins=='voz'?'A voz sozinha não tem acordes: para escrever um, toque no tempo onde ele entra.':'';render();melodiaIA()};
-for(const[c,m]of[['mC','mM']]){$(c).addEventListener('click',()=>setMode('cifra'));$(m).addEventListener('click',()=>setMode('melodia'))}
+for(const[c,m]of[['mC','mM']]){$(c).addEventListener('click',()=>setMode('cifra'));$(m).addEventListener('click',()=>{if(cordas())setTab(false);setMode('melodia')})}
 modoUI();
 $('tD').addEventListener('click',()=>{st.tr--;render()});$('tU').addEventListener('click',()=>{st.tr++;render()});
 // Refazer a análise apaga as correções manuais: pergunta antes
@@ -170,9 +177,9 @@ const ro=new ResizeObserver(()=>render());ro.observe($('score'));
 document.fonts&&document.fonts.ready.then(render);
 // Troca de instrumento: refaz a demo, ou reanalisa a gravação atual com o novo perfil. A escolha fica salva no aparelho.
 function setIns(k){if(!okIns(k)||(st.buf&&!st.demo&&k!=st.ins&&!keepEdits()))return;st.ins=k;if(teclado(k))st.lastKb=k;try{localStorage.setItem('partitura.ins',k)}catch(e){}
- const kbd=teclado(k);document.documentElement.dataset.ins=kbd?'kbd':k=='voz'||k=='baixo'?k:'vio';$('iV').setAttribute('aria-pressed',k=='violao');$('iT').setAttribute('aria-pressed',kbd);$('iVz').setAttribute('aria-pressed',k=='voz');$('iBx').setAttribute('aria-pressed',k=='baixo');timUI();
+ const kbd=teclado(k);document.documentElement.dataset.ins=kbd?'kbd':k=='voz'||k=='baixo'?k:k=='guitarra'?'gui':'vio';$('iG').setAttribute('aria-pressed',k=='guitarra');$('iV').setAttribute('aria-pressed',k=='violao');$('iT').setAttribute('aria-pressed',kbd);$('iVz').setAttribute('aria-pressed',k=='voz');$('iBx').setAttribute('aria-pressed',k=='baixo');timUI();modoUI();
  // Voz e Baixo: uma nota por vez, o que interessa é escrever as notas (a Cifra continua a um toque)
- if(!kbd&&k!='violao'&&st.mode!='melodia'){st.mode='melodia';modoUI();try{localStorage.setItem('partitura.mode','melodia')}catch(e){}}
+ if(!kbd&&!cordas(k)&&st.mode!='melodia'){st.mode='melodia';modoUI();try{localStorage.setItem('partitura.mode','melodia')}catch(e){}}
  document.querySelectorAll('#tim button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==k));
  if(!st.buf)return;if(st.demo){showDemo();return}
  stop();setSub(st.pre);$('msg').textContent='Analisando…';setTimeout(()=>{st.F=frames(st.buf);analyse();gvMeta();$('msg').textContent='Pronto. Reanalisado como '+prof().n+'.'},30)}
@@ -182,10 +189,10 @@ const TIM={a:false},TIMN={auto:'timbre auto',piano:'piano',orgao:'órgão',strin
 function timUI(){const kbd=teclado(st.ins);$('tim').hidden=!kbd||!TIM.a;$('iT').setAttribute('aria-expanded',kbd&&TIM.a);$('iTs').textContent=TIMN[kbd?st.ins:st.lastKb]||TIMN.auto;insUI()}
 // Botão do instrumento ao lado do Gravar (22/12/2026): o ícone e o nome do escolhido; no teclado, o timbre embaixo.
 // O ícone é o do instrumento escolhido, pelo CSS (:root[data-ins]); aqui só os textos.
-const INSN={iT:'Teclado',iV:'Violão',iVz:'Voz',iBx:'Baixo'};
-function insUI(){const k=teclado(st.ins)?'iT':st.ins=='violao'?'iV':st.ins=='voz'?'iVz':'iBx',t=k=='iT'?$('iTs').textContent:'';
+const INSN={iT:'Teclado',iV:'Violão',iG:'Guitarra',iVz:'Voz',iBx:'Baixo'};
+function insUI(){const k=teclado(st.ins)?'iT':st.ins=='violao'?'iV':st.ins=='guitarra'?'iG':st.ins=='voz'?'iVz':'iBx',t=k=='iT'?$('iTs').textContent:'';
  $('insN').textContent=INSN[k];$('insS').textContent=t;$('insS').hidden=!t;$('insB').setAttribute('aria-label','Instrumento: '+INSN[k]+(t?', '+t:''))}
-$('iV').addEventListener('click',()=>setIns('violao'));$('iVz').addEventListener('click',()=>setIns('voz'));$('iBx').addEventListener('click',()=>setIns('baixo'));
+$('iV').addEventListener('click',()=>setIns('violao'));$('iG').addEventListener('click',()=>setIns('guitarra'));$('iVz').addEventListener('click',()=>setIns('voz'));$('iBx').addEventListener('click',()=>setIns('baixo'));
 $('iT').addEventListener('click',()=>{if(teclado(st.ins)){TIM.a=!TIM.a;timUI()}else setIns(st.lastKb)});
 document.querySelectorAll('#tim button').forEach(b=>b.addEventListener('click',()=>{TIM.a=false;setIns(b.dataset.t);timUI()}));
 // Folhas que sobem de baixo (22/12/2026, Partitura mais limpa): instrumento, Ajustes, Praticar, Levar a música e Mais.
@@ -239,11 +246,11 @@ $('score').addEventListener('keydown',e=>{const h=hitOf(e);if(h&&!h.classList.co
 // ---- Correção de nota da Melodia (05/12/2026, ideia 4 da lista; o tio: a IA às vezes erra uma nota). Toque na nota:
 // sobe/desce ½ tom ou oitava, ouve e aplica, ou apaga. Num acorde, escolhe antes qual nota dele. NK.ms em altura real.
 // 14/12/2026: também a duração (NK.dur) e nota nova (NK.novo = {pos, sf}: tocar num espaço vazio da pauta; só entra ao Aplicar).
-const NK={b:0,n:0,h:0,ms:[],m0:[],dur:1,d0:1,pos:0,pa:0,novo:null};
+const NK={b:0,n:0,h:0,ms:[],m0:[],dur:1,d0:1,pos:0,pa:0,novo:null,cd:{},cd0:'',au:[]};
 const SOLF=['Dó','Dó♯','Ré','Ré♯','Mi','Fá','Fá♯','Sol','Sol♯','Lá','Lá♯','Si'],SOLB=['Dó','Ré♭','Ré','Mi♭','Mi','Fá','Sol♭','Sol','Lá♭','Lá','Si♭','Si'];
 function openNota(b,n){const nt=st.A&&st.A.bars[b]&&st.A.bars[b].notes[n];if(!nt)return;
  if(BPS.busy){$('msg').textContent='Espere o leitor de notas terminar para corrigir.';return}
- NK.b=b;NK.n=n;NK.ms=[...(nt.ms||[nt.m])];NK.m0=[...NK.ms];NK.h=NK.ms.length-1;NK.dur=NK.d0=nt.dur;NK.pos=nt.pos;NK.pa=pautaDe(nt,melGrand());NK.novo=null;
+ NK.b=b;NK.n=n;NK.ms=[...(nt.ms||[nt.m])];NK.m0=[...NK.ms];NK.h=NK.ms.length-1;NK.dur=NK.d0=nt.dur;NK.pos=nt.pos;NK.pa=pautaDe(nt,melGrand());NK.novo=null;NK.cd={...nt.cd};NK.cd0=JSON.stringify(NK.cd);NK.au=temTab()?tabNota(b,n):[];
  $('nkT').textContent=`Compasso ${b+1} · tempo ${Math.floor(nt.pos)+1}${nt.pos%1?' e meio':''}`;nkSync();$('nk').returnValue='';$('nk').showModal()}
 // Nota nova: o tempo vem da posição do toque (meio em meio tempo) e a altura da linha ou espaço tocado (nota natural, como
 // escrita; ½ tom na janela). Se já começa uma nota ali naquela pauta, abre ela.
@@ -254,7 +261,7 @@ function novaNota(h,e){const b=+h.dataset.b,bar=st.A&&st.A.bars[b];if(!bar)retur
  const j=bar.notes.findIndex(o=>o.pos==pos&&pautaDe(o,gr)==pa);if(j>=0){openNota(b,j);return}
  const k=Math.round(+h.dataset.bs+(+h.dataset.y-p.y)*2/8),oc=Math.floor(k/7),w=(oc+1)*12+[0,2,4,5,7,9,11][((k%7)+7)%7];
  const m=Math.max(21,Math.min(108,w-st.tr-trEsc()));
- NK.b=b;NK.n=-1;NK.ms=[m];NK.m0=[];NK.h=0;NK.pos=pos;NK.pa=pa;NK.novo={pos,sf:gr?pa:undefined};NK.dur=NK.d0=0;
+ NK.b=b;NK.n=-1;NK.ms=[m];NK.m0=[];NK.h=0;NK.pos=pos;NK.pa=pa;NK.novo={pos,sf:gr?pa:undefined};NK.dur=NK.d0=0;NK.cd={};NK.cd0='{}';NK.au=[];
  const lim=nkLim();NK.dur=Math.max(...FIGS.filter(f=>f<=Math.min(1,lim)));
  $('nkT').textContent=`Nova nota · compasso ${b+1} · tempo ${Math.floor(pos)+1}${pos%1?' e meio':''}`;nkSync();$('nk').returnValue='';$('nk').showModal();tocaMs([m+st.tr])}
 // Até onde a nota pode durar: a próxima nota da mesma pauta, ou o fim do compasso
@@ -264,8 +271,13 @@ function nkSync(){const fl=flatKey(st.A.key),m=NK.ms[NK.h],w=m+st.tr+trEsc(),ac=
  $('nkN').textContent=nomeNota(m,fl);$('nkS').textContent=(fl?SOLB:SOLF)[((w%12)+12)%12];
  $('nkDel').textContent=ac?'Apagar esta nota':'Apagar nota';$('nkDel').hidden=!!NK.novo&&!ac;
  const lim=nkLim();document.querySelectorAll('#nkD button').forEach(x=>{const f=+x.dataset.f;x.disabled=f>lim+1e-9;x.setAttribute('aria-pressed',f==NK.dur)});
- $('nkAdd').disabled=NK.ms.length>=6;
+ $('nkAdd').disabled=NK.ms.length>=6;nkCorda(m);
  document.querySelectorAll('#nkP button').forEach(x=>{const v=m+ +x.dataset.d;x.disabled=v<21||v>108})}
+// Em qual corda tocar (só com a tablatura na tela): "Automática" ou uma das cordas em que a nota existe. NK.cd = {altura: corda}
+function nkCorda(m){const w=$('nkCw');w.hidden=!temTab();if(w.hidden)return;const so=NK.cd[m],au=so==null?NK.au.find(t=>t.m==m):null;let h=`<button type="button" data-c="" aria-pressed="${so==null}">Automática${au?` <small>${6-au.c}ª corda, casa ${au.f}</small>`:''}</button>`;
+ for(let c=5;c>=0;c--){const f=naCorda(m+st.tr,c);if(f>=0)h+=`<button type="button" data-c="${c}" aria-pressed="${so===c}">${6-c}ª corda <small>${f?'casa '+f:'solta'}</small></button>`}
+ $('nkC').innerHTML=h} // só números
+$('nkC').addEventListener('click',e=>{const x=e.target.closest('button[data-c]');if(!x)return;const m=NK.ms[NK.h],c=x.dataset.c;if(c==='')delete NK.cd[m];else NK.cd[m]=+c;nkSync()});
 const nkOuve=()=>tocaMs(NK.ms.map(m=>m+st.tr));
 $('nkH').addEventListener('click',e=>{const x=e.target.closest('button[data-h]');if(x){NK.h=+x.dataset.h;nkSync();tocaMs([NK.ms[NK.h]+st.tr])}});
 $('nkP').addEventListener('click',e=>{const x=e.target.closest('button[data-d]');if(!x||x.disabled)return;NK.ms[NK.h]+=+x.dataset.d;nkSync();nkOuve()});
@@ -274,12 +286,14 @@ $('nkD').addEventListener('click',e=>{const x=e.target.closest('button[data-f]')
 // Nota junto: uma terça maior acima da mais aguda (ou abaixo da mais grave, se não couber); depois é só subir/descer
 $('nkAdd').addEventListener('click',()=>{const hi=Math.max(...NK.ms),lo=Math.min(...NK.ms),m=hi+4<=108?hi+4:lo-3;if(m<21||NK.ms.includes(m))return;NK.ms.push(m);NK.h=NK.ms.length-1;nkSync();nkOuve()});
 $('nk').addEventListener('close',()=>{const v=$('nk').returnValue,bar=st.A&&st.A.bars[NK.b],nt=bar&&(NK.novo?{}:bar.notes[NK.n]);if(!nt||(v!='ok'&&v!='del'))return;
- if(v=='del')NK.ms.splice(NK.h,1);else if(NK.ms.join()==NK.m0.join()&&NK.dur==NK.d0)return;
- const ms=[...new Set(NK.ms)].sort((a,c)=>a-c);
- if(NK.novo){if(!ms.length)return;bar.notes.push({pos:NK.novo.pos,dur:NK.dur,m:ms[ms.length-1],ms,ed:true,...(NK.novo.sf!==undefined?{sf:NK.novo.sf}:{})});bar.notes.sort((a,c)=>a.pos-c.pos)}
- else if(!ms.length)bar.notes.splice(NK.n,1);else Object.assign(nt,{ms,m:ms[ms.length-1],dur:NK.dur,ed:true});
+ for(const k of Object.keys(NK.cd))if(!NK.ms.includes(+k))delete NK.cd[k]; // mudou a altura: a corda escolhida não vale mais
+ const soCd=v=='ok'&&!NK.novo&&NK.ms.join()==NK.m0.join()&&NK.dur==NK.d0;if(soCd&&JSON.stringify(NK.cd)==NK.cd0)return;
+ if(v=='del')NK.ms.splice(NK.h,1);
+ const cd=Object.keys(NK.cd).length?{...NK.cd}:undefined,ms=[...new Set(NK.ms)].sort((a,c)=>a-c);
+ if(NK.novo){if(!ms.length)return;bar.notes.push({pos:NK.novo.pos,dur:NK.dur,m:ms[ms.length-1],ms,ed:true,...(cd?{cd}:{}),...(NK.novo.sf!==undefined?{sf:NK.novo.sf}:{})});bar.notes.sort((a,c)=>a.pos-c.pos)}
+ else if(!ms.length)bar.notes.splice(NK.n,1);else{Object.assign(nt,{ms,m:ms[ms.length-1],dur:NK.dur});if(!soCd)nt.ed=true;if(cd)nt.cd=cd;else delete nt.cd}
  st.nedits++;st.ntSalvo={nt:st.A.bars.map(b=>b.notes.map(o=>({...o,ms:[...(o.ms||[o.m])]}))),n:st.nedits};render();gvMeta();
- $('msg').textContent=v=='del'?'Nota apagada.':NK.novo?'Nota acrescentada. Ela fica colorida e guardada com a gravação.':'Nota corrigida. As corrigidas ficam coloridas e ficam guardadas com a gravação.'});
+ $('msg').textContent=v=='del'?'Nota apagada.':soCd?'Corda trocada na tablatura. A escolha fica guardada com a gravação.':NK.novo?'Nota acrescentada. Ela fica colorida e guardada com a gravação.':'Nota corrigida. As corrigidas ficam coloridas e ficam guardadas com a gravação.'});
 
 // ---- Imprimir / PDF: a folha é redesenhada na largura do papel A4 e volta ao normal depois
 $('print').addEventListener('click',()=>window.print());

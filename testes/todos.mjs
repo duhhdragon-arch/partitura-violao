@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const LISTA = [['teste9.mjs'], ['teste3.js', 'index.html'], ['teste22.mjs'], ['teste27.mjs'], ['teste24.mjs'], ['teste33.mjs'],
+const LISTA = [['teste9.mjs'], ['teste37.mjs'], ['teste3.js', 'index.html'], ['teste22.mjs'], ['teste27.mjs'], ['teste24.mjs'], ['teste33.mjs'],
   ['teste2.js', 'index.html'], ['teste4.js', 'index.html', 'violao,piano,orgao,strings,pad']];
 let falhas = 0;
 for (const [arq, ...args] of LISTA) {

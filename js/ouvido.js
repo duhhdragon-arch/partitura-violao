@@ -15,9 +15,11 @@
 // das rodadas e a estatística dos erros, ver "Histórico e padrões"). O microfone só liga com o botão e desliga ao sair da aba, com a página
 // no fundo ou no fim da rodada.
 import {$} from './dom.js';
-import {SR,st} from './estado.js';
+import {SR,st,cordas} from './estado.js';
+import {CORDAS,BR_N,bracoJanela,bracoOitava} from './braco.js';
+import {forma,svgViolao} from './pauta.js';
 import {SH,FL} from './harmonia.js';
-import {kb,pluck} from './sintese.js';
+import {kb,corda} from './sintese.js';
 import {yin} from './dsp.js';
 import {pedeMic,R,pvStop} from './gravar.js';
 import {PG_LEV,PG_BMIN,PG_BMAX,pgSorteia,pgSorteiaFoco,pgFocoPool,pgVozes,pgToca,pgPronto,pgTocaPronto,pgBatCiclo,pgLev,pgBpm} from './progr.js';
@@ -45,6 +47,10 @@ export const OU_NIVEIS={int:['2ª e 3ª maiores, 4ª, 5ª e oitava, subindo','To
  fra:['4 notas vizinhas da escala','4 ou 5 notas, saltos pequenos','5 notas, saltos maiores'],
  prog:['4 acordes com I, IV e V','4 acordes com I, ii, IV, V e vi','4 acordes com os 6 do tom: I ii iii IV V vi']};
 export const OU={tela:'ini',tg:0,aj:false,hb:false,nvs:{int:0,fra:0,prog:0},foco:null,dia:null,pgTk:0,ex:'int',nv:0,alvo:null,ton:0,resp:[],erros:0,feito:false,ok:false,n:0,ac:0,tt:0,mic:false,surdo:0,cand:null,ult:null,sil:0,toca:null,som:-1,dc:null,tms:[],lev:'pop',bpm:pgLev('pop').bpm,bat:true,fakeIn:null};
+// Onde a pessoa responde na tela, e com que som (25/12/2026, quem aprende violão: "aparece o teclado"): 'kbd', 'violao' ou
+// 'guitarra'. OU.re = escolha guardada (partitura.responder); sem escolha, o instrumento da Partitura.
+const OU_RE=['kbd','violao','guitarra'];OU.re=(()=>{try{const v=localStorage.getItem('partitura.responder');return OU_RE.includes(v)?v:null}catch(e){return null}})();
+const ouIns=()=>OU.re||(cordas()?st.ins:'kbd'),ouCor=()=>ouIns()!='kbd';
 const ouRnd=n=>Math.floor(Math.random()*n),ouPc=m=>((m%12)+12)%12;
 // Sorteio. Intervalos: 1ª nota de G3 a G4 (região confortável para tocar e ouvir); frases: tônica de G3 a E4;
 // progressões: graus, pelas sequências do progr.js (o tom é sorteado à parte, em ouNovo).
@@ -67,8 +73,8 @@ const ouCod=i=>OU.ex=='prog'?OU.alvo[i]:ouPc(OU.alvo[i]);
 // ---- Som: piano sintetizado (no violão, a corda); cada passo é uma nota ou um acorde
 // surdo: até quando o microfone não escuta (o som do próprio app volta pela caixa); padrão: até o fim do som
 export function ouToca(passos,gap,surdo){try{ouCala();st.ctx=st.ctx||new AudioContext();st.ctx.resume();
- const vio=st.ins=='violao',dur=Math.round(gap*.95*SR),x=new Float32Array(Math.round((gap*passos.length+1.2)*SR));
- passos.forEach((p,i)=>{const t0=Math.round(i*gap*SR),ms=Array.isArray(p)?p:[p];ms.forEach((m,j)=>vio?pluck(x,t0+j*Math.round(.02*SR),m,dur,.3):kb(x,t0,m,dur,.25/Math.sqrt(ms.length),'piano'))});
+ const vio=ouCor(),tim=ouIns(),dur=Math.round(gap*.95*SR),x=new Float32Array(Math.round((gap*passos.length+1.2)*SR));
+ passos.forEach((p,i)=>{const t0=Math.round(i*gap*SR),ms=Array.isArray(p)?p:[p];ms.forEach((m,j)=>vio?corda(x,t0+j*Math.round(.02*SR),m,dur+Math.round(.12*SR),.3,tim):kb(x,t0,m,dur,.25/Math.sqrt(ms.length),'piano'))});
  let mx=0;for(const v of x)mx=Math.max(mx,Math.abs(v));if(mx>0)for(let i=0;i<x.length;i++)x[i]*=.5/mx;
  const b=st.ctx.createBuffer(1,x.length,SR);b.copyToChannel(x,0);const s=st.ctx.createBufferSource();s.buffer=b;s.connect(st.ctx.destination);s.start();OU.toca=s;
  OU.surdo=performance.now()+(surdo??x.length/SR*1000+250);OU.cand=null;OU.ult=null}catch(e){}}
@@ -80,7 +86,7 @@ const ouTocando=()=>!!(OU.toca&&OU.toca.prog);
 // e o microfone já está surdo. Se parar, trocar de exercício ou pedir outra antes de ficar pronto, esta não toca (OU.pgTk).
 // Sem OfflineAudioContext (navegador muito antigo), toca ao vivo como antes.
 async function ouTocaProg(){let c;try{ouCala();c=st.ctx=st.ctx||new AudioContext();c.resume()}catch(e){return}
- const tk=OU.pgTk,vz=pgVozes(OU.alvo.map(g=>({r:ouPc(OU.ton+OU_GR[g].iv),mi:OU_GR[g].mi}))),op={lev:OU.lev,bpm:OU.bpm,bat:OU.bat,vio:st.ins=='violao'};
+ const tk=OU.pgTk,vz=pgVozes(OU.alvo.map(g=>({r:ouPc(OU.ton+OU_GR[g].iv),mi:OU_GR[g].mi}))),op={lev:OU.lev,bpm:OU.bpm,bat:OU.bat,vio:ouCor()&&ouIns()};
  OU.toca={prog:true,stop(){}};OU.surdo=performance.now()+6e4;OU.cand=null;OU.ult=null;ouUI();
  let pr=null;try{if(typeof OfflineAudioContext=='function')pr=await pgPronto(c.sampleRate,vz,op)}catch(e){pr=null}
  if(tk!==OU.pgTk)return; // parou ou mudou enquanto preparava
@@ -139,7 +145,9 @@ const ouChave=()=>OU.ex+OU.nv;
 // Aproveitamento: acertos ÷ tentativas (cada resposta completa é uma tentativa)
 export const ouPct=()=>OU.tt?Math.round(100*OU.ac/OU.tt):null;
 const ouAp=()=>{const p=ouPct();return p==null?'–':p+'%'};
-function ouGraus(){const g=$('ouG'),P=ouPool();g.innerHTML=P.map(i=>`<button type="button" data-g="${i}">${OU_GR[i].n}<small>${OU.alvo?ouAcNome(i):''}</small></button>`).join('')}
+// No violão e na guitarra, cada botão traz o desenho do acorde (as formas do quadro "Acordes desta música")
+const ouForma=i=>[ouPc(OU.ton+OU_GR[i].iv),OU_GR[i].mi],ouAcSom=i=>ouCor()?forma(...ouForma(i)).f.map((f,c)=>f<0?null:CORDAS[c]+f).filter(m=>m!==null):ouAcMs(i);
+function ouGraus(){const g=$('ouG'),P=ouPool(),v=ouCor()&&!!OU.alvo;OU.gIns=ouIns();g.classList.toggle('vio',v);g.innerHTML=P.map(i=>`<button type="button" data-g="${i}">${OU_GR[i].n}<small>${OU.alvo?ouAcNome(i):''}</small>${v?svgViolao(...ouForma(i)):''}</button>`).join('')}
 // ---- Duas telas (20/12/2026, o autor: "muita coisa num aplicativo só?"; maquete aprovada por ele): 'ini' = escolher
 // (treino do dia, os três exercícios, a semana) e 'tre' = treinar (só o exercício; nível e ritmo em Ajustes). Recarregar
 // volta a 'ini'. Voltar no meio de uma rodada não a perde: o cartão do mesmo exercício continua de onde parou.
@@ -167,6 +175,8 @@ function ouIni(){for(const e of OU_EX){const n=e==OU.ex&&!OU.dia&&!OU.foco?OU.nv
   l.textContent='DSTQQSS'[new Date(d+'T12:00Z').getUTCDay()];b.textContent=f?'✓':+d.slice(8);b.className=f?'on':d==OU_PL.fg?'fg':'';x.className=i?'':'hj';x.append(l,b);g.append(x)}
  g.setAttribute('aria-label',`Treinou em ${c} dos últimos 7 dias`)}
 export function ouUI(){const pr=OU.ex=='prog',tre=OU.tela=='tre',zn=$('ouZn'),fz=!!zn.contains?.(document.activeElement);
+ if(pr?OU.gIns!==ouIns():OU.kIns!==ouIns())pr?ouGraus():ouTeclas(); // trocou o instrumento na Partitura
+ document.querySelectorAll('#ouRe button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r==ouIns()));
  $('ouCd').classList.toggle('tre',tre);$('ouTop').hidden=$('ouT').hidden=!tre;$('ouI').hidden=tre;ouIni();$('ouTt').textContent=OU_NIVEIS_N[OU.ex];
  document.querySelectorAll('#ouNv button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n==OU.nv)); // trocar recomeça a rodada
  $('ouNvI').textContent=OU.foco?`Treino dos erros: só ${pr?ouPool().map(i=>OU_GR[i].n).join(', ').replace(/, ([^,]*)$/,' e $1'):ouParN(OU.ex,OU.foco.a,OU.foco.b,' e ')}`:`${ouNvN[OU.nv]}: ${OU_NIVEIS[OU.ex][OU.nv]}`;ouFaixa();ouDiaUI();$('ouNd').hidden=!!OU.dia;
@@ -392,7 +402,15 @@ export function ouJanela(lo,hi,N=OU_BR){const a=ouWi(lo),z=ouWz(hi);for(const pr
 export function ouJanelaN(lo,hi,larg){if(larg)return{w:ouJanela(lo,hi),n:OU_BR};const a=ouWi(lo),z=ouWz(hi),n0=Math.min(OU_BR,Math.max(OU_KMIN,z-a+1));
  for(let n=n0;n<=Math.min(OU_BR,n0+2);n++)for(const pr of[0,3])for(let w=a;w>=z-n+1;w--)if(((w%7)+7)%7==pr)return{w,n};return{w:Math.max(z-n0+1,a-1),n:n0}}
 const ouLarg=()=>{const w=$('ouCd')?.clientWidth||globalThis.innerWidth||1000;return w>=OU_KLARG};
-export function ouTeclas(){const k=$('ouK');if(!k)return;const a=OU.alvo&&OU.ex!='prog'?OU.alvo:[60,67],{w:w0,n}=ouJanelaN(Math.min(...a),Math.max(...a),ouLarg());
+// Braço do violão (25/12/2026): 6 cordas (a 1ª, fina, em cima, como na tablatura) × 5 casas. Botões com o mesmo data-m do
+// teclado, então toque, Esbarrei e conferência são os de sempre. A mesma nota pode aparecer em dois lugares: os dois valem.
+function ouBraco(k){if(OU.alvo&&OU.ex!='prog')OU.alvo=bracoOitava(OU.alvo);const w=bracoJanela(OU.alvo&&OU.ex!='prog'?OU.alvo:[60]),id='v'+w;
+ k.classList.add('br');if(OU.kn===id&&k.children?.length){ouMarca();return}OU.kn=id;OU.kw0=null;let h='';
+ for(let c=5;c>=0;c--)for(let f=w;f<w+BR_N;f++){const m=CORDAS[c]+f,pc=ouPc(m),n=OU_SOLF[pc];h+=`<button type="button" class="ouF${f?'':' so'}" data-m="${m}" data-pc="${pc}" style="grid-area:${6-c}/${f-w+1};--g:${(3.6-c*.5).toFixed(1)}px" aria-label="${n} ${Math.floor(m/12)-1}, ${6-c}ª corda, ${f?'casa '+f:'solta'}"><span${n.includes('♯')?' class="su"':''}>${n}</span></button>`}
+ for(let f=w;f<w+BR_N;f++)h+=`<i class="nc" aria-hidden="true" style="grid-area:7/${f-w+1}">${f||'solta'}</i>`;
+ for(let f=Math.max(1,w);f<w+BR_N;f++)if([3,5,7,9,12,15].includes(f))h+=`<i class="pt" aria-hidden="true" style="grid-column:${f-w+1}"></i>`;
+ k.innerHTML=h;ouMarca()} // só números e nomes das tabelas fixas
+export function ouTeclas(){const k=$('ouK');if(!k)return;OU.kIns=ouIns();if(ouCor()){ouBraco(k);return}k.classList?.remove('br');const a=OU.alvo&&OU.ex!='prog'?OU.alvo:[60,67],{w:w0,n}=ouJanelaN(Math.min(...a),Math.max(...a),ouLarg());
  if(OU.kw0===w0&&OU.kn===n&&k.children?.length){ouMarca();return}OU.kw0=w0;OU.kn=n;let h='';
  for(let j=0;j<n;j++){const m=ouWm(w0+j),pc=ouPc(m);h+=`<button type="button" class="ouW" data-m="${m}" data-pc="${pc}" aria-label="${OU_SOLF[pc]} ${Math.floor(m/12)-1}">${OU_SOLF[pc]}</button>`;
   if(j<n-1&&[0,2,5,7,9].includes(pc)){const b=m+1;h+=`<button type="button" class="ouB" data-m="${b}" data-pc="${pc+1}" aria-label="${OU_SOLF[pc+1]} ${Math.floor(b/12)-1}" style="--j:${j+1}"></button>`}}
@@ -400,7 +418,7 @@ export function ouTeclas(){const k=$('ouK');if(!k)return;const a=OU.alvo&&OU.ex!
 function ouMarca(){const r=OU.alvo&&OU.ex!='prog'?OU.alvo[0]:null;document.querySelectorAll('#ouK button').forEach(b=>b.classList.toggle('ref',+b.dataset.m===r))}
 ouTeclas();
 // Virou o celular (ou mudou a janela): mais ou menos teclas
-globalThis.addEventListener?.('resize',()=>{clearTimeout(OU.rz);OU.rz=setTimeout(()=>{if(ouLarg()!=(OU.kn==OU_BR))ouTeclas();ouViraUI()},120)});
+globalThis.addEventListener?.('resize',()=>{clearTimeout(OU.rz);OU.rz=setTimeout(()=>{if(!ouCor()&&ouLarg()!=(OU.kn==OU_BR))ouTeclas();ouViraUI()},120)});
 // Tecla que afunda (.p) e soa no toque (pointerdown), não ao soltar; a resposta continua no click (teclado e testes também)
 const ouSolta=()=>document.querySelectorAll('#ouK .p').forEach(b=>b.classList.remove('p'));
 $('ouK').addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-m]');if(!b||b.disabled)return;b.classList.add('p');OU.pd={b,t:performance.now()};
@@ -427,17 +445,17 @@ $('ouEsbB').addEventListener('click',()=>{const S=OU.esb;if(!S||OU.feito){ouEsbF
 const ouCel=()=>{try{return matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=600}catch(e){return false}};
 const ouTrava=()=>!!(globalThis.screen?.orientation?.lock&&document.documentElement?.requestFullscreen);
 OU.deita=(()=>{try{return localStorage.getItem('partitura.deitar')!=='0'}catch(e){return true}})();
-function ouDeita(on,forca){if(on){if(!(OU.deita||forca)||!ouCel()||!ouTrava())return;const d=document,p=d.fullscreenElement?Promise.resolve():d.documentElement.requestFullscreen({navigationUI:'hide'});
+function ouDeita(on,forca){if(on){if(ouCor())return;if(!(OU.deita||forca)||!ouCel()||!ouTrava())return;const d=document,p=d.fullscreenElement?Promise.resolve():d.documentElement.requestFullscreen({navigationUI:'hide'});
   p.then(()=>screen.orientation.lock('landscape')).then(()=>{OU.deitou=true}).catch(()=>{if(d.fullscreenElement&&!OU.deitou)d.exitFullscreen?.().catch(()=>{})});return}
  if(!OU.deitou)return;OU.deitou=false;try{screen.orientation.unlock()}catch(e){}if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})}
 document.addEventListener?.('fullscreenchange',()=>{if(!document.fullscreenElement)OU.deitou=false});
 // Em pé, no celular, com o teclado na tela: dica para deitar (e o botão, se o aparelho trava a tela)
 function ouViraUI(){const v=$('ouVira');if(!v)return;let pe=false;try{pe=matchMedia('(orientation:portrait)').matches}catch(e){}
- v.hidden=!(ouCel()&&pe&&OU.tela=='tre'&&OU.ex!='prog');$('ouViraB').hidden=!ouTrava();const d=$('ouDeit');d.hidden=!ouCel()||!ouTrava();d.setAttribute('aria-pressed',OU.deita)}
+ v.hidden=!(ouCel()&&pe&&OU.tela=='tre'&&OU.ex!='prog'&&!ouCor());$('ouViraB').hidden=!ouTrava();const d=$('ouDeit');d.hidden=!ouCel()||!ouTrava()||ouCor();d.setAttribute('aria-pressed',OU.deita)}
 $('ouViraB').addEventListener('click',()=>ouDeita(true,true));
 $('ouDeit').addEventListener('click',()=>{OU.deita=!OU.deita;try{localStorage.setItem('partitura.deitar',OU.deita?'1':'0')}catch(e){}if(OU.deita&&OU.tela=='tre')ouDeita(true);else if(!OU.deita)ouDeita(false);ouViraUI()});
 $('ouG').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b||b.disabled)return;const g=+b.dataset.g;if(!OU_GR[g])return;
- if(!ouTocando())ouToca([ouAcMs(g)],.9,900);ouNota(g)});
+ if(!ouTocando())ouToca([ouAcSom(g)],.9,900);ouNota(g)});
 $('ouGo').addEventListener('click',()=>{if(OU.alvo&&!OU.feito)return;ouNovo()});
 $('ouFiN').addEventListener('click',()=>$('ouGo').click());$('ouFiO').addEventListener('click',()=>ouTela('ini'));
 $('ouOuv').addEventListener('click',()=>{if(ouTocando()){ouCala();ouUI()}else ouTocaAlvo()});
@@ -447,6 +465,8 @@ const ouRit=f=>{const t=ouTocando();f();ouSalva();if(t)ouTocaAlvo();else{ouUI();
 $('ouLv').addEventListener('change',e=>ouRit(()=>{const l=pgLev(e.target.value);OU.lev=l.id;OU.bpm=l.bpm})); // entra no andamento sugerido, como na bateria
 $('ouBDn').addEventListener('click',()=>ouBp(OU.bpm-4));$('ouBUp').addEventListener('click',()=>ouBp(OU.bpm+4));$('ouBpm').addEventListener('change',e=>ouBp(e.target.value));
 $('ouBat').addEventListener('click',()=>ouRit(()=>{OU.bat=!OU.bat}));
+$('ouRe').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b||!OU_RE.includes(b.dataset.r)||b.dataset.r==ouIns())return;OU.re=b.dataset.r;try{localStorage.setItem('partitura.responder',OU.re)}catch(e){}
+ ouCala();if(ouCor())ouDeita(false);else if(OU.ex!='prog'||OU.dia)ouDeita(true);ouUI();if(OU.alvo&&!OU.feito)ouTocaAlvo()});
 $('ouDel').addEventListener('click',()=>{if(!OU.feito&&OU.resp.length>1){OU.resp.pop();ouUI()}});
 $('ouMic').addEventListener('click',()=>ouMic(!OU.mic));
 $('ouHz').addEventListener('click',()=>{if(!confirm('Apagar o histórico de rodadas e os padrões de erro de todos os exercícios? Os recordes e os dias seguidos ficam.'))return;OU_PL.h=[];OU_PL.er={};ouSalva();ouUI()});
@@ -465,4 +485,4 @@ ouTroca('ouNv',b=>{const n=+b.dataset.n;OU.nvs[OU.ex]=OU.nv=[0,1,2].includes(n)?
 export const ouPara=()=>{ouDiaPausa();if(OU.toca){ouCala();ouUI()}ouMic(false)}; // ao sair da aba
 if(typeof document!='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.hidden)ouPara()});
 ouGraus();ouUI();
-if(typeof location!='undefined'&&location.hostname=='127.0.0.1')window.__OU={OU,OU_MUS,ouMuV,ouMuAbre,ouTela,get PL(){return OU_PL},ouSeq,ouContaDia,ouHoje,ouMenos,ouDiaTic,ouDiaMs,pgToca,pgPronto,pgTocaPronto,pgBatCiclo,pgVozes,pgSorteia,PG_LEV,ouTocando,ouFoca,ouTrocas,ouPar,ouPadroes,ouLeIv,ouHist,ouSorteia,ouTeclas,ouJanela,ouPct,ouNota,ouLeitura,ouNovo,ouLe,OU_INT,OU_GR,ouAcMs,ouAcNome,ouCroma,ouAcLe};
+if(typeof location!='undefined'&&location.hostname=='127.0.0.1')window.__OU={OU,ouIns,OU_MUS,ouMuV,ouMuAbre,ouTela,get PL(){return OU_PL},ouSeq,ouContaDia,ouHoje,ouMenos,ouDiaTic,ouDiaMs,pgToca,pgPronto,pgTocaPronto,pgBatCiclo,pgVozes,pgSorteia,PG_LEV,ouTocando,ouFoca,ouTrocas,ouPar,ouPadroes,ouLeIv,ouHist,ouSorteia,ouTeclas,ouJanela,ouPct,ouNota,ouLeitura,ouNovo,ouLe,OU_INT,OU_GR,ouAcMs,ouAcNome,ouCroma,ouAcLe};

@@ -9,7 +9,7 @@ import {Q,chName,flatKey} from './harmonia.js';
 
 export const PPQ=480; // tiques por semínima
 // Instrumento General MIDI por perfil (número do programa, 0 a 127): para quem abrir ouvir algo parecido
-export const GM={piano:0,auto:0,orgao:19,strings:48,pad:89,violao:24,voz:52,baixo:33};
+export const GM={piano:0,auto:0,orgao:19,strings:48,pad:89,violao:24,guitarra:27,voz:52,baixo:33};
 
 const vlq=n=>{const b=[n&127];while(n>>=7)b.unshift(128|(n&127));return b};
 const txt=s=>[...new TextEncoder().encode(s)];
