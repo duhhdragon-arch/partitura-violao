@@ -87,10 +87,10 @@ export function lerMidi(dados) {
   return { notas: ok, nome: nome.replace(/[\u0000-\u001f\u007f]/g, '').trim(), cortou };
 }
 
-// Notas do MIDI no formato das notas da IA ({t, d, m, a, o}). Confiança 0,9 e ataque marcado: a limpeza da IA
-// (harmônicos, fantasmas, emendas) só mexe em nota fraca ou sem ataque, então nenhuma nota do arquivo é tirada,
-// a não ser as de menos de 0,1 s (mesma regra de sempre) e as fora da faixa do instrumento.
-export const notasBP = (notas) => notas.map((n) => ({ t: n.t, d: n.d, m: n.m, a: 0.9, o: 1 }));
+// Notas do MIDI no formato das notas da IA ({t, d, m, a, o}), com x:1 = exata: no teclado, a limpeza da IA (limpaIA) nem roda.
+// Nos outros instrumentos ela roda, e a confiança 0,9 com ataque marcado protege quase todas: saem só
+// as de menos de 0,1 s e as fora da faixa do instrumento.
+export const notasBP = (notas) => notas.map((n) => ({ t: n.t, d: n.d, m: n.m, a: 0.9, o: 1, x: 1 }));
 // Para guardar nas Gravações: [t, d, m] com 3 casas. bpValida confere o que volta do IndexedDB antes de usar.
 export const bpGuarda = (bp) => bp.map((n) => [Math.round(n.t * 1000) / 1000, Math.round(n.d * 1000) / 1000, n.m]);
 export function bpValida(a) {
@@ -100,7 +100,46 @@ export function bpValida(a) {
     if (!Array.isArray(n) || n.length !== 3) return null;
     const [t, d, m] = n;
     if (!Number.isFinite(t) || !Number.isFinite(d) || t < 0 || t > MIDI_MAX_S + 30 || d <= 0 || d > MIDI_MAX_S + 30 || !Number.isInteger(m) || m < 0 || m > 127) return null;
-    out.push({ t, d, m, a: 0.9, o: 1 });
+    out.push({ t, d, m, a: 0.9, o: 1, x: 1 });
   }
   return out;
+}
+
+// Notas chegando ao vivo pelo cabo (27/12/2026, entrada MIDI). Núcleo, sem tela: msg() recebe cada mensagem com a hora em
+// segundos e fim() devolve as notas {t, d, m, v}, em ordem. Mensagem estranha é ignorada, nunca dá erro.
+// Teclado que aparece como duas portas (ou manda em dois canais) repete cada tecla: a cópia em até 15 ms é descartada.
+// Pedal ignorado, como no arquivo: a duração é a da tecla.
+const VIVO_ECO = 0.015, VIVO_MIN = 0.03;
+export class MidiVivo {
+  constructor() { this.abertas = new Map(); this.notas = []; this.ult = new Map(); this.cheio = false; }
+  // Devolve a força (0 a 1) se foi uma tecla apertada; senão, 0
+  msg(porta, b, t) {
+    if (!b || b.length < 3 || !Number.isFinite(t)) return 0;
+    const s = b[0], hi = s & 0xf0, ch = s & 15, m = b[1], v = b[2];
+    if (s < 0x80 || s >= 0xf0 || m > 127 || v > 127) return 0;
+    if (hi === 0xb0 && (m === 120 || m === 123)) { this.fechaPorta(porta, t); return 0; } // "solte tudo"
+    if (ch === 9 || (hi !== 0x80 && hi !== 0x90)) return 0;
+    const k = `${porta}|${ch}|${m}`;
+    if (hi === 0x80 || v === 0) { this.fecha(k, t); return 0; }
+    const u = this.ult.get(m);
+    if (u && u.k !== k && Math.abs(t - u.t) < VIVO_ECO) return 0;
+    this.fecha(k, t); // religada sem soltar
+    if (this.notas.length + this.abertas.size >= MIDI_MAX_NOTAS) { this.cheio = true; return 0; }
+    this.abertas.set(k, { t, m, v: v / 127, porta }); this.ult.set(m, { k, t });
+    return v / 127;
+  }
+  fecha(k, t) { const a = this.abertas.get(k); if (!a) return; this.abertas.delete(k); this.notas.push({ t: a.t, d: Math.max(VIVO_MIN, t - a.t), m: a.m, v: a.v }); }
+  fechaPorta(porta, t) { for (const [k, a] of [...this.abertas]) if (a.porta === porta) this.fecha(k, t); } // cabo saiu: nada fica preso
+  get total() { return this.notas.length + this.abertas.size; }
+  // Alturas soando agora ou começadas depois de "desde" (para o acorde ao vivo)
+  recentes(desde) { const r = new Set(); for (const a of this.abertas.values()) r.add(a.m); for (let i = this.notas.length - 1; i >= 0 && i >= this.notas.length - 40; i--) if (this.notas[i].t >= desde) r.add(this.notas[i].m); return [...r]; }
+  fim(t) { for (const k of [...this.abertas.keys()]) this.fecha(k, t); return this.notas.sort((x, y) => x.t - y.t || x.m - y.m); }
+}
+// Hora do teclado → hora da gravação. dz = quanto somar; quem entrou até 0,25 s adiantado no tempo 1 é puxado para o começo,
+// e o que foi tocado durante a contagem sai. Sem contagem (dz null), a 1ª nota começa em "lead".
+export function notasNoTempo(notas, dz, lead) {
+  if (!notas.length) return [];
+  const d0 = dz === null ? lead - notas[0].t : dz, r = [];
+  for (const n of notas) { const t = n.t + d0; if (t < -0.25) continue; if (t >= MIDI_MAX_S) break; r.push({ ...n, t: Math.max(0, t) }); }
+  return r;
 }

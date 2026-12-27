@@ -26,6 +26,7 @@ App web que escuta **violão ou teclado** (microfone ao vivo ou arquivo de áudi
 | `js/braco.js` | Núcleo (sem tela): braço do violão e da guitarra, escolha de corda e casa da tablatura. Ver "Violão e guitarra" |
 | `js/musicxml.js` | Núcleo (sem tela): a folha vira um arquivo .musicxml (MuseScore). Ver "Baixar MusicXML" |
 | `js/midiler.js` | Núcleo (sem tela): lê um arquivo .mid (notas exatas, no lugar das da IA). Ver "Abrir arquivo MIDI" |
+| `js/midientra.js` | Teclado pelo cabo: acesso às portas MIDI. Ver "Teclado pelo cabo" |
 | `js/voz.js` | Janela "Tom para a minha voz" (medir a extensão e sugerir o tom). Ver "Tom para a minha voz" |
 | `js/lp-worklet.js` | Processador do AudioWorklet do looper (antes era texto em Blob URL; arquivo próprio por causa da CSP) |
 | `sw.js` | Modo offline (service worker). Ver "Offline" abaixo |
@@ -312,6 +313,17 @@ Maquete https://claude.ai/artifact/Th5tt5d1kBSfsWzPQN6ro8 . O tio aprovou e acre
 - Novidades `2026-12-23` (3 passos; a anterior virou `NOV_13`). Sem trocar o `CACHE` (nenhum arquivo novo).
 - Testes: `todos.mjs` TODOS OK; Chrome 8, 14, 15, 19, 20, 21, 25, 30, 31, 32 ok; script de fotos fora do repositório (375 em pé, 800×380 deitado, 1280: menu, 8 teclas em pé, 15 deitado, Esbarrei desfaz, Voltar treino → escolha → menu, ‹ Menu do meio do treino sem sobrar histórico, console sem erro). **Não testado em celular de verdade**: tela cheia + trava deitado só funciona com toque real no Android.
 
+## Teclado pelo cabo: entrada MIDI (27/12/2026, tio: "está omitindo notas e colocando acorde onde não existe")
+O teclado estava no USB do notebook, mas o app ouvia pela entrada padrão (provavelmente o microfone embutido). Agora a Entrada de som tem **Teclado pelo cabo (MIDI)**: o Gravar lê as teclas, sem áudio e sem IA. Só o Gravar usa; looper, afinador, voz e treino continuam no som.
+- **`js/midientra.js`**: portas (Web MIDI). `sysex:false`, nada é enviado, permissão só depois de um toque, portas abertas só durante a gravação. `midiSeLiberado()` reconecta sem perguntar se já foi liberado. Nome do teclado só por `textContent`.
+- **`js/midiler.js`**: `MidiVivo` (mensagens → notas; religada, cabo solto, teclado com duas portas, limite de notas) e `notasNoTempo` (o que soou na contagem sai; até 0,25 s adiantado vai para o começo).
+- **`js/gravar.js`**: escolha em `partitura.midi` (`MD.on`), separada de `partitura.in`. **Sem teclado, não grava e avisa: nunca cai no microfone calado.** Relógio: `R.of` = maior `currentTime − performance.now()`; desconta o `outputLatency`, porque quem toca segue o clique que ouve. Gravando pelo microfone, a mensagem lembra da opção.
+- **Notas exatas** (`x:1` em `notasBP`/`bpValida`; vale também para Abrir arquivo MIDI): a limpeza da IA não roda no teclado, o ritmo sai da hora das teclas (`fluxoNotas`) e o acorde sai só das teclas (`cromaExato`), sem o som gerado. Staccato conta para o acorde e arpejo da mão esquerda é acompanhamento.
+- Medido com teclado sintético (6 estilos, 648 músicas): folha com nota faltando ou sobrando caiu de 63 para 4; compassos com o acorde certo, staccato 540 → 792 e arpejo 0 → 665 (de 864). Sétima apertada junto com outra tecla vira G7/Am7 (`setima`). Sem contagem, o andamento ainda pode sair pela metade ou em dobro (½× e 2×).
+- O pedal é ignorado e o menor valor da folha continua sendo a colcheia: semicolcheias se juntam.
+- Novidades `2026-12-27` (a anterior virou `NOV_19`), `sw.js` **v20**.
+- **Testes**: `node testes/teste39.mjs` (núcleo, no `todos.mjs`) e `node testes/teste40.js <pasta do app> <porta>` (Chrome, perfil novo, microfone falso, teclado **simulado**, porta web 8791). **Falta testar com teclado de verdade.**
+
 ## Abrir arquivo MIDI (23/12/2026, ideia do autor: levar o que o tio toca no Corda Viva para a partitura)
 O Corda Viva (piano por síntese física do autor, projeto à parte) grava as notas e baixa um .mid. Um MIDI não tem som: traz a lista das notas (tecla, quando, força). Então a Melodia não precisa da IA: as duas mãos e a clave de fá saem exatas. É o mesmo ganho da ideia 1 (entrada MIDI pelo cabo), só que por arquivo.
 - **`js/midiler.js`** (núcleo): `lerMidi(bytes)` → `{notas:[{t, d, m, v}], nome, cortou}`. Formato 0, 1 (e 2, como 1), status corrido, "liga com força 0" = solta, mapa de andamentos (mudança no meio), tempo SMPTE, canal 10 (bateria) fora, tecla religada antes de soltar (fila por tecla e canal), nota sem "solta" vai até o fim. Pedal (CC64) é ignorado: as durações são as das teclas.
@@ -537,7 +549,7 @@ Revisão de código feita pelo Claude a pedido do autor. Testes rodados (Node 22
 3. ~~Linha do Looper no CLAUDE.md dizia que o worklet vinha de Blob URL~~ (corrigido nesta revisão: é `js/lp-worklet.js`).
 
 ### Ideias, da mais valiosa para a menos
-1. **Entrada MIDI pelo cabo (ideia 11)**: o teclado do tio manda as notas exatas pelo USB (OTG), então a Melodia e a clave de fá deixam de depender da IA. É a maior queixa dele (duas mãos e clave de fá imprecisas). Web MIDI no Chrome do Android; só ler, nunca enviar (sem sysex). Começar num ramo separado.
+1. **(feita em 27/12/2026, falta teclado de verdade) Entrada MIDI pelo cabo (ideia 11)**: o teclado do tio manda as notas exatas pelo USB (OTG), então a Melodia e a clave de fá deixam de depender da IA. É a maior queixa dele (duas mãos e clave de fá imprecisas). Web MIDI no Chrome do Android; só ler, nunca enviar (sem sysex). Começar num ramo separado.
 2. **Domínio próprio**: separa este app dos outros (origem própria), permite mandar CSP, `frame-ancestors`, `Permissions-Policy` e HSTS como cabeçalhos de verdade (atrás de um CDN) e destrava o TWA da Play Store (`/.well-known/assetlinks.json` na raiz). Junto: ícones PNG `maskable` 192/512 no `manifest.json` (hoje só tem o SVG).
 3. **Testes automáticos a cada push** (feito, falta ver rodar no GitHub): `.github/workflows/testes.yml` roda `node testes/todos.mjs` (9, 3, 22, 27, 24, 2 e 4, em fila). Token só de leitura e actions presas pelo hash. O `teste2` só vale como "não quebrou"; os do Chrome ficam de fora.
 4. **Pausas e ligaduras na folha (ideia 9)**: a partitura do app fica legível para músico (o MusicXML já escreve as pausas).

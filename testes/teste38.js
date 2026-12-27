@@ -49,7 +49,7 @@ const VOLTA=async function(){/*COMUM*/
  ok('voltou no violão com a escolha guardada',st.ins=='violao'&&st.tab&&U.ouIns()=='guitarra');localStorage.setItem('partitura.responder','<img>');return falhas};
 const ADULT=async function(){/*COMUM*/
  ok('valor estranho ignorado: segue o instrumento',U.ouIns()=='violao');localStorage.setItem('partitura.responder','violao');
- const N=await import('./js/novidades.js');ok('novidades',N.NOV.id=='2026-12-25'&&N.NOV.passos.length==3);for(const p of N.NOV.passos){p.fn();await esp(250);document.querySelectorAll('dialog[open]').forEach(d=>d.close())}return falhas};
+ const N=await import('./js/novidades.js');ok('novidades',N.NOV_19.id=='2026-12-25'&&N.NOV_19.passos.length==3);for(const p of N.NOV_19.passos){p.fn();await esp(250);document.querySelectorAll('dialog[open]').forEach(d=>d.close())}return falhas};
 const fonte=f=>f.toString().replace('/*COMUM*/',COMUM);
 (async()=>{await new Promise(r=>srv.listen(WEB,'127.0.0.1',r));const t=await(await fetch(`http://127.0.0.1:${port}/json/new?about:blank`,{method:'PUT'})).json();const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.addEventListener('open',r));
  let id=0,ruim=0;const pend={},errs=[];ws.addEventListener('message',m=>{const d=JSON.parse(m.data);if(d.id&&pend[d.id]){pend[d.id](d);delete pend[d.id]}if(d.method=='Runtime.exceptionThrown')errs.push(d.params.exceptionDetails.exception?.description)});

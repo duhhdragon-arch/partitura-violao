@@ -1,8 +1,15 @@
 // Andamento e batidas (autocorrelação, grade do metrônomo, rastreador de andamento variável).
 import {FPS,PRE,ATQ,st,prof} from './estado.js';
 
+// Notas exatas (MIDI, 27/12/2026): a hora de cada tecla é conhecida, então o ritmo sai delas, e não do som gerado. Um pico por
+// nota no quadro do seu ataque (nota grave pesa mais: costuma cair no tempo); com contagem, o tempo 1 também é conhecido.
+// Todo timbre é lido como o piano (wC 0): a demora do pad ou do strings é do som, não de quem toca.
+export const exatas=()=>!!st.BP&&st.BP.length>0&&st.BP.every(q=>q.x);
+function fluxoNotas(n){const o=new Float32Array(n),poe=(f,v)=>{f=Math.max(0,f);const i=Math.floor(f);for(let k=i-1;k<=i+2;k++)if(k>=0&&k<n)o[k]+=v*Math.max(0,1-Math.abs(k-f)/2)};
+ for(const q of st.BP)poe(q.t*FPS-ATQ,q.m<60?1.6:1);for(let i=0;i<n;i++)o[i]=Math.sqrt(o[i]);
+ if(st.grid)poe((PRE+(st.grid.lat||0))*FPS-ATQ,3);return o}
 export function beatsOf(F){
- const P=prof(),o=F.flux,n=o.length,e=new Float32Array(n);
+ const X=exatas(),P=X?{...prof(),wC:0}:prof(),o=X?fluxoNotas(F.flux.length):F.flux,n=o.length,e=new Float32Array(n);
  for(let i=0;i<n;i++){let m=0,c=0;for(let j=Math.max(0,i-16);j<=Math.min(n-1,i+16);j++){m+=o[j];c++}e[i]=Math.max(0,o[i]-m/c)}
  let sd=0;for(const v of e)sd+=v*v;sd=Math.sqrt(sd/n)||1;for(let i=0;i<n;i++)e[i]/=sd;
  // Timbres sem ataque (pad, strings, órgão): soma a "novidade harmônica" (quanto o acorde mudou) ao envelope de ataques

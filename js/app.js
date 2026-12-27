@@ -17,7 +17,7 @@ import {ouPara,ouTela,ouSaiMenu,ouResumo} from './ouvido.js'; // treino de ouvid
 import {VZ,vzLe,faixaMel} from './voz.js'; // tom para a voz de quem canta (painel Mais)
 import {lerMidi,eMidi,notasBP,MIDI_MAX_BYTES} from './midiler.js'; // abrir arquivo .mid (notas exatas, sem IA)
 import './novidades.js'; // mini tutorial do que mudou, uma vez por versão
-export {PK,repUI,setMode,run,setSub,stop,aba,vaiFolha,showDemo,setIns}; // usados pelos outros módulos da tela
+export {PK,repUI,setMode,run,setSub,stop,aba,vaiFolha,showDemo,setIns,midiNaFolha,MIDI_LEAD}; // usados pelos outros módulos da tela
 
 // O núcleo só calcula (st.A); a tela desenha. As notas corrigidas à mão (st.ntSalvo) voltam por cima de toda análise
 // nova (a IA terminando de ler, reabrir a gravação), enquanto o número de compassos for o mesmo.
@@ -78,10 +78,11 @@ async function loadMidi(file){
  if(file.size>MIDI_MAX_BYTES){$('msg').textContent='Esse arquivo MIDI é grande demais (mais de 2 MB).';return}
  let r;try{r=lerMidi(await file.arrayBuffer())}catch(e){$('msg').textContent='Não consegui ler esse arquivo MIDI (danificado ou de um tipo que não conheço).';return}
  if(!r.notas.length){$('msg').textContent='Esse arquivo MIDI não tem notas para escrever (bateria não conta).';return}
- const d0=r.notas[0].t-MIDI_LEAD,ns=r.notas.map(n=>({...n,t:n.t-d0})),x=somDasNotas(ns);
- $('ttl').textContent=file.name.replace(/\.[^.]+$/,'');st.demo=false;st.gravado=false;st.grid=null;setSub('arquivo MIDI, notas exatas · '+(r.cortou?'primeiros 4 minutos · ':''));
- const bp=notasBP(ns);vaiFolha();gvNovo(x,false,bp);
- run(x,{bp,msg:`Pronto. ${ns.length} notas lidas do arquivo MIDI, exatas (sem adivinhar pelo som). Na Melodia aparecem as notas; confira os acordes ouvindo.`})}
+ const d0=r.notas[0].t-MIDI_LEAD,ns=r.notas.map(n=>({...n,t:n.t-d0}));
+ midiNaFolha(ns,{ttl:file.name.replace(/\.[^.]+$/,''),gravado:false,grid:null,sub:'arquivo MIDI, notas exatas · '+(r.cortou?'primeiros 4 minutos · ':''),msg:`Pronto. ${ns.length} notas lidas do arquivo MIDI, exatas (sem adivinhar pelo som). Na Melodia aparecem as notas; confira os acordes ouvindo.`})}
+// Notas exatas (arquivo ou teclado pelo cabo, gravar.js) → folha nova, guardada nas Gravações
+function midiNaFolha(ns,o){const x=somDasNotas(ns),bp=notasBP(ns);$('ttl').textContent=o.ttl;st.demo=false;st.gravado=o.gravado;st.grid=o.grid;setSub(o.sub);
+ vaiFolha();gvNovo(x,o.gravado,bp);run(x,{bp,msg:o.msg})}
 // Som das notas no timbre escolhido (violão: corda pinçada), com a força de cada uma. Só para a análise e o Ouvir.
 function somDasNotas(ns){const fim=Math.max(...ns.map(n=>n.t+n.d)),x=new Float32Array(Math.ceil((fim+1.5)*SR)),I=cordas()?st.ins:TB[st.ins]?st.ins:'piano';
  for(const n of ns){const t0=Math.round(n.t*SR),dur=Math.max(Math.round(n.d*SR),Math.round(.05*SR)),amp=.04+.16*n.v;

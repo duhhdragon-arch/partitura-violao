@@ -14,6 +14,8 @@ export function limpaIA(){
  // Voz (05/12/2026): só a faixa cantável (E2–C6). Voz aguda sintetizada: o G4 saía como G6 (+24), um harmônico forte; e o
  // G4 de verdade, mais fraco que ele, caía no filtro de "fantasma abaixo". Cortando a faixa antes, o harmônico some.
  const fx0=I.clef!='grand',lo=fx0?I.lo:21,hi=fx0?I.hi:108; // violão, voz e baixo: a faixa do instrumento
+ // Notas exatas (MIDI, 27/12/2026): no teclado não há o que limpar. Antes, staccato com menos de 0,1 s sumia da folha.
+ if(I.clef=='grand'&&st.BP.length&&st.BP.every(q=>q.x))return st.BP.filter(q=>q.m>=lo&&q.m<=hi).map(q=>({...q,d0:q.d})).sort((p,q)=>p.t-q.t);
  // As batidas estão em quadros do envelope de ataques, que fica ATQ quadros adiantado: t segundos = quadro t*FPS-ATQ
  // (sem isso as notas caíam ~150 ms atrasadas e às vezes meio tempo depois).
  const fq=t=>t*FPS-ATQ,fx=st.F.flux;

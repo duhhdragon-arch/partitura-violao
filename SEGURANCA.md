@@ -83,6 +83,7 @@ Não se aplica: não há contas, transações nem ações entre pessoas. Nenhum 
 | Caminho do zip escapando da pasta (`../../`) | Só o nome final é usado, entradas com `..` são puladas e nada é gravado em disco | Testado |
 | Estilo injetado | `style-src-elem 'self'` bloqueia `<style>` injetado | Testado |
 | Permissão de microfone usada sem a pessoa saber | O navegador pede a permissão; o app só liga o microfone depois de um toque num botão | — |
+| Site mexendo no teclado MIDI (sysex pode regravar o firmware) | Acesso pedido com `sysex: false`, só leitura, depois de um toque; portas abertas só durante a gravação; mensagens e nome do teclado tratados como não confiáveis | Testado com teclado simulado (teste39 e teste40) |
 
 ## 4. Riscos que sobram (aceitos e conhecidos)
 
